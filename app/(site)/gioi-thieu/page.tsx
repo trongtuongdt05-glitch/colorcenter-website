@@ -1,74 +1,62 @@
 import { getContent } from '../../../lib/colorcenter-server';
-import { publicEntries, phoneUrl, quoteUrl } from '../../../lib/site-navigation';
+import { phoneUrl, quoteUrl } from '../../../lib/site-navigation';
 import './catalog.css';
 
 export const metadata = {
-  title: 'Catalogue dịch vụ và dự án | Color C',
-  description: 'Xem nhanh các dịch vụ thiết kế, gia công, in ấn và thi công quảng cáo của Color C cùng hình ảnh công trình tiêu biểu.',
+  title: 'Thư ngỏ | Color C',
+  description: 'Thư ngỏ Color C. Giải pháp bảng hiệu, nhận diện mặt tiền và thi công quảng cáo qua những công trình thực tế.',
   openGraph: {
-    title: 'Catalogue Color C',
-    description: 'Dịch vụ quảng cáo và công trình tiêu biểu của Color C.',
+    title: 'Thư ngỏ Color C',
+    description: 'Thiết kế, gia công, in ấn và thi công quảng cáo.',
     images: ['https://www.colorcenter.com.vn/media/catalog-medical.webp'],
   },
 };
 
 const projects = [
-  {title:'Medical Gym', slugs:['medical-gym','thi-cong-cho-medical-gym'], image:'medical', detail:'Chữ nổi phát sáng theo từng tầng mặt tiền.'},
-  {title:'Circle K', slugs:['he-thong-cua-hang-circle-k','circle-k'], image:'circle', detail:'Bảng hiệu mặt tiền theo nhận diện đỏ, trắng và cam.'},
-  {title:'Chăm da SON', slugs:['cham-da-son'], image:'son', detail:'Bảng hiệu chữ nổi hắt ánh vàng trên nền trắng.'},
-  {title:'MBV Bank', slugs:['mbv-bank'], image:'mbv', detail:'Hệ biển nhận diện mặt tiền điểm giao dịch.'},
-  {title:'Phân viện Chăn nuôi và Thú y Nam Bộ', slugs:['vien-chan-nuoi-va-thu-y-viet-nam', 'phan-vien-chan-nuoi-va-thu-y-nam-bo'], image:'vien', detail:'Biển cổng khổ lớn trình bày tên đơn vị bằng hai ngôn ngữ.'},
+  {title:'Circle K', image:'circle', detail:'Bảng hiệu mặt tiền cửa hàng'},
+  {title:'Chăm da SON', image:'son', detail:'Chữ nổi hắt ánh vàng'},
+  {title:'MBV Bank', image:'mbv', detail:'Biển nhận diện điểm giao dịch'},
+  {title:'Phân viện Chăn nuôi và Thú y Nam Bộ', image:'vien', detail:'Biển cổng song ngữ'},
 ];
 
 export default async function AboutPage() {
   const {data} = await getContent();
-  const services = publicEntries(data.services);
-  const published = publicEntries(data.projects);
-  return <div className="catalog">
-    <section className="catalog-hero">
-      <div className="wrap catalog-hero-inner">
-        <div className="catalog-hero-copy">
-          <p className="kicker">Catalogue Color C</p>
-          <h1>Thiết kế &amp; thi công quảng cáo</h1>
-          <p className="catalog-intro">Bảng hiệu, nhận diện mặt tiền và ấn phẩm quảng cáo cho cửa hàng, văn phòng và doanh nghiệp.</p>
-          <div className="catalog-actions">
-            <a className="button" href="#catalog-du-an">Xem công trình</a>
-            <a className="catalog-hero-link" href={quoteUrl()}>Nhận tư vấn</a>
-          </div>
+  return <article className="cc-letter" lang="vi">
+    <header className="cc-letter-hero">
+      <div className="cc-letter-motion" aria-hidden="true"><span/><span/><span/></div>
+      <div className="wrap cc-letter-hero-grid">
+        <div className="cc-letter-lead">
+          <p className="cc-letter-kicker">COLOR C · THƯ NGỎ</p>
+          <h1>Đúng thiết kế.<br/>Chuẩn thi công.<br/><em>Nổi bật sắc màu.</em></h1>
+          <a href="#thu-ngo" className="cc-letter-read">Đọc thư ngỏ</a>
         </div>
-        <figure><img src="/media/catalog-medical.webp" alt="Mặt tiền Medical Gym với bộ chữ phát sáng" fetchPriority="high" width={1440} height={960}/><figcaption>Medical Gym · Chữ nổi mặt tiền</figcaption></figure>
+        <figure className="cc-letter-cover">
+          <img src="/media/catalog-medical.webp" alt="Mặt tiền Medical Gym với bộ chữ phát sáng" fetchPriority="high" width={1440} height={960}/>
+          <figcaption>Medical Gym <span>Chữ nổi mặt tiền</span></figcaption>
+        </figure>
       </div>
-    </section>
+    </header>
 
-    <nav className="wrap catalog-nav" aria-label="Mục lục catalogue">
-      <a href="#catalog-dich-vu">Dịch vụ</a><a href="#catalog-du-an">Dự án tiêu biểu</a><a href="#catalog-lien-he">Liên hệ</a>
-    </nav>
-
-    <section className="wrap catalog-section" id="catalog-dich-vu">
-      <h2>Dịch vụ của Color C</h2>
-      <div className="catalog-services">{services.map(service => <a className="catalog-service" key={service.slug} href={`/dich-vu/${service.slug}`}>
-        {service.image && <img src={service.image} alt="" loading="lazy"/>}
-        <div><h3>{service.title}</h3><p>{service.description}</p></div>
-      </a>)}</div>
-    </section>
-
-    <section className="wrap catalog-section" id="catalog-du-an">
-      <div className="catalog-heading"><h2>Dự án tiêu biểu</h2><a className="text-link" href="/du-an">Xem tất cả dự án</a></div>
-      <div className="catalog-projects">{projects.map(project => {
-        const match = published.find(item => project.slugs.includes(item.slug));
-        return <article className="catalog-project" key={project.image}>
-          <img src={`/media/catalog-${project.image}.webp`} alt={`Bảng hiệu ${project.title}`} loading="lazy"/>
-          <div><h3>{project.title}</h3><p>{project.detail}</p>
-            {match && <a className="text-link" href={`/du-an/${match.slug}`} aria-label={`Xem dự án ${project.title}`}>Xem dự án</a>}
-          </div>
-        </article>;
-      })}</div>
-    </section>
-
-    <section className="wrap catalog-section" id="catalog-lien-he">
-      <div className="catalog-contact"><div><h2>Trao đổi về công trình của bạn</h2><p>Gửi ảnh mặt bằng, kích thước dự kiến và hạng mục cần làm để Color C tư vấn.</p></div>
-        <div className="catalog-actions"><a className="button" href={quoteUrl()}>Yêu cầu báo giá</a><a className="text-link" href={phoneUrl(data.phone)}>{data.phone}</a></div>
+    <div className="wrap cc-letter-sheet" id="thu-ngo">
+      <div className="cc-letter-copy">
+        <p className="cc-letter-greeting">Kính gửi Quý khách hàng và Quý đối tác,</p>
+        <p>Color C đồng hành cùng Quý khách trong việc đưa nhận diện thương hiệu vào không gian thực tế. Từ bảng hiệu đầu tiên của một cửa hàng đến hệ biển cho một điểm giao dịch, chúng tôi chú trọng cách công trình được nhìn thấy, đọc và nhận ra ngay từ mặt tiền.</p>
+        <p>Chúng tôi thực hiện <strong>thiết kế, in ấn, gia công và lắp đặt quảng cáo</strong>. Các hạng mục gồm bảng hiệu, chữ nổi, biển hộp đèn, đèn LED và neon, cùng các chi tiết nhận diện nội ngoại thất. Phương án được trao đổi dựa trên mặt bằng, nhu cầu sử dụng và ngân sách của Quý khách.</p>
       </div>
-    </section>
-  </div>;
+
+      <section className="cc-letter-work" aria-labelledby="thu-ngo-cong-trinh">
+        <h2 id="thu-ngo-cong-trinh">Một vài công trình tiêu biểu</h2>
+        <div className="cc-letter-photos">{projects.map(project => <figure key={project.image} className="cc-letter-reveal">
+          <img src={`/media/catalog-${project.image}.webp`} alt={`Hình ảnh hạng mục của ${project.title}`} width={780} height={520} loading="lazy"/>
+          <figcaption><strong>{project.title}</strong><span>{project.detail}</span></figcaption>
+        </figure>)}</div>
+      </section>
+
+      <div className="cc-letter-copy cc-letter-signoff">
+        <p>Nếu Quý khách đang chuẩn bị khai trương, thay bảng hiệu hoặc làm mới mặt tiền, hãy gửi cho chúng tôi ảnh hiện trạng và hạng mục dự kiến. Color C mong được trao đổi để tìm phương án phù hợp cho công trình của Quý khách.</p>
+        <p className="cc-letter-signature">Trân trọng,<br/><strong>Đội ngũ Color C</strong></p>
+        <div className="cc-letter-actions"><a className="button" href={quoteUrl()}>Trao đổi về công trình</a><a href={phoneUrl(data.phone)}>{data.phone}</a></div>
+      </div>
+    </div>
+  </article>;
 }

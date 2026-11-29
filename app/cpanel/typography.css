@@ -1,0 +1,76 @@
+.workspace-shell .cpanel-editor {
+  --cpanel-heading: #25201c;
+  --cpanel-body: #423b34;
+  --cpanel-muted: #625950;
+  --cpanel-accent: #954014;
+  color: var(--cpanel-body);
+}
+
+.cpanel-editor .panel-head {
+  border-bottom: 1px solid var(--workspace-line);
+  padding-bottom: 16px;
+}
+
+.workspace-shell .cpanel-editor #cpanel-section-title {
+  margin: 0;
+  color: var(--cpanel-heading);
+  font-size: clamp(1.7rem, 3vw, 2.35rem);
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.cpanel-editor :is(.cpanel-group-title, legend, .lead-list h2) {
+  color: var(--cpanel-heading);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.cpanel-editor .cpanel-group-title {
+  color: var(--cpanel-accent);
+  border-bottom: 1px solid var(--workspace-line);
+  padding-bottom: 8px;
+}
+
+.cpanel-editor .cpanel-group-title:not(:first-child) {
+  margin-top: 10px;
+}
+
+.workspace-shell .cpanel-editor label {
+  font-size: .9375rem;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.workspace-shell .cpanel-editor :is(input, textarea, select) {
+  color: var(--cpanel-heading);
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.cpanel-editor .admin-panel p,
+.workspace-shell .cpanel-editor .file-label,
+.cpanel-editor .editor-image [role="status"] {
+  font-size: .875rem;
+  line-height: 1.6;
+  color: var(--cpanel-muted);
+}
+
+.cpanel-editor .admin-panel p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.cpanel-editor .lead-list article p {
+  margin-top: 4px;
+}
+
+.cpanel-editor .workspace-feedback:not(:empty) {
+  margin: 0 0 16px;
+}
+
+.cpanel-editor .editor-image [role="status"]:empty,
+.cpanel-editor .lead-list > [role="status"]:empty {
+  display: none;
+}

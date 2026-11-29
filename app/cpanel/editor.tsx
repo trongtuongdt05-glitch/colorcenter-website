@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import './typography.css';
 import { AdminBar } from '../_components/admin-bar';
 import { ProjectGallery, uploadPhoto } from './project-gallery';
 import { projectLimit, sampleProjects, statuses, type Card, type SiteContent } from '../../lib/colorcenter';
@@ -73,8 +74,8 @@ export function Editor({initial,initialRevision,leads,mailConfigured}: {initial:
   const field = (key:'name'|'title'|'phone'|'email'|'address'|'zalo',label:string,type='text') => <label>{label}<input value={draft[key]} type={type} onChange={e=>patch(key,e.target.value)}/></label>;
 
   return <><AdminBar area="cpanel"><nav className="workspace-tabs" aria-label="Mục CPanel">{tabs.map(name=><button key={name} type="button" disabled={uploading} aria-pressed={name===tab} onClick={()=>{if (tab !== name) {setTab(name);window.scrollTo({top:0,behavior:"instant"});}}}>{name}{name==='Yêu cầu báo giá' && ` (${records.filter(r=>r.status==='Mới').length})`}</button>)}</nav></AdminBar>
-    <div className="admin-content workspace-content"><section className="admin-panel">
-      <div className="panel-head"><h1>{tab}</h1>{tab!=='Yêu cầu báo giá' && <button type="button" className="button" disabled={saving || uploading} onClick={async ()=>{
+    <div className="admin-content workspace-content cpanel-editor"><section className="admin-panel" aria-labelledby="cpanel-section-title">
+      <div className="panel-head"><h1 id="cpanel-section-title">{tab}</h1>{tab!=='Yêu cầu báo giá' && <button type="button" className="button" disabled={saving || uploading} onClick={async ()=>{
         setSaving(true);
         setResult('');
         try {
@@ -90,14 +91,16 @@ export function Editor({initial,initialRevision,leads,mailConfigured}: {initial:
       }}>{saving?'Đang lưu…':'Lưu thay đổi'}</button>}</div>
       <p className="workspace-feedback" role="status">{result}</p>
       {tab==='Trang chủ' && <div className="editor-fields">
+        <h2 className="cpanel-group-title">Nội dung trang chủ</h2>
         {field('name','Tên hiển thị')}{field('title','Tiêu đề trang chủ')}
         <label>Mô tả dưới tiêu đề<textarea rows={3} value={draft.subtitle} onChange={e=>patch('subtitle',e.target.value)}/></label>
         <label>Giới thiệu công ty<textarea rows={4} value={draft.about} onChange={e=>patch('about',e.target.value)}/></label>
+        <h2 className="cpanel-group-title">Nhận diện thương hiệu</h2>
         <label>Màu nhấn<input type="color" value={draft.accent} onChange={e=>patch('accent',e.target.value)}/></label>
         <PhotoField label="Logo" value={draft.logo} change={value=>patch('logo',value)}/>
         <fieldset className="cover-fields">
           <legend>Ảnh bìa trang chủ</legend>
-          <p>Ảnh tự chuyển sau mỗi 3 giây. Để trống ô nào thì bỏ qua ảnh đó.</p>
+          <p>Ảnh tự chuyển sau mỗi 3 giây. Bạn có thể để trống các ô ảnh chưa dùng.</p>
           <PhotoField label="Ảnh bìa 1" value={draft.hero} change={value=>patch('hero',value)}/>
           <PhotoField label="Ảnh bìa 2" value={draft.heroTwo} change={value=>patch('heroTwo',value)}/>
           <PhotoField label="Ảnh bìa 3" value={draft.heroThree} change={value=>patch('heroThree',value)}/>
@@ -115,13 +118,13 @@ export function Editor({initial,initialRevision,leads,mailConfigured}: {initial:
       {tab==='Email nhận lead' && <div className="editor-fields">
         <p role="status"><strong>{!mailConfigured ? 'Chưa kết nối dịch vụ gửi email' : savedEmail ? 'Đã cấu hình email nhận lead' : 'Chưa nhập email nhận lead'}</strong></p>
         <label>Email nhận thông báo báo giá<input type="email" maxLength={254} placeholder="ten@congty.vn" value={draft.leadEmail} onChange={e=>patch('leadEmail', e.target.value)}/></label>
-        <p>Địa chỉ này dùng riêng để nhận thông báo. Để trống nếu muốn tắt thông báo qua email.</p>
+        <p>Để trống ô email nếu muốn tắt thông báo báo giá qua email.</p>
         {!mailConfigured && <p>Yêu cầu báo giá vẫn được lưu trong CPanel. Cần kết nối Resend và xác minh địa chỉ gửi để bật thông báo qua email.</p>}
       </div>}
       {tab==='Yêu cầu báo giá' && <div className="lead-list">
         <p role="status">{leadError}</p>
         {!records.length && <p>Khi khách gửi yêu cầu báo giá, bạn sẽ thấy yêu cầu tại đây.</p>}
-        {records.map(item=><article key={item.id}><div><h3>{item.name}</h3><a href={`tel:${item.phone.replace(/[^+\d]/g,'')}`}>{item.phone}</a><p>{new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'}).format(item.created)}</p></div>
+        {records.map(item=><article key={item.id}><div><h2>{item.name}</h2><a href={`tel:${item.phone.replace(/[^+\d]/g,'')}`}>{item.phone}</a><p>{new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'}).format(item.created)}</p></div>
           <div><strong>{item.service || 'Chưa chọn dịch vụ'}</strong><p>{item.message}</p></div>
           <label>Trạng thái<select value={item.status} disabled={leadPending===item.id} onChange={async e=>{
             const status=e.target.value;

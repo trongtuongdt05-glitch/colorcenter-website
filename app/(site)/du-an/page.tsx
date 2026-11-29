@@ -1,3 +1,4 @@
+import './portfolio.css';
 import { getContent } from '../../../lib/colorcenter-server';
 import { publicEntries } from '../../../lib/site-navigation';
 import { Showcase } from '../../visitor-controls';

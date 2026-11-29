@@ -35,7 +35,18 @@ function PhotoField({label,value,change,setUploading}: {label:string; value:stri
     }}/></label><span role="status">{state}</span></div>;
 }
 
-type EditableCard = Card & {category?:string; images?:string[]};
+type EditableCard = Card & Partial<Pick<SiteContent['projects'][number], 'category' | 'images' | 'brandDescription' | 'videos'>>;
+
+function VideoLinks({videos, onChange}: {videos:string[]; onChange:(videos:string[])=>void}) {
+  const [text, setText] = useState(videos.join('\n'));
+  return <label>Video dự án (đường dẫn MP4, mỗi dòng một video)
+    <textarea rows={3} value={text} onChange={e=>{
+      const value=e.target.value;
+      setText(value);
+      onChange(value.split('\n').map(line=>line.trim()).filter(Boolean));
+    }}/>
+  </label>;
+}
 
 function Cards({items, update, projects, uploading = false, setUploading}: {
   items: EditableCard[]; update:(items:EditableCard[])=>void; projects:boolean;
@@ -49,6 +60,8 @@ function Cards({items, update, projects, uploading = false, setUploading}: {
       <label>Tên<input maxLength={140} value={item.title} onChange={e=>change(i,{title:e.target.value})}/></label>
       {projects && <label>Nhóm dự án<input maxLength={140} value={item.category ?? ''} onChange={e=>change(i,{category:e.target.value})}/></label>}
       <label>Mô tả<textarea rows={3} value={item.description} maxLength={1600} onChange={e=>change(i,{description:e.target.value})}/></label>
+      {projects && <label>Về thương hiệu<textarea rows={3} maxLength={1600} value={item.brandDescription ?? ''} onChange={e=>change(i,{brandDescription:e.target.value})}/></label>}
+      {projects && <VideoLinks key={item.title} videos={item.videos ?? []} onChange={videos=>change(i,{videos})}/>}
       <PhotoField setUploading={setUploading} label={projects ? 'Ảnh đại diện' : 'Ảnh minh họa'} value={item.image} change={image=>change(i,{image})}/>
       {projects && setUploading && <ProjectGallery images={item.images ?? []} change={images=>change(i,{images})} setUploading={setUploading}/>}
       <div className="editor-actions"><label className="checkbox"><input type="checkbox" checked={item.visible} onChange={e=>change(i,{visible:e.target.checked})}/> Hiển thị trên trang công ty</label>

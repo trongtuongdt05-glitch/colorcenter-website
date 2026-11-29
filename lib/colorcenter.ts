@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { portfolioProjects } from './project-portfolio';
 
 const line = z.string().trim().min(1).max(140);
 const description = z.string().trim().min(1).max(1600);
@@ -8,6 +9,8 @@ const photo = z.string().trim().max(1024).refine(value => {
 const coverTwo = '/media/neon.jpg';
 const coverThree = '/media/cover-interior.webp';
 const card = z.object({ title: line, description, image: photo, visible: z.boolean() });
+const projectVideo = z.string().trim().max(1024).refine(value =>
+  /^\/media\/[a-z0-9-]+\.mp4$/i.test(value) || /^https:\/\/[^\s]+\.mp4(?:[?#][^\s]*)?$/i.test(value));
 export const projectPhotoLimit = 12;
 export const projectLimit = 40;
 export const siteSchema = z.object({
@@ -16,7 +19,7 @@ export const siteSchema = z.object({
   about: description, phone: z.string().trim().regex(/^[+0-9 .()-]{8,24}$/),
   email: z.string().trim().email(), address: line,
   zalo: z.string().trim().refine(value => /^https:\/\/zalo\.me\/[a-z0-9]+\/?$/i.test(value)),
-  services: z.array(card).max(32), projects: z.array(card.extend({ category: line, images: z.array(photo).max(projectPhotoLimit).optional() })).max(projectLimit),
+  services: z.array(card).max(32), projects: z.array(card.extend({ category: line, brandDescription: z.string().trim().max(1600).optional(), videos: z.array(projectVideo).max(8).optional(), images: z.array(photo).max(projectPhotoLimit).optional() })).max(projectLimit),
   mediaLogo: photo.default(''), mediaFrame: photo.default(''),
   leadEmail: z.string().trim().max(254).email().or(z.literal('')).default(''),
   accent: z.string().regex(/^#[a-f0-9]{6}$/i),
@@ -54,7 +57,8 @@ export const defaults: SiteContent = {
     ['Nội ngoại thất', '/media/dich-vu-noi-ngoai-that.webp', 'Thiết kế không gian cho cửa hàng, showroom và quán cà phê.'],
   ].map(([title, image, description]) => ({title, description, image, visible: true})),
   projects: [
+    ...portfolioProjects,
     {title:'Hệ thống cửa hàng Circle K', category:'Biển quảng cáo', description:'Hình ảnh mặt tiền các cửa hàng trong bộ ảnh dự án do Color Center giới thiệu.', image:'/media/hero.jpg', visible:true},
-    ...sampleProjects,
+    sampleProjects[0],
   ],
 };

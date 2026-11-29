@@ -51,7 +51,7 @@ export function Showcase({projects, showFilters = true}: {projects: Project[]; s
   const categories = [...new Set(projects.map(item => item.category))];
   return <>
     {showFilters && categories.length > 1 && <div className="filters" aria-label="Lọc dự án">{['', ...categories].map(name => <button type="button" className="pill" key={name} aria-pressed={category === name} onClick={() => setCategory(name)}>{name || 'Tất cả'}</button>)}</div>}
-    <div className="project-grid">{projects.filter(item => !category || item.category === category).map(item => <ProjectCard key={item.slug} item={item}/>)}</div>
+    <div className="project-grid portfolio-grid">{projects.filter(item => !category || item.category === category).map(item => <ProjectCard key={item.slug} item={item}/>)}</div>
   </>;
 }
 

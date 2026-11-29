@@ -27,18 +27,20 @@ export default async function AboutPage() {
       <div className="wrap cc-letter-hero-grid">
         <div className="cc-letter-lead">
           <p className="cc-letter-kicker">COLOR C · THƯ NGỎ</p>
-          <h1>Đúng thiết kế.<br/>Chuẩn thi công.<br/><em>Nổi bật sắc màu.</em></h1>
-          <a href="#thu-ngo" className="cc-letter-read">Đọc thư ngỏ</a>
+          <h1>
+            <span>Đúng thiết kế.</span>
+            <span>Chuẩn thi công.</span>
+            <em>Nổi bật sắc màu.</em>
+          </h1>
         </div>
         <figure className="cc-letter-cover">
           <img src="/media/catalog-medical.webp" alt="Mặt tiền Medical Gym với bộ chữ phát sáng" fetchPriority="high" width={1440} height={960}/>
-          <figcaption>Medical Gym <span>Chữ nổi mặt tiền</span></figcaption>
         </figure>
       </div>
     </header>
 
     <div className="wrap cc-letter-sheet" id="thu-ngo">
-      <div className="cc-letter-copy">
+      <div className="cc-letter-copy cc-letter-reveal">
         <p className="cc-letter-greeting">Kính gửi Quý khách hàng và Quý đối tác,</p>
         <p>Color C đồng hành cùng Quý khách trong việc đưa nhận diện thương hiệu vào không gian thực tế. Từ bảng hiệu đầu tiên của một cửa hàng đến hệ biển cho một điểm giao dịch, chúng tôi chú trọng cách công trình được nhìn thấy, đọc và nhận ra ngay từ mặt tiền.</p>
         <p>Chúng tôi thực hiện <strong>thiết kế, in ấn, gia công và lắp đặt quảng cáo</strong>. Các hạng mục gồm bảng hiệu, chữ nổi, biển hộp đèn, đèn LED và neon, cùng các chi tiết nhận diện nội ngoại thất. Phương án được trao đổi dựa trên mặt bằng, nhu cầu sử dụng và ngân sách của Quý khách.</p>
@@ -52,7 +54,7 @@ export default async function AboutPage() {
         </figure>)}</div>
       </section>
 
-      <div className="cc-letter-copy cc-letter-signoff">
+      <div className="cc-letter-copy cc-letter-signoff cc-letter-reveal">
         <p>Nếu Quý khách đang chuẩn bị khai trương, thay bảng hiệu hoặc làm mới mặt tiền, hãy gửi cho chúng tôi ảnh hiện trạng và hạng mục dự kiến. Color C mong được trao đổi để tìm phương án phù hợp cho công trình của Quý khách.</p>
         <p className="cc-letter-signature">Trân trọng,<br/><strong>Đội ngũ Color C</strong></p>
         <div className="cc-letter-actions"><a className="button" href={quoteUrl()}>Trao đổi về công trình</a><a href={phoneUrl(data.phone)}>{data.phone}</a></div>

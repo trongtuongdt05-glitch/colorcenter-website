@@ -13,3 +13,12 @@
 .soundtrack-picker p {margin:0;color:#5a5550;font-size:.875rem}
 .media-panel label.soundtrack-original {display:flex;gap:9px;align-items:center}
 .soundtrack-picker .soundtrack-original input {width:auto;margin:0}
+
+.video-timeline {display:grid;gap:10px;margin:0;padding-inline-start:26px}
+.video-timeline li {padding:10px;border:1px solid var(--border,#dcd9d3);border-radius:8px}
+.video-timeline strong {display:block;overflow-wrap:anywhere}
+.video-timeline label {margin-top:8px}
+.video-timeline select {width:100%;padding:7px;border:1px solid #bcb9b3;border-radius:6px;background:#fff;color:#202020}
+.timeline-buttons {display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.media-preview canvas[hidden] {display:none}
+.timeline-result {width:100%;height:auto;display:block;aspect-ratio:9/16;background:#202020}

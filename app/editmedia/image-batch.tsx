@@ -7,19 +7,20 @@ type Output = {name:string; url?:string; dimensions?:string};
 
 export function ImageBatch({logo,lang}: {logo:string;lang:'vi'|'en'}) {
   const en = lang === 'en';
+  const imageLogo = logo || '/media/color-c-watermark.webp';
   const [files,setFiles] = useState<File[]>([]);
   const [outputs,setOutputs] = useState<Output[]>([]);
   const [progress,setProgress] = useState<number>();
   const [logoError,setLogoError] = useState(false);
 
   useEffect(() => {
-    if (!files.length || !logo) return;
+    if (!files.length) return;
     let stopped = false;
     const urls: string[] = [];
     const canvas = document.createElement('canvas');
     async function run() {
       try {
-        const mark = await loadImage(logo);
+        const mark = await loadImage(imageLogo);
         for (const [index,file] of files.entries()) {
           if (stopped) break;
           const input = URL.createObjectURL(file);
@@ -34,11 +35,13 @@ export function ImageBatch({logo,lang}: {logo:string;lang:'vi'|'en'}) {
             if (!context) throw new Error('Canvas unavailable');
             context.drawImage(image,0,0);
             const unit = Math.min(canvas.width,canvas.height);
-            const scale = Math.min(unit * .2 / mark.naturalWidth, unit * .125 / mark.naturalHeight);
+            const scale = unit * .45 / Math.max(mark.naturalWidth, mark.naturalHeight);
             const w = mark.naturalWidth * scale;
             const h = mark.naturalHeight * scale;
-            const inset = unit * .045;
-            context.drawImage(mark,canvas.width - w - inset,inset,w,h);
+            context.save();
+            context.globalAlpha = .5;
+            context.drawImage(mark, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+            context.restore();
             const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve,'image/png'));
             if (blob && !stopped) {
               result.url = URL.createObjectURL(blob);
@@ -57,13 +60,12 @@ export function ImageBatch({logo,lang}: {logo:string;lang:'vi'|'en'}) {
     }
     void run();
     return () => { stopped = true; urls.forEach(url => URL.revokeObjectURL(url)); };
-  }, [files,logo]);
+  }, [files,imageLogo]);
 
   return <div className="media-panel">
-    <p>{en ? 'Add the logo to multiple images while keeping each original size and aspect ratio.' : 'Ghép logo cho nhiều ảnh, giữ nguyên kích thước và tỷ lệ của từng ảnh.'}</p>
-    {!logo && <p><a href="/cpanel">{en ? 'Upload a logo in CPanel → Edit Media.' : 'Tải logo trong CPanel → Edit Media.'}</a></p>}
+    <p>{en ? 'Center the logo at 50% opacity while keeping each original image size.' : 'Đóng logo ở giữa ảnh với độ trong suốt 50%, giữ nguyên kích thước và tỷ lệ ảnh.'}</p>
     <label>{en ? 'Choose source images' : 'Chọn ảnh nguồn'}
-      <input type="file" multiple accept="image/*" disabled={!logo} onChange={event => {
+      <input type="file" multiple accept="image/*" onChange={event => {
         const chosen = Array.from(event.currentTarget.files ?? []);
         event.currentTarget.value = '';
         if (!chosen.length) return;

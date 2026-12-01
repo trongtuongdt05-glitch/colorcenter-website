@@ -146,10 +146,13 @@ function VideoEditor({logo,frame,lang,active}: {logo:string;frame:string;lang:'v
         const seconds = scene instanceof HTMLVideoElement ? scene.duration : item.seconds;
         clips.push({scene,seconds,transition:item.transition});
       }
-      const blob = await renderVideo(output,clips,assets.logo,assets.frame,setProgress,controller.signal,audio,{music,volume,keepOriginal});
+      const recording = await renderVideo(output,clips,assets.logo,assets.frame,
+        percent=>setProgress(Math.floor(percent*.9)),controller.signal,audio,{music,volume,keepOriginal});
+      setProgress(90);
+      const {toSocialMp4} = await import('./social-mp4');
+      const blob = await toSocialMp4(recording,controller.signal,fraction=>setProgress(90+Math.min(9,Math.floor(fraction*10))));
       controller.signal.throwIfAborted();
-      const extension = blob.type.startsWith('video/mp4') ? 'mp4' : 'webm';
-      setResult({url:URL.createObjectURL(blob),filename:items[0].file.name.replace(/\.[^.]+$/, '') + '-colorcenter.' + extension});
+      setResult({url:URL.createObjectURL(blob),filename:items[0].file.name.replace(/\.[^.]+$/, '') + '-colorcenter.mp4'});
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Chưa xuất được tệp.');
     } finally {
@@ -213,8 +216,8 @@ function VideoEditor({logo,frame,lang,active}: {logo:string;frame:string;lang:'v
       </>}
       {error && <p role="alert">{en ? 'Video processing did not complete. Try a supported MP4 file.' : error}</p>}
       <div className="actions">
-        <button type="button" className="button" disabled={!ready || busy} onClick={exportMedia}>{en ? 'Export video' : 'Xuất video'}</button>
-        {result && <a className="button outline" href={result.url} download={result.filename}>{en ? 'Download video' : 'Tải kết quả'}</a>}
+        <button type="button" className="button" disabled={!ready || busy} onClick={exportMedia}>{en ? 'Export video' : 'Xuất MP4'}</button>
+        {result && <a className="button outline" href={result.url} download={result.filename}>{en ? 'Download video' : 'Tải MP4'}</a>}
       </div>
     </section>
     <figure className="media-preview">

@@ -57,7 +57,7 @@ export async function renderVideo(
 ) {
   if (typeof MediaRecorder === 'undefined' || typeof canvas.captureStream !== 'function')
     throw new Error('Hãy dùng Chrome hoặc Edge để xuất video.');
-  const mimeType = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+  const mimeType = ['video/mp4;codecs=avc1.420028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
     .find(type => MediaRecorder.isTypeSupported(type));
   if (!mimeType || !clips.length) throw new Error('Chưa có nội dung hoặc trình duyệt chưa hỗ trợ xuất video.');
 

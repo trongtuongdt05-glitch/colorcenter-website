@@ -13,6 +13,8 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
+    "@mediabunny/aac-encoder": "1.66.5",
+    "mediabunny": "1.66.5",
     "next": "16.3.4",
     "react": "19.2.6",
     "react-dom": "19.2.6",

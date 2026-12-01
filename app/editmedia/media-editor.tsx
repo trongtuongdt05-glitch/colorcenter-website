@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { compose, height, loadImage, renderVideo, width } from './composition';
 
+import { loadSoundtrack, SoundtrackPicker } from './soundtracks';
+import './soundtracks.css';
 import { ImageBatch } from './image-batch';
 
 function openVideo(url: string) {
@@ -31,12 +33,15 @@ export function MediaEditor({logo,frame}: {logo:string; frame:string}) {
         <button className="pill" type="button" aria-pressed={mode==='image'} onClick={()=>setMode('image')}>Ảnh</button>
       </div>
     </div>
-    <div hidden={mode !== 'video'}><VideoEditor logo={logo} frame={frame} lang={lang}/></div>
+    <div hidden={mode !== 'video'}><VideoEditor logo={logo} frame={frame} lang={lang} active={mode === 'video'}/></div>
     <div hidden={mode !== 'image'}><ImageBatch logo={logo} lang={lang}/></div>
   </div>;
 }
 
-function VideoEditor({logo,frame,lang}: {logo:string;frame:string;lang:'vi'|'en'}) {
+function VideoEditor({logo,frame,lang,active}: {logo:string;frame:string;lang:'vi'|'en';active:boolean}) {
+  const [soundtrack,setSoundtrack] = useState('');
+  const [musicVolume,setMusicVolume] = useState(22);
+  const [keepOriginal,setKeepOriginal] = useState(true);
   const [source,setSource] = useState<File>();
   const [ready,setReady] = useState(false);
   const [error,setError] = useState('');
@@ -94,9 +99,12 @@ function VideoEditor({logo,frame,lang}: {logo:string;frame:string;lang:'vi'|'en'
           audio = new AudioContext();
           await audio.resume();
           controller.signal.throwIfAborted();
+          const volume = soundtrack ? musicVolume / 100 : 0;
+          const music = volume ? await loadSoundtrack(audio,soundtrack,controller.signal) : undefined;
+          controller.signal.throwIfAborted();
           const video = await openVideo(assets.url);
           try {
-            return await renderVideo(output,video,() => compose(output,video,assets.logo,assets.frame),setProgress,controller.signal,audio);
+            return await renderVideo(output,video,() => compose(output,video,assets.logo,assets.frame),setProgress,controller.signal,audio,{music,volume,keepOriginal});
           } finally {
             video.removeAttribute('src');
             video.load();
@@ -125,6 +133,10 @@ function VideoEditor({logo,frame,lang}: {logo:string;frame:string;lang:'vi'|'en'
       <label>{en ? 'Choose source video' : 'Chọn video nguồn'}
         <input type="file" accept="video/*" disabled={!available || busy} onChange={event => { reset();setSource(event.currentTarget.files?.[0]); }}/>
       </label>
+      <SoundtrackPicker selected={soundtrack} volume={musicVolume} keepOriginal={keepOriginal} active={active} disabled={busy}
+        onTrack={value=>{setSoundtrack(value);setResult(undefined);}}
+        onVolume={value=>{setMusicVolume(value);setResult(undefined);}}
+        onOriginal={value=>{setKeepOriginal(value);setResult(undefined);}}/>
       {busy && <><label>{en ? 'Exporting' : 'Đang xuất'} {progress}%<progress max="100" value={progress}/></label>
         <p>{en ? 'Keep this tab in the foreground until the export finishes.' : 'Giữ tab này ở phía trước cho đến khi xuất xong.'}</p>
         <button type="button" className="plain" onClick={() => job.current?.abort()}>{en ? 'Cancel export' : 'Dừng xuất'}</button>

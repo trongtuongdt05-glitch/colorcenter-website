@@ -30,6 +30,7 @@ export function compose(canvas: HTMLCanvasElement, source: HTMLVideoElement | HT
 export async function renderVideo(
   canvas: HTMLCanvasElement, video: HTMLVideoElement, paint: () => void,
   progress: (percent: number) => void, signal: AbortSignal, audio: AudioContext,
+  mix: {music?:AudioBuffer; volume:number; keepOriginal:boolean},
 ) {
   if (typeof MediaRecorder === 'undefined' || typeof canvas.captureStream !== 'function')
     throw new Error('Hãy dùng Chrome hoặc Edge để xuất video.');
@@ -40,11 +41,24 @@ export async function renderVideo(
   let stream: MediaStream | undefined;
   let recorder: MediaRecorder | undefined;
   let animation = 0;
+  let musicSource: AudioBufferSourceNode | undefined;
+  let musicStarted = false;
   try {
     // The playback element is recreated for each export so each Web Audio source is unique.
     const audioSource = audio.createMediaElementSource(video);
     const destination = audio.createMediaStreamDestination();
-    audioSource.connect(destination);
+    const sourceGain = audio.createGain();
+    const musicLevel = mix.music ? mix.volume * (mix.keepOriginal ? .75 : 1) : 0;
+    sourceGain.gain.value = mix.keepOriginal ? 1 - musicLevel : 0;
+    audioSource.connect(sourceGain).connect(destination);
+    if (mix.music) {
+      musicSource = audio.createBufferSource();
+      musicSource.buffer = mix.music;
+      musicSource.loop = true;
+      const musicGain = audio.createGain();
+      musicGain.gain.value = musicLevel;
+      musicSource.connect(musicGain).connect(destination);
+    }
     signal.throwIfAborted();
     paint();
     stream = canvas.captureStream(30);
@@ -80,11 +94,19 @@ export async function renderVideo(
       video.onerror = fail;
       signal.addEventListener('abort', abort, {once:true});
       activeRecorder.start(1000);
-      video.play().then(tick, reject);
+      video.play().then(() => {
+        signal.throwIfAborted();
+        if (musicSource) {
+          musicSource.start();
+          musicStarted = true;
+        }
+        tick();
+      }).catch(reject);
     });
   } finally {
     cancelAnimationFrame(animation);
     video.pause();
+    if (musicStarted) musicSource?.stop();
     video.onended = null;
     video.onerror = null;
     if (recorder && recorder.state !== 'inactive') recorder.stop();

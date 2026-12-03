@@ -103,3 +103,34 @@
 }
 @keyframes cc-cover-copy {from {opacity:.65;transform:translateY(14px)} to {opacity:1;transform:translateY(0)}}
 @keyframes cc-cover-lines {from {opacity:0;translate:12% 0} to {opacity:.85;translate:0 0}}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("/fonts/barlow-condensed-800.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+}
+.cc-home-banner .cc-banner-copy .cc-banner-slogan {
+  font-family: "Barlow Condensed", "Be Vietnam Pro", sans-serif;
+  max-width: none;
+  font-size: clamp(2rem, 5.4vw, 5.45rem);
+  font-weight: 800;
+  letter-spacing: -.015em;
+  text-wrap: initial;
+}
+.cc-banner-slogan span {display:block}
+.cc-banner-slogan span:last-child {color:#ffac73}
+@media (max-width:680px) {
+  .cc-home-banner .cc-banner-copy .cc-banner-slogan {font-size:clamp(2rem, 9.4vw, 3.4rem)}
+}
+.cc-banner-slogan span {text-transform:uppercase}
+@media (prefers-reduced-motion:no-preference) {
+  .cc-banner-slogan span {animation:cc-slogan-enter .65s cubic-bezier(.2,.7,.25,1) both}
+  .cc-banner-slogan span:nth-child(2) {animation-delay:.12s}
+  .cc-banner-slogan span:nth-child(3) {animation-delay:.24s}
+}
+@keyframes cc-slogan-enter {
+  from {opacity:0;transform:translateY(.32em)}
+  to {opacity:1;transform:translateY(0)}
+}

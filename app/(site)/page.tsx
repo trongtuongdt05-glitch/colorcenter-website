@@ -29,12 +29,23 @@ export default async function Home({searchParams}: {searchParams: Promise<Record
     return {...item,title:serviceEnglish(item.title),description:descriptions[index] ?? item.description};
   });
   const projects = publicEntries(data.projects);
+  const useBrandSlogan = data.title === defaults.title || data.title === 'Thi công quảng cáo cho mặt tiền nổi bật.';
+  const slogan = en
+    ? ['True to the design.', 'Built with care.', 'Made to stand out.']
+    : ['Đúng thiết kế.', 'Chuẩn thi công.', 'Nổi bật sắc màu.'];
+  const bannerIntro = data.subtitle === defaults.subtitle
+    ? t('Color C thiết kế, gia công và lắp đặt bảng hiệu, chữ nổi và đèn LED cho cửa hàng, showroom và doanh nghiệp.',
+        'Color C designs, fabricates and installs signage, dimensional lettering and LED lighting for stores, showrooms and businesses.')
+    : data.subtitle;
   return <>
     <section className="home-hero cc-home-banner">
       <CoverSlideshow images={[data.hero, data.heroTwo, data.heroThree].filter(Boolean)} name={data.name} english={en}/>
       <div className="wrap cc-banner-layout">
-      <div className="cc-banner-copy"><p className="cc-banner-kicker">{t('THIẾT KẾ VÀ THI CÔNG QUẢNG CÁO','SIGNAGE DESIGN & INSTALLATION')}</p>
-        <h1>{en && data.title === defaults.title ? 'Signage that makes your storefront stand out.' : data.title}</h1><p className="cc-banner-intro">{en && data.subtitle === defaults.subtitle ? 'Design, fabrication and installation of signage, LED lighting and printed materials for shops, showrooms and businesses.' : data.subtitle}</p>
+      <div className="cc-banner-copy"><p className="cc-banner-kicker">{t('COLOR C · THIẾT KẾ VÀ THI CÔNG QUẢNG CÁO','COLOR C · SIGNAGE DESIGN & INSTALLATION')}</p>
+        <h1 className={useBrandSlogan ? 'cc-banner-slogan' : undefined}>
+          {useBrandSlogan ? slogan.map(line => <span key={line}>{line}</span>) : data.title}
+        </h1>
+        <p className="cc-banner-intro">{bannerIntro}</p>
         <div className="actions"><a className="button" href="/dich-vu">{t('Khám phá dịch vụ','Explore services')}</a><a className="button cc-banner-secondary" href="/du-an">{t('Xem dự án','View projects')}</a></div>
       </div>
     </div></section>

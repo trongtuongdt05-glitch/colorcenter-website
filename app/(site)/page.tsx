@@ -1,3 +1,4 @@
+import './home-banner.css';
 import { isEnglish, serviceEnglish } from '../../lib/site-language';
 import { defaults } from '../../lib/colorcenter';
 import { redirect } from 'next/navigation';
@@ -29,12 +30,13 @@ export default async function Home({searchParams}: {searchParams: Promise<Record
   });
   const projects = publicEntries(data.projects);
   return <>
-    <section className="hero home-hero"><div className="wrap hero-grid">
-      <div className="hero-copy"><p className="kicker"><span/> THIẾT KẾ VÀ THI CÔNG QUẢNG CÁO</p>
-        <h1>{en && data.title === defaults.title ? 'Signage that makes your storefront stand out.' : data.title}</h1><p className="intro">{en && data.subtitle === defaults.subtitle ? 'Design, fabrication and installation of signage, LED lighting and printed materials for shops, showrooms and businesses.' : data.subtitle}</p>
-        <div className="actions"><a className="button" href="/dich-vu">{t('Khám phá dịch vụ','Explore services')}</a><a className="button outline" href="/du-an">{t('Xem dự án','View projects')}</a></div>
+    <section className="home-hero cc-home-banner">
+      <CoverSlideshow images={[data.hero, data.heroTwo, data.heroThree].filter(Boolean)} name={data.name} english={en}/>
+      <div className="wrap cc-banner-layout">
+      <div className="cc-banner-copy"><p className="cc-banner-kicker">{t('THIẾT KẾ VÀ THI CÔNG QUẢNG CÁO','SIGNAGE DESIGN & INSTALLATION')}</p>
+        <h1>{en && data.title === defaults.title ? 'Signage that makes your storefront stand out.' : data.title}</h1><p className="cc-banner-intro">{en && data.subtitle === defaults.subtitle ? 'Design, fabrication and installation of signage, LED lighting and printed materials for shops, showrooms and businesses.' : data.subtitle}</p>
+        <div className="actions"><a className="button" href="/dich-vu">{t('Khám phá dịch vụ','Explore services')}</a><a className="button cc-banner-secondary" href="/du-an">{t('Xem dự án','View projects')}</a></div>
       </div>
-      <CoverSlideshow images={[data.hero, data.heroTwo, data.heroThree].filter(Boolean)} name={data.name}/>
     </div></section>
     <Partners english={en}/>
     <section id="dich-vu" className="section paper"><div className="wrap">

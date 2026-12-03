@@ -6,8 +6,9 @@ const description = z.string().trim().min(1).max(1600);
 const photo = z.string().trim().max(1024).refine(value => {
   return value === '' || /^\/(?:media|api\/media)\/[a-z0-9-]+\.(?:png|jpg|webp|jpeg)$/i.test(value) || /^https:\/\/[^\s]+$/i.test(value);
 });
-const coverTwo = '/media/neon.jpg';
-const coverThree = '/media/cover-interior.webp';
+const coverOne = '/media/banner-circle-k.webp';
+const coverTwo = '/media/banner-byvee-son.webp';
+const coverThree = '/media/banner-ochao-windat.webp';
 const card = z.object({ title: line, description, image: photo, visible: z.boolean() });
 const projectVideo = z.string().trim().max(1024).refine(value =>
   /^\/media\/[a-z0-9-]+\.mp4$/i.test(value) || /^https:\/\/[^\s]+\.mp4(?:[?#][^\s]*)?$/i.test(value));
@@ -42,7 +43,7 @@ export const sampleProjects: SiteContent['projects'] = [
 export const defaults: SiteContent = {
   name: 'Color Center', logo: '/media/logo.png', title: 'Thi công quảng cáo cho mặt tiền nổi bật.',
   subtitle: 'Từ thiết kế, gia công đến lắp đặt bảng hiệu, đèn LED và ấn phẩm cho cửa hàng, showroom và doanh nghiệp.',
-  hero: '/media/hero.jpg', heroTwo: coverTwo, heroThree: coverThree,
+  hero: coverOne, heroTwo: coverTwo, heroThree: coverThree,
   about: 'Color Center thực hiện thiết kế, in ấn, gia công và thi công quảng cáo. Gửi ảnh mặt bằng hoặc ý tưởng ban đầu để chúng tôi tư vấn vật liệu, kích thước và phương án phù hợp với nhu cầu của bạn.',
   phone: '0964 648 199', email: 'adv.colorc@gmail.com',
   address: '45/14B Trần Thái Tông, Tân Bình, TP. Hồ Chí Minh',

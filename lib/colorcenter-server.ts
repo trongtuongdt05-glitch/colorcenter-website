@@ -27,19 +27,20 @@ function mergePortfolio(existing: SiteContent['projects']) {
   return [...existingProjects, ...remaining, ...additions.slice(0, projectLimit - existing.length)];
 }
 
-const storedContentSchema = siteSchema.extend({orangePalette:z.literal(true).optional(), servicePhotosUpdated:z.literal(true).optional(), portfolioUpdated:z.literal(true).optional()});
+const storedContentSchema = siteSchema.extend({orangePalette:z.literal(true).optional(), servicePhotosUpdated:z.literal(true).optional(), portfolioUpdated:z.literal(true).optional(), bannerPhotosUpdated:z.literal(true).optional()});
 
 export async function getContent() {
   if (!databaseConfigured()) return {data:defaults,revision:0};
   const [row] = await records<{body:unknown; revision:number}>('site_content?id=eq.1&select=body,revision');
   if (!row) return {data:defaults,revision:0};
-  const {orangePalette,servicePhotosUpdated,portfolioUpdated,...data} = storedContentSchema.parse(row.body);
+  const {orangePalette,servicePhotosUpdated,portfolioUpdated,bannerPhotosUpdated,...data} = storedContentSchema.parse(row.body);
   const services = servicePhotosUpdated ? data.services : data.services.map(item => {
     const originalImage = item.title === 'Đèn LED & Neon' ? '/media/neon.jpg' : '';
     const updatedImage = defaults.services.find(service => service.title === item.title)?.image;
     return updatedImage && item.image === originalImage ? {...item,image:updatedImage} : item;
   });
-  return {data:{...data,services,projects:portfolioUpdated ? data.projects : mergePortfolio(data.projects),accent:orangePalette?data.accent:defaults.accent},revision:row.revision};
+  const banner = bannerPhotosUpdated ? {} : {hero:defaults.hero, heroTwo:defaults.heroTwo, heroThree:defaults.heroThree};
+  return {data:{...data,...banner,services,projects:portfolioUpdated ? data.projects : mergePortfolio(data.projects),accent:orangePalette?data.accent:defaults.accent},revision:row.revision};
 }
 
 export const isAdmin = async () => Boolean(await currentAdmin());

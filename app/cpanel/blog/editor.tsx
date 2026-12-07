@@ -1,9 +1,9 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import type { BlogPost } from '../../../lib/blog';
+import type { BlogImage, BlogPost } from '../../../lib/blog';
 import { slugify } from '../../../lib/site-navigation';
-import { saveBlogPost } from './actions';
+import { deleteBlogPost, saveBlogPost } from './actions';
 
 const topics = [
   ['Color C','Color C thi công biển hiệu như thế nào?','Khảo sát mặt bằng','Chọn vật liệu','Gia công và lắp đặt'],
@@ -19,12 +19,16 @@ const topics = [
 const normalize = (value: string) => value.trim().toLocaleLowerCase('vi').normalize('NFC');
 
 export function BlogEditor({post}: {post?:BlogPost}) {
+  const [deleteError, deleteAction, deleting] = useActionState(deleteBlogPost,'');
   const [error, action, pending] = useActionState(saveBlogPost,'');
   const [title,setTitle] = useState(post?.title ?? '');
   const [slug,setSlug] = useState(post?.slug ?? '');
   const [keyword,setKeyword] = useState(post?.keyword ?? '');
   const [description,setDescription] = useState(post?.description ?? '');
   const [body,setBody] = useState(post?.body ?? '');
+  const [images,setImages] = useState<BlogImage[]>(post?.images ?? []);
+  const [uploading,setUploading] = useState(false);
+  const [imageMessage,setImageMessage] = useState('');
   const [importing,setImporting] = useState(false);
   const [importMessage,setImportMessage] = useState('');
   const [customSlug,setCustomSlug] = useState(Boolean(post));
@@ -35,12 +39,15 @@ export function BlogEditor({post}: {post?:BlogPost}) {
     if (!customSlug) setSlug(value.trim() ? slugify(value).slice(0,100).replace(/-$/,'') : '');
   };
   const loadWord = async (file: File) => {
-    if ((title || keyword || description || body) && !window.confirm('Nhập Word sẽ thay nội dung bài và các trường SEO có trong tệp. Tiếp tục?')) return;
+    if ((title || keyword || description || body || images.length) && !window.confirm('Nhập Word sẽ thay nội dung bài và các trường SEO có trong tệp. Tiếp tục?')) return;
     setImporting(true);
     setImportMessage('');
     try {
       const {importWord} = await import('./import-word');
       const imported = await importWord(file);
+      const importedImages = [];
+      for (const photo of imported.photos) importedImages.push({url:await sendPhoto(photo.file),alt:photo.alt});
+      if (importedImages.length) setImages(importedImages);
       if (imported.title !== undefined) changeTitle(imported.title);
       if (imported.keyword !== undefined) setKeyword(imported.keyword);
       if (imported.description !== undefined) setDescription(imported.description);
@@ -52,18 +59,41 @@ export function BlogEditor({post}: {post?:BlogPost}) {
       setImporting(false);
     }
   };
+  const sendPhoto = async (file: File) => {
+    if (file.size > 4 * 1024 * 1024) throw new Error('Ảnh vượt giới hạn 4 MB.');
+    const form = new FormData();
+    form.append('image',file);
+    const response = await fetch('/api/admin-media',{method:'POST',body:form});
+    if (!response.ok) throw new Error('Chưa tải được ảnh lên kho ảnh.');
+    const {url} = await response.json() as {url:string};
+    return url;
+  };
+  const uploadPhotos = async (files: File[]) => {
+    if (images.length + files.length > 10) { setImageMessage('Mỗi bài có tối đa 10 ảnh.'); return; }
+    setUploading(true);
+    setImageMessage('');
+    let failed = 0;
+    for (const file of files) {
+      try {
+        const url = await sendPhoto(file);
+        setImages(current=>[...current,{url,alt:''}]);
+      } catch { failed++; }
+    }
+    setImageMessage(failed ? `${failed} ảnh chưa tải được. Kiểm tra định dạng và giới hạn 4 MB.` : 'Đã tải ảnh. Lưu bài để áp dụng.');
+    setUploading(false);
+  };
   const path = `/blog/${slug || 'duong-dan-bai-viet'}`;
 
   return <section className="admin-panel"><h2>{post ? 'Chỉnh sửa bài' : 'Soạn bài mới'}</h2>
     <div className="editor-fields">
       <label>Nhập bài từ Word
-        <input type="file" accept=".docx" disabled={importing || pending} onChange={event=>{
+        <input type="file" accept=".docx" disabled={importing || uploading || pending || deleting} onChange={event=>{
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = '';
           if (file) void loadWord(file);
         }}/>
       </label>
-      <small>Word .docx tối đa 5 MB. Hỗ trợ văn bản và đề mục.</small>
+      <small>Word .docx tối đa 5 MB. Hỗ trợ văn bản và đề mục và ảnh nhúng. Ảnh đầu tiên dùng làm ảnh bìa.</small>
       {importing && <p role="status">Đang đọc tệp Word…</p>}
       {importMessage && <p role="status">{importMessage}</p>}
     </div>
@@ -91,6 +121,23 @@ export function BlogEditor({post}: {post?:BlogPost}) {
       <label>Tiêu đề bài viết<input name="title" required minLength={5} maxLength={120} value={title} onChange={e=>changeTitle(e.target.value)}/></label>
       <label>Đường dẫn bài viết<input name="slug" required maxLength={100} pattern="[a-z0-9]+(-[a-z0-9]+)*" value={slug} onChange={e=>{setCustomSlug(true);setSlug(e.target.value);}}/></label>
       <label>Mô tả SEO<textarea name="description" required minLength={10} maxLength={250} rows={3} value={description} onChange={e=>setDescription(e.target.value)}/></label>
+      <fieldset disabled={uploading || importing || pending || deleting}>
+        <legend>Ảnh bìa và ảnh công trình</legend>
+        <input type="hidden" name="images" value={JSON.stringify(images)}/>
+        <label>Tải ảnh JPG, PNG hoặc WebP<input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={e=>{
+          const files = Array.from(e.currentTarget.files ?? []);
+          e.currentTarget.value = '';
+          if (files.length) void uploadPhotos(files);
+        }}/></label>
+        <small>Ảnh đầu là ảnh bìa. Dùng [ẢNH 2], [ẢNH 3] trên dòng riêng trong bài để đặt ảnh theo thứ tự tải lên.</small>
+        {images.map((photo,index)=><div key={photo.url} style={{marginBlock:'12px'}}>
+          <img src={photo.url} alt="" width={144} style={{height:88,objectFit:'cover'}}/>
+          <label>{index === 0 ? 'Mô tả ảnh bìa' : `Mô tả ảnh ${index + 1}`}<input maxLength={180} value={photo.alt} onChange={e=>setImages(current=>current.map(item=>item.url === photo.url ? {...item,alt:e.target.value} : item))}/></label>
+          {index > 0 && <button type="button" onClick={()=>setImages(current=>[photo,...current.filter(item=>item.url !== photo.url)])}>Đặt làm ảnh bìa</button>}
+          <button type="button" onClick={()=>setImages(current=>current.filter(item=>item.url !== photo.url))}>Bỏ ảnh</button>
+        </div>)}
+      </fieldset>
+      {(uploading || imageMessage) && <p role="status">{uploading ? 'Đang tải ảnh…' : imageMessage}</p>}
       <label>Nội dung bài viết<textarea name="body" required minLength={20} maxLength={50000} rows={14} value={body} onChange={e=>setBody(e.target.value)}/>
         <small>Dùng ## cho đề mục chính và ### cho đề mục phụ. Mỗi đoạn viết trên một dòng.</small>
       </label>
@@ -107,10 +154,18 @@ export function BlogEditor({post}: {post?:BlogPost}) {
       </section>
       {error && <p role="alert">{error}</p>}
       <div className="actions">
-        <button className="button" type="submit" name="published" value="draft" disabled={pending || importing}>{post?.published ? 'Gỡ đăng và lưu nháp' : 'Lưu bản nháp'}</button>
-        <button className="button" type="submit" name="published" value="publish" disabled={pending || importing}>{post?.published ? 'Cập nhật bài đã đăng' : 'Đăng bài'}</button>
+        <button className="button" type="submit" name="published" value="draft" disabled={pending || importing || uploading || deleting}>{post?.published ? 'Gỡ đăng và lưu nháp' : 'Lưu bản nháp'}</button>
+        <button className="button" type="submit" name="published" value="publish" disabled={pending || importing || uploading || deleting}>{post?.published ? 'Cập nhật bài đã đăng' : 'Đăng bài'}</button>
       </div>
       {pending && <p role="status">Đang lưu bài…</p>}
     </form>
+    {post && <form action={deleteAction} onSubmit={event=>{
+      if (!window.confirm(`Xóa vĩnh viễn bài “${post.title}”?`)) event.preventDefault();
+    }} style={{marginTop:'1rem'}}>
+      <input type="hidden" name="id" value={post.id}/>
+      <input type="hidden" name="version" value={post.updated_at}/>
+      <button type="submit" disabled={deleting || pending || importing || uploading}>{deleting ? 'Đang xóa…' : 'Xóa bài viết'}</button>
+      {deleteError && <p role="alert">{deleteError}</p>}
+    </form>}
   </section>;
 }

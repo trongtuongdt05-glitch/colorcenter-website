@@ -11,4 +11,6 @@ create table if not exists public.blog_posts (
 create index if not exists blog_posts_public_idx on public.blog_posts (updated_at desc) where published;
 alter table public.blog_posts enable row level security;
 revoke all on public.blog_posts from anon, authenticated;
-grant select, insert, update on public.blog_posts to service_role;
+grant select, insert, update, delete on public.blog_posts to service_role;
+
+alter table public.blog_posts add column if not exists images jsonb not null default '[]'::jsonb;

@@ -1,12 +1,14 @@
 import { databaseConfigured, records } from './supabase';
 
 export const blogUrl = 'https://www.colorcenter.com.vn/blog';
+export type BlogImage = {url: string; alt: string};
+export const fallbackBlogImage = "/media/dich-vu-bien-quang-cao.webp";
 export type BlogPost = {
   id: string; slug: string; title: string; description: string;
-  keyword: string; body: string; published: boolean; updated_at: string;
+  keyword: string; body: string; images: BlogImage[]; published: boolean; updated_at: string;
 };
 export type BlogSummary = Omit<BlogPost, 'body'>;
-const summaryFields = 'id,slug,title,description,keyword,published,updated_at';
+const summaryFields = 'id,slug,title,description,keyword,published,updated_at,images';
 
 export function listBlogPosts(publicOnly: boolean) {
   if (!databaseConfigured()) return Promise.resolve([]);

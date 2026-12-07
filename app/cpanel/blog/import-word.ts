@@ -16,10 +16,36 @@ export async function importWord(file: File) {
   const root = xml.getElementsByTagNameNS(wordNs,'body')[0];
   if (!root || xml.querySelector('parsererror')) throw new Error('Nội dung Word không hợp lệ.');
   const result: {title?:string;keyword?:string;description?:string;body:string} = {body:''};
+  const photos: {file:File;alt:string}[] = [];
+  const relationshipNs = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const relationText = await zip.file('word/_rels/document.xml.rels')?.async('string');
+  const relations = new Map<string,string>();
+  if (relationText) {
+    const rels = new DOMParser().parseFromString(relationText,'application/xml');
+    for (const rel of Array.from(rels.getElementsByTagNameNS('*','Relationship'))) {
+      const target = rel.getAttribute('Target') ?? '';
+      const id = rel.getAttribute('Id');
+      if (id && /^media\/[\w.-]+\.(?:jpe?g|png|webp)$/i.test(target) && rel.getAttribute('TargetMode') !== 'External') relations.set(id,target);
+    }
+  }
   const lines: string[] = [];
   for (const paragraph of root.getElementsByTagNameNS(wordNs,'p')) {
     const text = Array.from(paragraph.getElementsByTagNameNS(wordNs,'t')).map(node=>node.textContent).join('').trim();
-    if (!text) continue;
+    for (const drawing of Array.from(paragraph.getElementsByTagNameNS(wordNs,'drawing'))) {
+      const blip = drawing.getElementsByTagNameNS('http://schemas.openxmlformats.org/drawingml/2006/main','blip')[0];
+      const target = relations.get(blip?.getAttributeNS(relationshipNs,'embed') ?? '');
+      const entry = target && zip.file(`word/${target}`);
+      if (!entry) throw new Error('Word có ảnh không hỗ trợ. Hãy dùng ảnh JPG, PNG hoặc WebP chèn trực tiếp.');
+      if (photos.length === 10) throw new Error('Mỗi bài hỗ trợ tối đa 10 ảnh.');
+      const bytes = await entry.async('arraybuffer');
+      if (bytes.byteLength > 4 * 1024 * 1024) throw new Error('Mỗi ảnh trong Word cần nhỏ hơn hoặc bằng 4 MB.');
+      const extension = target.split('.').pop()?.toLowerCase();
+      const type = extension === 'jpg' || extension === 'jpeg' ? 'image/jpeg' : `image/${extension}`;
+      const alt = drawing.getElementsByTagNameNS('*','docPr')[0]?.getAttribute('descr') ?? '';
+      photos.push({file:new File([bytes],target.slice(6),{type}),alt:alt.slice(0,180)});
+      if (photos.length > 1) lines.push(`[ẢNH ${photos.length}]`);
+    }
+    if (!text || (photos.length && /^\[ẢNH \d+\]$/iu.test(text))) continue;
     const style = paragraph.getElementsByTagNameNS(wordNs,'pStyle')[0]?.getAttributeNS(wordNs,'val');
     if (!lines.length) {
       const header = text.match(/^(Tiêu đề|Từ khóa chính|Mô tả SEO)\s*:\s*(.*)$/iu);
@@ -45,5 +71,5 @@ export async function importWord(file: File) {
   if ((result.title?.length ?? 0) > 120 || (result.keyword?.length ?? 0) > 100 || (result.description?.length ?? 0) > 250) {
     throw new Error('Tiêu đề, từ khóa hoặc mô tả SEO trong Word vượt độ dài cho phép.');
   }
-  return result;
+  return {...result,photos};
 }

@@ -86,7 +86,7 @@ export function Editor({initial,initialRevision,leads,mailConfigured}: {initial:
   const patch = <K extends keyof SiteContent>(key:K,value:SiteContent[K])=>setDraft(prev=>({...prev,[key]:value}));
   const field = (key:'name'|'title'|'phone'|'email'|'address'|'zalo',label:string,type='text') => <label>{label}<input value={draft[key]} type={type} onChange={e=>patch(key,e.target.value)}/></label>;
 
-  return <><AdminBar area="cpanel"><nav className="workspace-tabs" aria-label="Mục CPanel">{tabs.map(name=><button key={name} type="button" disabled={uploading} aria-pressed={name===tab} onClick={()=>{if (tab !== name) {setTab(name);window.scrollTo({top:0,behavior:"instant"});}}}>{name}{name==='Yêu cầu báo giá' && ` (${records.filter(r=>r.status==='Mới').length})`}</button>)}</nav></AdminBar>
+  return <><AdminBar area="cpanel"><nav className="workspace-tabs" aria-label="Mục CPanel">{tabs.map(name=><button key={name} type="button" disabled={uploading} aria-pressed={name===tab} onClick={()=>{if (tab !== name) {setTab(name);window.scrollTo({top:0,behavior:"instant"});}}}>{name}{name==='Yêu cầu báo giá' && ` (${records.filter(r=>r.status==='Mới').length})`}</button>)}<a href="/cpanel/blog">Viết blog chuẩn SEO</a></nav></AdminBar>
     <div className="admin-content workspace-content cpanel-editor"><section className="admin-panel" aria-labelledby="cpanel-section-title">
       <div className="panel-head"><h1 id="cpanel-section-title">{tab}</h1>{tab!=='Yêu cầu báo giá' && <button type="button" className="button" disabled={saving || uploading} onClick={async ()=>{
         setSaving(true);

@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 
 const links = [
+  { label: 'Blog Color C', english: 'Color C Blog', href: '/blog' },
   { label: 'Dự án', english: 'Projects', href: '/du-an' },
   { label: 'Giới thiệu', english: 'About', href: '/gioi-thieu' },
   { label: 'Liên hệ', english: 'Contact', href: '/lien-he' },

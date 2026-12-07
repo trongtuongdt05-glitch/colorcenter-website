@@ -32,7 +32,7 @@ export default async function CompanyLayout({children}: {children: ReactNode}) {
       <div className="wrap footer-grid">
         <div><a className="footer-brand" href="/">{data.name}</a><p>{en ? 'Sign design and installation' : 'Thiết kế và thi công quảng cáo'}</p></div>
         <nav aria-label="Điều hướng cuối trang">
-          <a href="/dich-vu">{en ? 'Services' : 'Dịch vụ'}</a><a href="/du-an">{en ? 'Projects' : 'Dự án'}</a><a href="/gioi-thieu">{en ? 'About' : 'Giới thiệu'}</a><a href="/lien-he">{en ? 'Contact' : 'Liên hệ'}</a>
+          <a href="/dich-vu">{en ? 'Services' : 'Dịch vụ'}</a><a href="/du-an">{en ? 'Projects' : 'Dự án'}</a><a href="/blog">Blog Color C</a><a href="/gioi-thieu">{en ? 'About' : 'Giới thiệu'}</a><a href="/lien-he">{en ? 'Contact' : 'Liên hệ'}</a>
         </nav>
         <div><a href={phoneUrl(data.phone)}>{data.phone}</a><a href={`mailto:${data.email}`}>{data.email}</a><p>{data.address}</p></div>
       </div>

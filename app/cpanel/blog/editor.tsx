@@ -25,6 +25,8 @@ export function BlogEditor({post}: {post?:BlogPost}) {
   const [keyword,setKeyword] = useState(post?.keyword ?? '');
   const [description,setDescription] = useState(post?.description ?? '');
   const [body,setBody] = useState(post?.body ?? '');
+  const [importing,setImporting] = useState(false);
+  const [importMessage,setImportMessage] = useState('');
   const [customSlug,setCustomSlug] = useState(Boolean(post));
   const topic = topics.find(([name]) => normalize(name) === normalize(keyword));
   const inText = (value: string) => Boolean(keyword.trim()) && normalize(value).includes(normalize(keyword));
@@ -32,9 +34,39 @@ export function BlogEditor({post}: {post?:BlogPost}) {
     setTitle(value);
     if (!customSlug) setSlug(value.trim() ? slugify(value).slice(0,100).replace(/-$/,'') : '');
   };
+  const loadWord = async (file: File) => {
+    if ((title || keyword || description || body) && !window.confirm('Nhập Word sẽ thay nội dung bài và các trường SEO có trong tệp. Tiếp tục?')) return;
+    setImporting(true);
+    setImportMessage('');
+    try {
+      const {importWord} = await import('./import-word');
+      const imported = await importWord(file);
+      if (imported.title !== undefined) changeTitle(imported.title);
+      if (imported.keyword !== undefined) setKeyword(imported.keyword);
+      if (imported.description !== undefined) setDescription(imported.description);
+      setBody(imported.body);
+      setImportMessage('Đã nhập nội dung Word. Kiểm tra lại và chọn lưu nháp hoặc đăng bài.');
+    } catch (error) {
+      setImportMessage(error instanceof Error ? error.message : 'Chưa đọc được tệp Word.');
+    } finally {
+      setImporting(false);
+    }
+  };
   const path = `/blog/${slug || 'duong-dan-bai-viet'}`;
 
   return <section className="admin-panel"><h2>{post ? 'Chỉnh sửa bài' : 'Soạn bài mới'}</h2>
+    <div className="editor-fields">
+      <label>Nhập bài từ Word
+        <input type="file" accept=".docx" disabled={importing || pending} onChange={event=>{
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = '';
+          if (file) void loadWord(file);
+        }}/>
+      </label>
+      <small>Word .docx tối đa 5 MB. Hỗ trợ văn bản và đề mục.</small>
+      {importing && <p role="status">Đang đọc tệp Word…</p>}
+      {importMessage && <p role="status">{importMessage}</p>}
+    </div>
     <details open><summary>Hướng dẫn SEO</summary>
       <ol>
         <li>Chọn một từ khóa chính. Dùng từ khóa tự nhiên ở tiêu đề, mô tả hoặc đoạn mở đầu khi phù hợp.</li>
@@ -75,8 +107,8 @@ export function BlogEditor({post}: {post?:BlogPost}) {
       </section>
       {error && <p role="alert">{error}</p>}
       <div className="actions">
-        <button className="button" type="submit" name="published" value="draft" disabled={pending}>{post?.published ? 'Gỡ đăng và lưu nháp' : 'Lưu bản nháp'}</button>
-        <button className="button" type="submit" name="published" value="publish" disabled={pending}>{post?.published ? 'Cập nhật bài đã đăng' : 'Đăng bài'}</button>
+        <button className="button" type="submit" name="published" value="draft" disabled={pending || importing}>{post?.published ? 'Gỡ đăng và lưu nháp' : 'Lưu bản nháp'}</button>
+        <button className="button" type="submit" name="published" value="publish" disabled={pending || importing}>{post?.published ? 'Cập nhật bài đã đăng' : 'Đăng bài'}</button>
       </div>
       {pending && <p role="status">Đang lưu bài…</p>}
     </form>

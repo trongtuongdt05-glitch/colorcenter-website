@@ -55,3 +55,54 @@
 }
 @keyframes cc-profile-reveal {from {opacity:0;transform:translateY(5px)} to {opacity:1;transform:translateY(0)}}
 @keyframes cc-profile-fill {from {transform:scaleX(0)} to {transform:scaleX(1)}}
+
+.company-site:has(.cc-profile) .zalo-float {display:none}
+.cc-profile-heading {gap:.75rem 1.2rem}
+.cc-profile-heading div {flex:1 1 15rem;min-width:0}
+.cc-profile-heading h1 {
+  font-size:clamp(1.6rem,4.4vw,3.65rem);
+  font-weight:800;
+  letter-spacing:-.035em;
+  color:#ffce9f;
+}
+.cc-profile-heading p {margin:.35rem 0 0;color:#e0d3d0;line-height:1.45}
+@supports (background-clip:text) {
+  .cc-profile-heading h1 {
+    width:fit-content;
+    background:linear-gradient(105deg,#fff4e8 12%,#ffcf9e 42%,#b6a1ed 68%,#fff4e8 90%) 0 / 180% 100%;
+    background-clip:text;
+    color:transparent;
+  }
+}
+.cc-profile-heading .cc-profile-home {
+  gap:.45rem;padding:.55rem .9rem;border:1px solid #e5b5969c;border-radius:999px;
+  background:linear-gradient(122deg,#733c2d,#432c48);color:#fff2e5;text-decoration:none;font-weight:700;
+  box-shadow:0 4px 18px #1a101670;
+}
+.cc-profile-home span {font-size:1.35rem;line-height:1}
+.cc-profile-home:hover {background:linear-gradient(122deg,#8c4d38,#533557)}
+.cc-profile-stage {height:clamp(220px,calc(100dvh - 225px),1100px)}
+.cc-profile-controls button {display:grid;place-items:center;min-width:44px;padding:.48rem}
+.cc-profile-controls .cc-profile-play {min-width:54px}
+.cc-profile-icon {display:block;color:inherit}
+.cc-icon-prev,.cc-icon-next {width:11px;height:11px;border:solid currentColor;border-width:0 2px 2px 0}
+.cc-icon-prev {transform:rotate(135deg);margin-left:3px}
+.cc-icon-next {transform:rotate(-45deg);margin-right:3px}
+.cc-icon-play {width:0;height:0;border:solid transparent;border-width:8px 0 8px 13px;border-left-color:currentColor;margin-left:3px}
+.cc-icon-pause {width:13px;height:15px;border-inline:4px solid currentColor}
+.cc-icon-zoom {font-size:1.3rem;line-height:1}
+.cc-profile-tools select {width:auto;max-width:none}
+@media(max-width:600px) {
+  .cc-profile-heading p {font-size:.86rem}
+  .cc-profile-stage {height:clamp(170px,calc(100dvh - 255px),660px)}
+  .cc-profile-arrows,.cc-profile-tools {gap:.4rem}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .cc-profile-heading h1 {animation:cc-profile-title 1.2s ease-out both}
+  .cc-profile-home {transition:transform .2s ease}
+  .cc-profile-home:hover {transform:translateY(-2px)}
+}
+@keyframes cc-profile-title {
+  from {opacity:.45;transform:translateY(6px);background-position:100%}
+  to {opacity:1;transform:translateY(0);background-position:0}
+}

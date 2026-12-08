@@ -62,8 +62,11 @@ export function ProfileViewer() {
 
   return <section className="cc-profile" lang="vi">
     <header className="cc-profile-heading">
-      <h1>Hồ sơ năng lực <span>Color C</span></h1>
-      <a href="/">Về trang chủ</a>
+      <div>
+        <h1>HỒ SƠ NĂNG LỰC</h1>
+        <p>Khám phá năng lực thiết kế, in ấn và thi công quảng cáo của Color C.</p>
+      </div>
+      <a className="cc-profile-home" href="/"><span aria-hidden="true">⌂</span> Trang chủ</a>
     </header>
     <div className="cc-profile-stage" data-zoom={zoom} tabIndex={0} role="region"
       aria-label="Ảnh hồ sơ. Dùng phím mũi tên để chuyển trang."
@@ -82,23 +85,23 @@ export function ProfileViewer() {
     </div>
     <div className="cc-profile-controls">
       <div className="cc-profile-arrows">
-        <button type="button" aria-label="Trang trước" onClick={()=>select(current-1)}>‹ <span>Lui</span></button>
-        <button className="cc-profile-play" type="button" onClick={()=>{
+        <button type="button" aria-label="Trang trước" onClick={()=>select(current-1)} title="Trang trước"><span className="cc-profile-icon cc-icon-prev" aria-hidden="true"/></button>
+        <button className="cc-profile-play" type="button" aria-label={playing ? 'Tạm dừng' : 'Phát'} title={playing ? 'Tạm dừng' : 'Phát'} onClick={()=>{
           setZoom(false);
           setPlaying(value=>!value);
-        }}>{playing ? 'Tạm dừng' : 'Phát'}</button>
-        <button type="button" aria-label="Trang sau" onClick={()=>select(current+1)}><span>Tới</span> ›</button>
+        }}><span className={playing ? 'cc-profile-icon cc-icon-pause' : 'cc-profile-icon cc-icon-play'} aria-hidden="true"/></button>
+        <button type="button" aria-label="Trang sau" onClick={()=>select(current+1)} title="Trang sau"><span className="cc-profile-icon cc-icon-next" aria-hidden="true"/></button>
       </div>
       <div className="cc-profile-tools">
-        <button type="button" aria-pressed={zoom} onClick={()=>{
+        <button type="button" aria-label={zoom ? 'Thu nhỏ' : 'Phóng to'} title={zoom ? 'Thu nhỏ' : 'Phóng to'} aria-pressed={zoom} onClick={()=>{
           if (!zoom) setPlaying(false);
           setZoom(value=>!value);
-        }}>{zoom ? 'Thu nhỏ' : 'Phóng to'}</button>
-        <select aria-label="Mục lục hồ sơ" value={current} onChange={event=>{
+        }}><span className="cc-profile-icon cc-icon-zoom" aria-hidden="true">{zoom ? '−' : '+'}</span></button>
+        <select aria-label="Chọn trang hồ sơ" value={current} onChange={event=>{
           setPlaying(false);
           select(Number(event.target.value));
         }}>
-          {slides.map(([source,title],index)=><option key={source} value={index}>{index+1}. {title}</option>)}
+          {slides.map(([page],index)=><option key={page} value={index}>{index+1} / {slides.length}</option>)}
         </select>
       </div>
     </div>

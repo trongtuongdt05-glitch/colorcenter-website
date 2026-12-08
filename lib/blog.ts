@@ -13,7 +13,7 @@ const summaryFields = 'id,slug,title,description,keyword,published,updated_at,im
 export function listBlogPosts(publicOnly: boolean) {
   if (!databaseConfigured()) return Promise.resolve([]);
   const filter = publicOnly ? '&published=eq.true' : '';
-  return records<BlogSummary>(`blog_posts?select=${summaryFields}&order=updated_at.desc${filter}`);
+  return records<BlogSummary>(`blog_posts?select=${summaryFields}&order=updated_at.desc,id.desc${filter}`);
 }
 
 export async function findBlogPost(slug: string, publicOnly: boolean) {

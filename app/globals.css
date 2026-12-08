@@ -409,8 +409,11 @@
 }
 
 .company-header.masthead {
-  background: #754323;
-  border-bottom-color: #9a6649;
+  background:
+    radial-gradient(ellipse at 17% 100%, #b4673870, transparent 56%),
+    linear-gradient(108deg, #3d2118, #804826 43%, #583222 77%, #3d2118);
+  border-bottom-color: #a56b4a;
+  box-shadow: 0 4px 18px #32190e26;
 }
 .company-header .contact-bar {
   background: #4b2a19;
@@ -431,4 +434,44 @@
 @media (max-width: 950px) {
   .company-header .primary-nav {background:#5c3421;border-color:#a57356}
   .company-header .menu-toggle {border-color:#c28e71}
+}
+
+.company-header .company-top .brand {
+  position: relative;
+  width: fit-content;
+  border-radius: 4px;
+}
+
+.company-header .company-top .brand:focus-visible {
+  outline: 2px solid #ffdfc2;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .company-header .company-top .brand img {
+    transition: transform .28s ease;
+  }
+
+  .company-header .company-top .brand::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    mask: url("/media/logo.png") center / contain no-repeat;
+    background: linear-gradient(112deg, transparent 33%, #ffd29b 50%, transparent 67%) right / 280% 100% no-repeat;
+    animation: cc-logo-shine 1.15s .3s both;
+  }
+
+  .company-header .company-top .brand:is(:hover, :focus-visible) img {
+    transform: translateY(-2px) scale(1.045);
+  }
+
+  .company-header .company-top .brand:is(:hover, :focus-visible)::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+@keyframes cc-logo-shine {
+  from { background-position: right; }
+  to { background-position: left; }
 }

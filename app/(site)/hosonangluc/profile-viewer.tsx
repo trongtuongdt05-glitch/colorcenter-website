@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const slides = [
   [1,'Bìa hồ sơ năng lực'],
@@ -20,38 +20,87 @@ const slides = [
   [16,'Lời cảm ơn'],
 ] as const;
 
+const interval = 3000;
+const slideUrl = (source:number) => `/media/ho-so-nang-luc/trang-${String(source).padStart(2,'0')}.webp`;
+
 export function ProfileViewer() {
   const [current,setCurrent] = useState(0);
+  const [playing,setPlaying] = useState(false);
+  const [visible,setVisible] = useState(true);
   const [zoom,setZoom] = useState(false);
   const [source,title] = slides[current];
+
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setPlaying(!preference.matches);
+    const reduceMotion = () => { if (preference.matches) setPlaying(false); };
+    const syncVisibility = () => setVisible(!document.hidden);
+    syncVisibility();
+    preference.addEventListener('change',reduceMotion);
+    document.addEventListener('visibilitychange',syncVisibility);
+    return () => {
+      preference.removeEventListener('change',reduceMotion);
+      document.removeEventListener('visibilitychange',syncVisibility);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!playing || !visible || zoom) return;
+    const timer = window.setTimeout(() => setCurrent(index=>(index+1)%slides.length),interval);
+    return () => window.clearTimeout(timer);
+  },[current,playing,visible,zoom]);
+
+  useEffect(() => {
+    const image = new Image();
+    image.src = slideUrl(slides[(current+1)%slides.length][0]);
+  },[current]);
+
   function select(index:number) {
-    setCurrent(Math.min(slides.length-1,Math.max(0,index)));
+    setCurrent((index+slides.length)%slides.length);
     setZoom(false);
   }
 
-  return <div className="cc-profile-viewer">
-    <div className="cc-profile-controls">
-      <div className="cc-profile-arrows">
-        <button type="button" disabled={current === 0} onClick={()=>select(current-1)}>Trang trước</button>
-        <button type="button" disabled={current === slides.length-1} onClick={()=>select(current+1)}>Trang sau</button>
-      </div>
-      <p aria-live="polite">Trang {current+1}/{slides.length} · {title}</p>
-      <button type="button" aria-pressed={zoom} onClick={()=>setZoom(value=>!value)}>{zoom ? 'Thu nhỏ' : 'Phóng to'}</button>
-    </div>
-    <div key={current} className="cc-profile-stage" data-zoom={zoom} tabIndex={0} role="region"
-      aria-label="Trang trình chiếu. Dùng phím mũi tên để chuyển trang khi ảnh chưa phóng to."
+  return <section className="cc-profile" lang="vi">
+    <header className="cc-profile-heading">
+      <h1>Hồ sơ năng lực <span>Color C</span></h1>
+      <a href="/">Về trang chủ</a>
+    </header>
+    <div className="cc-profile-stage" data-zoom={zoom} tabIndex={0} role="region"
+      aria-label="Ảnh hồ sơ. Dùng phím mũi tên để chuyển trang."
       onKeyDown={event=>{
         if (zoom || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
         event.preventDefault();
         select(current+(event.key === 'ArrowRight' ? 1 : -1));
-        requestAnimationFrame(()=>document.getElementById('cc-profile-stage')?.focus({preventScroll:true}));
-      }} id="cc-profile-stage">
-      <img src={`/media/ho-so-nang-luc/trang-${String(source).padStart(2,'0')}.webp`} alt={title} decoding="async"/>
+      }}>
+      <img key={source} src={slideUrl(source)} alt={title} decoding="async"/>
     </div>
-    <label className="cc-profile-index">Mục lục hồ sơ
-      <select value={current} onChange={event=>select(Number(event.target.value))}>
-        {slides.map(([source,title],index)=><option key={source} value={index}>{index+1}. {title}</option>)}
-      </select>
-    </label>
-  </div>;
+    <div className="cc-profile-caption">
+      <p aria-live={playing ? 'off' : 'polite'}><span>{String(current+1).padStart(2,'0')} / {slides.length}</span> {title}</p>
+      <div className="cc-profile-progress" aria-hidden="true">
+        {playing && visible && !zoom && <span key={current} style={{animationDuration:`${interval}ms`}}/>}
+      </div>
+    </div>
+    <div className="cc-profile-controls">
+      <div className="cc-profile-arrows">
+        <button type="button" aria-label="Trang trước" onClick={()=>select(current-1)}>‹ <span>Lui</span></button>
+        <button className="cc-profile-play" type="button" onClick={()=>{
+          setZoom(false);
+          setPlaying(value=>!value);
+        }}>{playing ? 'Tạm dừng' : 'Phát'}</button>
+        <button type="button" aria-label="Trang sau" onClick={()=>select(current+1)}><span>Tới</span> ›</button>
+      </div>
+      <div className="cc-profile-tools">
+        <button type="button" aria-pressed={zoom} onClick={()=>{
+          if (!zoom) setPlaying(false);
+          setZoom(value=>!value);
+        }}>{zoom ? 'Thu nhỏ' : 'Phóng to'}</button>
+        <select aria-label="Mục lục hồ sơ" value={current} onChange={event=>{
+          setPlaying(false);
+          select(Number(event.target.value));
+        }}>
+          {slides.map(([source,title],index)=><option key={source} value={index}>{index+1}. {title}</option>)}
+        </select>
+      </div>
+    </div>
+  </section>;
 }

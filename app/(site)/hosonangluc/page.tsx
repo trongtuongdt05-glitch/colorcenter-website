@@ -9,13 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function CapabilityProfile() {
-  return <section className="cc-profile" lang="vi">
-    <div className="wrap">
-      <header className="cc-profile-heading">
-        <h1>Hồ sơ năng lực Color C</h1>
-        <p>Đội ngũ, máy móc, dịch vụ và các dự án tiêu biểu.</p>
-      </header>
-      <ProfileViewer/>
-    </div>
-  </section>;
+  return <ProfileViewer/>;
 }

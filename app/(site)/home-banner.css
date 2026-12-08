@@ -1,3 +1,4 @@
+@import "./heading-font.css";
 .cc-home-banner {
   position:relative;
   isolation:isolate;
@@ -269,4 +270,16 @@
     letter-spacing:.025em;
     white-space:nowrap;
   }
+}
+
+.cc-home-banner .cc-banner-copy h1,
+.cc-home-banner .cc-banner-copy .cc-banner-slogan {
+  font-family:"Montserrat","Be Vietnam Pro",sans-serif;
+  font-size:clamp(2.25rem,4.65vw,4rem);
+  font-weight:800;
+  line-height:1.13;
+  letter-spacing:-.035em;
+}
+@media (max-width:700px) {
+  .cc-home-banner .cc-banner-copy .cc-banner-slogan {font-size:clamp(1.45rem,7.75vw,3.05rem)}
 }

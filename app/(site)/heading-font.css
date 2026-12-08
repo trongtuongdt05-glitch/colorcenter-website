@@ -1,0 +1,7 @@
+@font-face {
+  font-family: "Montserrat";
+  src: url("/fonts/montserrat-800.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+}

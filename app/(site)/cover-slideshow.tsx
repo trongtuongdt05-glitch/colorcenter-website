@@ -3,6 +3,11 @@
 import { useEffect, useState } from 'react';
 
 const slideInterval = 3000;
+const mobilePhotos: Record<string, string> = {
+  '/media/banner-circle-k.webp':'/media/catalog-circle.webp',
+  '/media/banner-byvee-son.webp':'/media/du-an-byvee-style.webp',
+  '/media/banner-ochao-windat.webp':'/media/du-an-ochao.webp',
+};
 
 export function CoverSlideshow({images, name, english}: {images: string[]; name: string; english:boolean}) {
   const [{current, previous}, setSlide] = useState({current:0, previous:-1});
@@ -35,12 +40,15 @@ export function CoverSlideshow({images, name, english}: {images: string[]; name:
       {images.map((src,index)=><div key={src + index} className="cc-banner-slide"
         data-state={index===current ? 'current' : index===previous ? 'previous' : 'inactive'}
         data-entering={index===current && previous>=0} aria-hidden={index!==current}>
-        <img src={src} alt={english ? `Cover ${index+1} of ${name}` : `Ảnh bìa ${index+1} của ${name}`}
+        <picture>
+          {mobilePhotos[src] && <source media="(max-width: 700px)" srcSet={mobilePhotos[src]}/>}
+          <img src={src} alt={english ? `Cover ${index+1} of ${name}` : `Ảnh bìa ${index+1} của ${name}`}
           fetchPriority={index===0 ? 'high' : 'low'} decoding="async"/>
+        </picture>
       </div>)}
     </figure>
     <div className="cc-banner-lines" aria-hidden="true"><span/><span/></div>
-    {images.length>1 && <div className="cc-banner-controls" role="group" aria-label={english ? 'Select cover image' : 'Chọn ảnh bìa'}
+    {images.length>1 && <div className="cc-banner-controls" data-running={autoPlay && !focused} role="group" aria-label={english ? 'Select cover image' : 'Chọn ảnh bìa'}
       onFocus={()=>setFocused(true)} onBlur={event=>{if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);}}>
       {images.map((_,index)=><button type="button" key={index} aria-current={index===current ? 'true' : undefined}
         aria-label={english ? `Show image ${index+1}` : `Xem ảnh ${index+1}`}

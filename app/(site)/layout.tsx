@@ -21,7 +21,7 @@ export default async function CompanyLayout({children}: {children: ReactNode}) {
       </div></div>
       <div className="wrap company-top">
         <a className="brand" href="/" aria-label={`${data.name} – Trang chủ`}>
-          {data.logo && <img src={data.logo} alt=""/>}<span>{data.name}</span>
+          <img src="/media/logo.png" alt=""/>
         </a>
         <Navigation services={services.map(({title,slug}) => ({title:en ? serviceEnglish(title) : title,slug}))} english={en}/>
         <div className="company-actions"><LanguageSwitch english={en}/><a className="button compact top-quote" href={quoteUrl()}>{en ? 'Get a quote' : 'Nhận báo giá'}</a></div>

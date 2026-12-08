@@ -7,6 +7,7 @@ import { publicEntries, quoteUrl } from '../../lib/site-navigation';
 import { ProjectCarousel } from '../visitor-controls';
 import { CoverSlideshow } from './cover-slideshow';
 import { Partners } from './partners';
+import { HomeStats } from './home-stats';
 import { Process, QuoteBanner, ServiceGrid } from './sections';
 
 export default async function Home({searchParams}: {searchParams: Promise<Record<string, string | string[] | undefined>>}) {
@@ -39,6 +40,7 @@ export default async function Home({searchParams}: {searchParams: Promise<Record
     : data.subtitle;
   return <>
     <section className="home-hero cc-home-banner">
+      <div className="cc-banner-technology" aria-hidden="true"/>
       <CoverSlideshow images={[data.hero, data.heroTwo, data.heroThree].filter(Boolean)} name={data.name} english={en}/>
       <div className="wrap cc-banner-layout">
       <div className="cc-banner-copy"><p className="cc-banner-kicker">{t('COLOR C · THIẾT KẾ VÀ THI CÔNG QUẢNG CÁO','COLOR C · SIGNAGE DESIGN & INSTALLATION')}</p>
@@ -49,6 +51,7 @@ export default async function Home({searchParams}: {searchParams: Promise<Record
         <div className="actions"><a className="button" href="/dich-vu">{t('Khám phá dịch vụ','Explore services')}</a><a className="button cc-banner-secondary" href="/du-an">{t('Xem dự án','View projects')}</a></div>
       </div>
     </div></section>
+    <HomeStats english={en}/>
     <Partners english={en}/>
     <section id="dich-vu" className="section paper"><div className="wrap">
       <div className="section-heading home-section-heading"><h2>{t('Giải pháp quảng cáo','Advertising solutions')}</h2><a className="text-link" href="/dich-vu">{t('Tất cả dịch vụ','All services')}</a></div>

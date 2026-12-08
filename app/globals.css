@@ -407,3 +407,28 @@
   .company-actions { flex-wrap: wrap; justify-content: flex-end; }
   .company-actions .top-quote { display: none; }
 }
+
+.company-header.masthead {
+  background: #754323;
+  border-bottom-color: #9a6649;
+}
+.company-header .contact-bar {
+  background: #4b2a19;
+  border-bottom-color: #815239;
+  color: #fff0e5;
+}
+.company-header .company-top .brand img {
+  width: clamp(52px, 6vw, 72px);
+  height: clamp(52px, 6vw, 72px);
+  background: transparent;
+  border-radius: 0;
+  filter: brightness(0) invert(1);
+}
+.company-header .primary-nav .service-nav {background:#5c3421;border-color:#a57356}
+.company-header .service-nav a:is(:hover,:focus-visible) {background:#754323;color:#fff}
+.company-header .primary-nav :is([aria-current],a:hover,button:hover),
+.company-header .nav-services[data-active=true] > button {color:#ffdbc0}
+@media (max-width: 950px) {
+  .company-header .primary-nav {background:#5c3421;border-color:#a57356}
+  .company-header .menu-toggle {border-color:#c28e71}
+}

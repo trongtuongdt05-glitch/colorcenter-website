@@ -11,6 +11,7 @@ function ProjectCard({item,english = false}: {item: Project; english?:boolean}) 
 
 export function ProjectCarousel({projects,english = false}: {projects: Project[]; english?:boolean}) {
   const list = useRef<HTMLDivElement>(null);
+  const carousel = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({previous:false, next:false});
 
   useEffect(() => {
@@ -30,6 +31,33 @@ export function ProjectCarousel({projects,english = false}: {projects: Project[]
     };
   }, [projects.length]);
 
+  useEffect(() => {
+    const track = list.current;
+    const container = carousel.current;
+    if (!track || !container || projects.length < 2) return;
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let lastScroll = -Infinity;
+    const rememberScroll = () => { lastScroll = performance.now(); };
+    const advance = () => {
+      if (document.hidden || preference.matches || container.matches(':hover, :focus-within')) return;
+      if (performance.now() - lastScroll < 2000) return;
+      const bounds = track.getBoundingClientRect();
+      if (bounds.bottom <= 0 || bounds.top >= window.innerHeight) return;
+      const max = track.scrollWidth - track.clientWidth;
+      const first = track.children[0]?.getBoundingClientRect();
+      const second = track.children[1]?.getBoundingClientRect();
+      if (max <= 1 || !first || !second) return;
+      const left = track.scrollLeft >= max - 1 ? 0 : Math.min(max,track.scrollLeft + second.left - first.left);
+      track.scrollTo({left,behavior:'smooth'});
+    };
+    track.addEventListener('scroll',rememberScroll,{passive:true});
+    const timer = window.setInterval(advance,3000);
+    return () => {
+      window.clearInterval(timer);
+      track.removeEventListener('scroll',rememberScroll);
+    };
+  }, [projects.length]);
+
   function move(direction: number) {
     const track = list.current;
     const first = track?.children[0]?.getBoundingClientRect();
@@ -37,7 +65,7 @@ export function ProjectCarousel({projects,english = false}: {projects: Project[]
     if (track && first && second) track.scrollBy({left:direction * (second.left - first.left)});
   }
 
-  return <div className="project-carousel">
+  return <div ref={carousel} className="project-carousel">
     {(edges.previous || edges.next) && <button type="button" className="project-step" aria-label={english ? "Previous project" : "Xem dự án phía trước"} disabled={!edges.previous} onClick={() => move(-1)}>‹</button>}
     <div ref={list} className="project-grid project-track" role="region" aria-label={english ? "Scrollable project list" : "Danh sách dự án cuộn ngang"} tabIndex={0}>
       {projects.map(item => <ProjectCard key={item.slug} item={item} english={english}/>)}

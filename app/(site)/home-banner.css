@@ -261,3 +261,12 @@
   .cc-home-banner .cc-banner-copy .cc-banner-slogan {font-size:clamp(1.85rem,8.6vw,3.75rem)}
   .cc-home-banner .cc-banner-copy h1:not(.cc-banner-slogan) {max-width:none;overflow-wrap:anywhere;font-size:clamp(1.85rem,7vw,3.1rem)}
 }
+
+@media (max-width:700px) {
+  .cc-banner-kicker {
+    font-family:"Barlow Condensed","Be Vietnam Pro",sans-serif;
+    font-size:clamp(.76rem,3.8vw,1.05rem);
+    letter-spacing:.025em;
+    white-space:nowrap;
+  }
+}

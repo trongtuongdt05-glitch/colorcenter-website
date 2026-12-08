@@ -57,7 +57,7 @@ export default async function AboutPage() {
       <div className="cc-letter-copy cc-letter-signoff cc-letter-reveal">
         <p>Nếu Quý khách đang chuẩn bị khai trương, thay bảng hiệu hoặc làm mới mặt tiền, hãy gửi cho chúng tôi ảnh hiện trạng và hạng mục dự kiến. Color C mong được trao đổi để tìm phương án phù hợp cho công trình của Quý khách.</p>
         <p className="cc-letter-signature">Trân trọng,<br/><strong>Đội ngũ Color C</strong></p>
-        <div className="cc-letter-actions"><a className="button" href={quoteUrl()}>Trao đổi về công trình</a><a href={phoneUrl(data.phone)}>{data.phone}</a></div>
+        <div className="cc-letter-actions"><a className="button" href={quoteUrl()}>Trao đổi về công trình</a><a className="button outline" href="/hosonangluc">Xem hồ sơ năng lực</a><a href={phoneUrl(data.phone)}>{data.phone}</a></div>
       </div>
     </div>
   </article>;

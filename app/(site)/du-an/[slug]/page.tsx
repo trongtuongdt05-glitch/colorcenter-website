@@ -1,6 +1,6 @@
 import { notFound, permanentRedirect } from 'next/navigation';
 import { getContent } from '../../../../lib/colorcenter-server';
-import { publicEntries } from '../../../../lib/site-navigation';
+import { publicEntries, slugify } from '../../../../lib/site-navigation';
 import '../portfolio.css';
 import { PageHeading, QuoteBanner } from '../../sections';
 
@@ -20,6 +20,10 @@ export default async function ProjectDetail({params}: Props) {
   if (!item && slug === 'thi-cong-cho-medical-gym' && publicEntries(data.projects).some(entry => entry.slug === 'medical-gym')) permanentRedirect('/du-an/medical-gym');
   if (!item) notFound();
   const service = data.services.find(entry => entry.visible && entry.title === item.category);
+  const projectName = slugify(item.title);
+  const youtubeShort = ['thi-cong-cho-con-cung', 'con-cung'].includes(projectName)
+    ? 'https://www.youtube.com/shorts/ttwRHlltLxM'
+    : undefined;
   const gallery = [...new Set(item.images ?? [])].filter(image => image && image !== item.image);
   return <>
     <PageHeading title={item.title} parent={{title:'Dự án', href:'/du-an'}}/>
@@ -36,10 +40,13 @@ export default async function ProjectDetail({params}: Props) {
         <img src={image} alt={`${item.title} · ảnh ${index + 1}`} loading="lazy"/>
       </figure>)}</div>
     </div></section>}
-    {!!item.videos?.length && <section className="section work"><div className="wrap">
+    {(youtubeShort || !!item.videos?.length) && <section className="section work"><div className="wrap">
       <h2>Video dự án</h2>
-      <div className="portfolio-videos">{[...new Set(item.videos)].map((video,index) =>
-        <video key={video} src={video} controls playsInline preload="none" aria-label={`${item.title} · video ${index + 1}`}/>)}</div>
+      {youtubeShort && <p><a className="button" href={youtubeShort} target="_blank" rel="noopener noreferrer">
+        Xem clip in bạt UV trên YouTube
+      </a></p>}
+      {!!item.videos?.length && <div className="portfolio-videos">{[...new Set(item.videos)].map((video,index) =>
+        <video key={video} src={video} controls playsInline preload="none" aria-label={`${item.title} · video ${index + 1}`}/>)}</div>}
     </div></section>}
     <QuoteBanner service={service?.title}/>
   </>;

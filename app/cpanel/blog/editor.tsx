@@ -1,9 +1,11 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useRef, useState } from 'react';
 import type { BlogImage, BlogPost } from '../../../lib/blog';
 import { slugify } from '../../../lib/site-navigation';
 import { deleteBlogPost, saveBlogPost } from './actions';
+
+import './blog-editor.css';
 
 const topics = [
   ['Color C','Color C thi công biển hiệu như thế nào?','Khảo sát mặt bằng','Chọn vật liệu','Gia công và lắp đặt'],
@@ -32,6 +34,44 @@ export function BlogEditor({post}: {post?:BlogPost}) {
   const [importing,setImporting] = useState(false);
   const [importMessage,setImportMessage] = useState('');
   const [customSlug,setCustomSlug] = useState(Boolean(post));
+  const area = useRef<HTMLTextAreaElement>(null);
+  const selection = useRef({start:0,end:0});
+  const [linkOpen,setLinkOpen] = useState(false);
+  const [caption,setCaption] = useState('');
+  const [address,setAddress] = useState('');
+  const [linkError,setLinkError] = useState('');
+  function rememberSelection() {
+    const field = area.current;
+    if (field) selection.current = {start:field.selectionStart,end:field.selectionEnd};
+  }
+  function insert(text:string) {
+    const {start,end} = selection.current;
+    setBody(body.slice(0,start) + text + body.slice(end));
+    requestAnimationFrame(() => {
+      area.current?.focus();
+      area.current?.setSelectionRange(start + text.length,start + text.length);
+      rememberSelection();
+    });
+  }
+  function changePhotoOrder(next:BlogImage[]) {
+    setBody(current => current.replace(/^\s*\[ẢNH (\d+)\][ \t]*$/gimu, (marker,n) => {
+      const old = images[Number(n)-1];
+      if (!old) return marker;
+      const pos = next.indexOf(old);
+      return pos > 0 ? '[ẢNH ' + (pos+1) + ']' : '';
+    }));
+    setImages(next);
+  }
+  function addLink() {
+    try {
+      const url = new URL(address.trim());
+      if (!['https:','http:'].includes(url.protocol) || !caption.trim() || /[\[\]\n]/.test(caption)) throw Error();
+      insert('[' + caption.trim() + '](' + url.href.replace(/\(/g,'%28').replace(/\)/g,'%29') + ')');
+      setLinkOpen(false);
+    } catch {
+      setLinkError('Nhập tên liên kết và địa chỉ đầy đủ bắt đầu bằng https:// hoặc http://.');
+    }
+  }
   const topic = topics.find(([name]) => normalize(name) === normalize(keyword));
   const inText = (value: string) => Boolean(keyword.trim()) && normalize(value).includes(normalize(keyword));
   const changeTitle = (value: string) => {
@@ -84,8 +124,8 @@ export function BlogEditor({post}: {post?:BlogPost}) {
   };
   const path = `/blog/${slug || 'duong-dan-bai-viet'}`;
 
-  return <section className="admin-panel"><h2>{post ? 'Chỉnh sửa bài' : 'Soạn bài mới'}</h2>
-    <div className="editor-fields">
+  return <section className="admin-panel blog-studio"><h2>{post ? 'Chỉnh sửa bài' : 'Soạn bài mới'}</h2>
+    <div className="editor-fields blog-group">
       <label>Nhập bài từ Word
         <input type="file" accept=".docx" disabled={importing || uploading || pending || deleting} onChange={event=>{
           const file = event.currentTarget.files?.[0];
@@ -97,7 +137,7 @@ export function BlogEditor({post}: {post?:BlogPost}) {
       {importing && <p role="status">Đang đọc tệp Word…</p>}
       {importMessage && <p role="status">{importMessage}</p>}
     </div>
-    <details open><summary>Hướng dẫn SEO</summary>
+    <details><summary>Hướng dẫn SEO</summary>
       <ol>
         <li>Chọn một từ khóa chính. Dùng từ khóa tự nhiên ở tiêu đề, mô tả hoặc đoạn mở đầu khi phù hợp.</li>
         <li>Chia nội dung theo câu hỏi của khách. Thêm chi tiết công trình thật như vật liệu, kích thước và điều kiện lắp đặt.</li>
@@ -107,7 +147,7 @@ export function BlogEditor({post}: {post?:BlogPost}) {
     <form action={action} className="editor-fields">
       <input type="hidden" name="id" value={post?.id ?? ''}/>
       <input type="hidden" name="version" value={post?.updated_at ?? ''}/>
-      <label>Chủ đề gợi ý<select value={topic?.[0] ?? ''} onChange={e=>setKeyword(e.target.value)}>
+      <section className="blog-group seo"><h3>Thông tin bài viết và SEO</h3><label>Chủ đề gợi ý<select value={topic?.[0] ?? ''} onChange={e=>setKeyword(e.target.value)}>
         <option value="">Chọn chủ đề hoặc nhập từ khóa riêng</option>
         {topics.map(([name])=><option key={name}>{name}</option>)}
       </select></label>
@@ -121,10 +161,10 @@ export function BlogEditor({post}: {post?:BlogPost}) {
       <label>Tiêu đề bài viết<input name="title" required minLength={5} maxLength={120} value={title} onChange={e=>changeTitle(e.target.value)}/></label>
       <label>Đường dẫn bài viết<input name="slug" required maxLength={100} pattern="[a-z0-9]+(-[a-z0-9]+)*" value={slug} onChange={e=>{setCustomSlug(true);setSlug(e.target.value);}}/></label>
       <label>Mô tả SEO<textarea name="description" required minLength={10} maxLength={250} rows={3} value={description} onChange={e=>setDescription(e.target.value)}/></label>
-      <fieldset disabled={uploading || importing || pending || deleting}>
+      </section><fieldset className="blog-group media" id="blog-photos" disabled={uploading || importing || pending || deleting}>
         <legend>Ảnh bìa và ảnh công trình</legend>
         <input type="hidden" name="images" value={JSON.stringify(images)}/>
-        <label>Tải ảnh JPG, PNG hoặc WebP<input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={e=>{
+        <label>Tải ảnh JPG, PNG hoặc WebP<input id="blog-photo-input" type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={e=>{
           const files = Array.from(e.currentTarget.files ?? []);
           e.currentTarget.value = '';
           if (files.length) void uploadPhotos(files);
@@ -133,15 +173,27 @@ export function BlogEditor({post}: {post?:BlogPost}) {
         {images.map((photo,index)=><div key={photo.url} style={{marginBlock:'12px'}}>
           <img src={photo.url} alt="" width={144} style={{height:88,objectFit:'cover'}}/>
           <label>{index === 0 ? 'Mô tả ảnh bìa' : `Mô tả ảnh ${index + 1}`}<input maxLength={180} value={photo.alt} onChange={e=>setImages(current=>current.map(item=>item.url === photo.url ? {...item,alt:e.target.value} : item))}/></label>
-          {index > 0 && <button type="button" onClick={()=>setImages(current=>[photo,...current.filter(item=>item.url !== photo.url)])}>Đặt làm ảnh bìa</button>}
-          <button type="button" onClick={()=>setImages(current=>current.filter(item=>item.url !== photo.url))}>Bỏ ảnh</button>
+          {index > 0 && <button type="button" onClick={()=>{rememberSelection();insert('\n\n[ẢNH '+(index+1)+']\n\n');}}>Chèn ảnh vào bài</button>}
+          {index > 0 && <button type="button" onClick={()=>changePhotoOrder([photo,...images.filter(item=>item !== photo)])}>Đặt làm ảnh bìa</button>}
+          <button type="button" onClick={()=>changePhotoOrder(images.filter(item=>item !== photo))}>Bỏ ảnh</button>
         </div>)}
       </fieldset>
       {(uploading || imageMessage) && <p role="status">{uploading ? 'Đang tải ảnh…' : imageMessage}</p>}
-      <label>Nội dung bài viết<textarea name="body" required minLength={20} maxLength={50000} rows={14} value={body} onChange={e=>setBody(e.target.value)}/>
+      <section className="blog-group writing"><h3>Soạn nội dung</h3>
+      <div className="tools">
+        <button type="button" onClick={()=>{rememberSelection();setCaption(body.slice(selection.current.start,selection.current.end));setAddress('');setLinkError('');setLinkOpen(true);}}>Chèn liên kết</button>
+        <button type="button" disabled={uploading || importing || pending} onClick={()=>document.getElementById('blog-photo-input')?.click()}>Tải ảnh lên</button>
+      </div>
+      {linkOpen && <div className="link-fields" onKeyDown={e=>{if(e.key==='Escape')setLinkOpen(false);if(e.key==='Enter' && e.target instanceof HTMLInputElement){e.preventDefault();addLink();}}}>
+        <label>Chữ hiển thị<input autoFocus value={caption} onChange={e=>setCaption(e.target.value)}/></label>
+        <label>Địa chỉ liên kết<input inputMode="url" placeholder="https://" value={address} onChange={e=>setAddress(e.target.value)}/></label>
+        {linkError && <small role="alert">{linkError}</small>}
+        <div className="tools"><button type="button" onClick={addLink}>Chèn vào bài</button><button type="button" onClick={()=>setLinkOpen(false)}>Hủy</button></div>
+      </div>}
+      <label>Nội dung bài viết<textarea ref={area} name="body" required minLength={20} maxLength={50000} rows={14} value={body} onChange={e=>setBody(e.target.value)}/>
         <small>Dùng ## cho đề mục chính và ### cho đề mục phụ. Mỗi đoạn viết trên một dòng.</small>
       </label>
-      <section aria-label="Xem trước SEO">
+      </section><section className="blog-group seo" aria-label="Xem trước SEO">
         <h3>Xem trước kết quả tìm kiếm</h3>
         <p><strong>{title || 'Tiêu đề bài viết'} | Color C</strong><br/>{path}<br/>{description || 'Mô tả bài viết'}</p>
         <ul>

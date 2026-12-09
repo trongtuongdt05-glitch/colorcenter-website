@@ -1,4 +1,5 @@
 import '../blog.css';
+import { BlogVideo, youtubeVideo } from '../../../_components/blog-video';
 import { cache } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -20,7 +21,7 @@ export async function generateMetadata({params}: Props): Promise<Metadata> {
   };
 }
 
-function inlineLinks(line:string) {
+function inlineLinks(line:string, videos = new Map<string,string>()) {
   const parts = [];
   const pattern = /\[([^\[\]\n]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>"\]]+)/gi;
   let cursor = 0;
@@ -30,6 +31,8 @@ function inlineLinks(line:string) {
     try {
       new URL(raw);
     } catch { continue; }
+    const video = youtubeVideo(raw);
+    if (video) videos.set(video.id,raw);
     parts.push(line.slice(cursor,start));
     parts.push(<a key={start} href={raw} target="_blank" rel="noopener noreferrer" style={{color:'#884014',textDecoration:'underline',overflowWrap:'anywhere'}}>{match[1] || raw}</a>);
     cursor = start + (match[2] ? match[0].length : raw.length);
@@ -55,9 +58,12 @@ export default async function BlogArticle({params}: Props) {
       placed.add(position);
       return photo(post.images[position],index);
     }
-    if (line.startsWith('### ')) return <h3 key={index}>{inlineLinks(line.slice(4))}</h3>;
-    if (line.startsWith('## ')) return <h2 key={index}>{inlineLinks(line.slice(3))}</h2>;
-    return line.trim() ? <p key={index}>{inlineLinks(line)}</p> : null;
+    if (!line.trim()) return null;
+    const Tag = line.startsWith('### ') ? 'h3' : line.startsWith('## ') ? 'h2' : 'p';
+    const videos = new Map<string,string>();
+    const text = inlineLinks(line.replace(/^#{2,3} /,''), videos);
+    return <div key={index}><Tag>{text}</Tag>{Array.from(videos, ([id,address]) =>
+      <BlogVideo key={id} address={address} title={`Video YouTube · ${post.title}`}/>)}</div>;
   });
   return <section className="cc-blog" lang="vi"><article className="wrap cc-blog-article">
     <Link className="cc-blog-back" href="/blog">Blog Color C</Link>

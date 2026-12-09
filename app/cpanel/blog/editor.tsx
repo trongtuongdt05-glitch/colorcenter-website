@@ -6,6 +6,7 @@ import { slugify } from '../../../lib/site-navigation';
 import { deleteBlogPost, saveBlogPost } from './actions';
 
 import './blog-editor.css';
+import { BlogVideo, youtubeVideo } from '../../_components/blog-video';
 
 const topics = [
   ['Color C','Color C thi công biển hiệu như thế nào?','Khảo sát mặt bằng','Chọn vật liệu','Gia công và lắp đặt'],
@@ -36,6 +37,7 @@ export function BlogEditor({post}: {post?:BlogPost}) {
   const [customSlug,setCustomSlug] = useState(Boolean(post));
   const area = useRef<HTMLTextAreaElement>(null);
   const selection = useRef({start:0,end:0});
+  const [videoMode,setVideoMode] = useState(false);
   const [linkOpen,setLinkOpen] = useState(false);
   const [caption,setCaption] = useState('');
   const [address,setAddress] = useState('');
@@ -63,6 +65,12 @@ export function BlogEditor({post}: {post?:BlogPost}) {
     setImages(next);
   }
   function addLink() {
+    if (videoMode) {
+      if (!youtubeVideo(address)) { setLinkError('Hãy dán liên kết video YouTube hoặc YouTube Shorts.'); return; }
+      insert('\n\n[Xem trên YouTube](' + address.trim().replace(/\)/g,'%29') + ')\n\n');
+      setLinkOpen(false);
+      return;
+    }
     try {
       const url = new URL(address.trim());
       if (!['https:','http:'].includes(url.protocol) || !caption.trim() || /[\[\]\n]/.test(caption)) throw Error();
@@ -181,12 +189,14 @@ export function BlogEditor({post}: {post?:BlogPost}) {
       {(uploading || imageMessage) && <p role="status">{uploading ? 'Đang tải ảnh…' : imageMessage}</p>}
       <section className="blog-group writing"><h3>Soạn nội dung</h3>
       <div className="tools">
-        <button type="button" onClick={()=>{rememberSelection();setCaption(body.slice(selection.current.start,selection.current.end));setAddress('');setLinkError('');setLinkOpen(true);}}>Chèn liên kết</button>
+        <button type="button" onClick={()=>{rememberSelection();setVideoMode(false);setCaption(body.slice(selection.current.start,selection.current.end));setAddress('');setLinkError('');setLinkOpen(true);}}>Chèn liên kết</button>
+        <button type="button" onClick={()=>{rememberSelection();setVideoMode(true);setAddress('');setLinkError('');setLinkOpen(true);}}>Chèn video YouTube</button>
         <button type="button" disabled={uploading || importing || pending} onClick={()=>document.getElementById('blog-photo-input')?.click()}>Tải ảnh lên</button>
       </div>
       {linkOpen && <div className="link-fields" onKeyDown={e=>{if(e.key==='Escape')setLinkOpen(false);if(e.key==='Enter' && e.target instanceof HTMLInputElement){e.preventDefault();addLink();}}}>
-        <label>Chữ hiển thị<input autoFocus value={caption} onChange={e=>setCaption(e.target.value)}/></label>
-        <label>Địa chỉ liên kết<input inputMode="url" placeholder="https://" value={address} onChange={e=>setAddress(e.target.value)}/></label>
+        {!videoMode && <label>Chữ hiển thị<input autoFocus value={caption} onChange={e=>setCaption(e.target.value)}/></label>}
+        <label>{videoMode ? 'Link video YouTube hoặc Shorts' : 'Địa chỉ liên kết'}<input autoFocus={videoMode} inputMode="url" placeholder="https://" value={address} onChange={e=>setAddress(e.target.value)}/></label>
+        {videoMode && <BlogVideo address={address} title="Xem trước video YouTube"/>}
         {linkError && <small role="alert">{linkError}</small>}
         <div className="tools"><button type="button" onClick={addLink}>Chèn vào bài</button><button type="button" onClick={()=>setLinkOpen(false)}>Hủy</button></div>
       </div>}

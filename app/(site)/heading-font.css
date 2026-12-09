@@ -1,7 +1,7 @@
 @font-face {
-  font-family: "Montserrat";
-  src: url("/fonts/montserrat-800.ttf") format("truetype");
+  font-family: "Roboto";
+  src: url("/fonts/roboto-500.ttf") format("truetype");
   font-style: normal;
-  font-weight: 800;
+  font-weight: 500;
   font-display: swap;
 }

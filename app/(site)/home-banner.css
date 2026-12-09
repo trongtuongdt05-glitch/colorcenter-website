@@ -274,9 +274,9 @@
 
 .cc-home-banner .cc-banner-copy h1,
 .cc-home-banner .cc-banner-copy .cc-banner-slogan {
-  font-family:"Montserrat","Be Vietnam Pro",sans-serif;
+  font-family:"Roboto","Be Vietnam Pro",sans-serif;
   font-size:clamp(2.25rem,4.65vw,4rem);
-  font-weight:800;
+  font-weight:500;
   line-height:1.13;
   letter-spacing:-.035em;
 }

@@ -1,0 +1,135 @@
+.company-footer.cc-footer {
+  position: relative;
+  color: #e5d8cf;
+  background: radial-gradient(ellipse at 0% 0%, #77432575, transparent 52%),
+    linear-gradient(115deg, #352018 0%, #261b17 48%, #171616 100%);
+  border-top: 3px solid #b67746;
+  font-size: .94rem;
+}
+
+.cc-footer .cc-footer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: clamp(26px, 4.2vw, 64px);
+  padding-block: 48px;
+}
+
+.cc-footer-intro, .cc-footer-section { min-width: 0; }
+.cc-footer .cc-footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: fit-content;
+  text-decoration: none;
+}
+.cc-footer-brand img {
+  flex: none;
+  width: 76px;
+  height: 76px;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+}
+.cc-footer-brand strong {
+  display: block;
+  color: #fff8ef;
+  font-size: clamp(1.4rem, 2vw, 1.85rem);
+  line-height: 1.2;
+  letter-spacing: .04em;
+}
+.cc-footer-brand span { display: block; color: #edc5a8; font-size: .8rem; margin-top: 6px; }
+.cc-footer-slogan { margin: 16px 0 22px; max-width: 310px; line-height: 1.8; color: #e2d5cc; }
+.cc-footer .cc-footer-quote {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 16px;
+  min-height: 45px;
+  border-radius: 7px;
+  background: #ffc08b;
+  color: #352018;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background .2s ease;
+}
+.cc-footer .cc-footer-quote:hover { background: #ffe0c4; text-decoration: none; }
+.cc-footer-quote .cc-footer-icon { width: 19px; height: 19px; }
+.cc-footer-section h2 {
+  font-size: 1.03rem;
+  letter-spacing: 0;
+  color: #fff8ef;
+  line-height: 1.4;
+  margin: 4px 0 20px;
+}
+.cc-footer-section h2::after {
+  content: '';
+  display: block;
+  width: 32px;
+  height: 2px;
+  margin-top: 10px;
+  background: #ffc08b;
+  border-radius: 3px;
+}
+.cc-footer-links, .cc-footer-contacts { padding: 0; margin: 0; list-style: none; }
+.cc-footer-links { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 14px; }
+.cc-footer .cc-footer-links a {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #e5d8cf;
+  line-height: 1.4;
+  text-decoration: none;
+  transition: color .2s ease;
+}
+.cc-footer-icon { flex: none; width: 19px; height: 19px; }
+.cc-footer-links .cc-footer-icon { color: #ffc08b; transition: transform .2s ease; }
+.cc-footer .cc-footer-links a:hover, .cc-footer .cc-footer-contacts a:hover { color: #ffc08b; text-decoration: none; }
+.cc-footer-links a:hover .cc-footer-icon { transform: translateY(-2px); }
+.cc-footer-contacts { display: grid; gap: 13px; }
+.cc-footer-contacts li { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+.cc-footer-contact-icon {
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  flex: none;
+  color: #ffc08b;
+  background: #ffc08b12;
+  border: 1px solid #ffc08b30;
+  border-radius: 9px;
+}
+.cc-footer-contacts li div { min-width: 0; }
+.cc-footer-contacts li div > span { color: #d6b49b; font-size: .75rem; display: block; margin-bottom: 3px; }
+.cc-footer-contacts li div > a, .cc-footer-contacts li div > p { color: #f6eae1; line-height: 1.6; overflow-wrap: anywhere; }
+.cc-footer .cc-footer-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  padding-block: 19px;
+  border-top: 1px solid #e9bc9c28;
+  color: #cbb5a8;
+  font-size: .78rem;
+}
+.cc-footer a:focus-visible { outline: 2px solid #ffc08b; outline-offset: 4px; border-radius: 4px; }
+
+@media (max-width: 1100px) {
+  .cc-footer-links { grid-template-columns: 1fr; gap: 1px; }
+}
+@media (max-width: 800px) {
+  .cc-footer .cc-footer-grid { grid-template-columns: 1fr 1fr; padding-block: 32px; gap: 28px; }
+  .cc-footer-intro { grid-column: 1/-1; }
+  .cc-footer-slogan { max-width: none; }
+}
+@media (max-width: 520px) {
+  .cc-footer .cc-footer-grid { grid-template-columns: 1fr; gap: 26px; }
+  .cc-footer-links { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 2px 14px; }
+  .cc-footer-brand img { width: 65px; height: 65px; }
+  .cc-footer .cc-footer-bottom { padding-bottom: 24px; padding-right: 56px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cc-footer *, .cc-footer *::before, .cc-footer *::after { transition: none; }
+  .cc-footer-links a:hover .cc-footer-icon { transform: none; }
+}

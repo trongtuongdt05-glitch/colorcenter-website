@@ -5,6 +5,7 @@ import { getContent } from '../../lib/colorcenter-server';
 import { phoneUrl, publicEntries, quoteUrl } from '../../lib/site-navigation';
 import { ZaloLink } from './zalo-link';
 import { Navigation } from './navigation';
+import { CompanyFooter } from './company-footer';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,16 +29,7 @@ export default async function CompanyLayout({children}: {children: ReactNode}) {
       </div>
     </header>
     <main id="noi-dung" tabIndex={-1}>{children}</main>
-    <footer className="company-footer">
-      <div className="wrap footer-grid">
-        <div><a className="footer-brand" href="/">{data.name}</a><p>{en ? 'Sign design and installation' : 'Thiết kế và thi công quảng cáo'}</p></div>
-        <nav aria-label="Điều hướng cuối trang">
-          <a href="/dich-vu">{en ? 'Services' : 'Dịch vụ'}</a><a href="/du-an">{en ? 'Projects' : 'Dự án'}</a><a href="/blog">Blog Color C</a><a href="/gioi-thieu">{en ? 'About' : 'Giới thiệu'}</a><a href="/hosonangluc">{en ? "Company profile" : "Hồ sơ năng lực"}</a><a href="/lien-he">{en ? 'Contact' : 'Liên hệ'}</a>
-        </nav>
-        <div><a href={phoneUrl(data.phone)}>{data.phone}</a><a href={`mailto:${data.email}`}>{data.email}</a><p>{data.address}</p></div>
-      </div>
-      <div className="wrap footer-bottom"><span>© {data.name}</span></div>
-    </footer>
+    <CompanyFooter data={data} english={en}/>
     <ZaloLink href={data.zalo} floating/>
   </div>;
 }

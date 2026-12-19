@@ -10,12 +10,12 @@ type Lead = {id:string; name:string; phone:string; service:string; message:strin
 const tabs = ['Trang chủ', 'Dịch vụ', 'Dự án', 'Liên hệ', 'Edit Media', 'Email nhận lead', 'Yêu cầu báo giá'] as const;
 type Tab = typeof tabs[number];
 
-function PhotoField({label,value,change,setUploading}: {label:string; value:string; change:(value:string)=>void; setUploading?:(busy:boolean)=>void}) {
+function PhotoField({label,value,change,setUploading,optimize = false}: {label:string; value:string; change:(value:string)=>void; setUploading?:(busy:boolean)=>void; optimize?:boolean}) {
   const [state,setState] = useState('');
   const [busy,setBusy] = useState(false);
   return <div className="editor-image"><label>{label}<input value={value} placeholder="Dán đường dẫn ảnh hoặc tải ảnh lên" onChange={event=>change(event.target.value)}/></label>
     {value && (/^https:\/\//i.test(value) || /^\/(?:media|api\/media)\//.test(value)) && <img src={value} alt="Ảnh xem trước"/>}
-    <label className="file-label">Tải ảnh (JPG, PNG, WebP, tối đa 4 MB)<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={async event=>{
+    <label className="file-label">{optimize ? 'Tải ảnh (JPG, PNG, WebP, tự động tối ưu)' : 'Tải ảnh (JPG, PNG, WebP, tối đa 4 MB)'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={async event=>{
       const input = event.currentTarget;
       const file = input.files?.[0];
       if (!file) return;
@@ -23,7 +23,7 @@ function PhotoField({label,value,change,setUploading}: {label:string; value:stri
       setUploading?.(true);
       setState('Đang tải ảnh…');
       try {
-        change(await uploadPhoto(file));
+        change(await uploadPhoto(file, optimize));
         setState('Đã tải ảnh. Bấm Lưu thay đổi để đăng ảnh lên trang.');
       } catch (error) {
         setState(error instanceof Error ? error.message : 'Tải ảnh chưa thành công.');
@@ -62,8 +62,8 @@ function Cards({items, update, projects, uploading = false, setUploading}: {
       <label>Mô tả<textarea rows={3} value={item.description} maxLength={1600} onChange={e=>change(i,{description:e.target.value})}/></label>
       {projects && <label>Về thương hiệu<textarea rows={3} maxLength={1600} value={item.brandDescription ?? ''} onChange={e=>change(i,{brandDescription:e.target.value})}/></label>}
       {projects && <VideoLinks key={item.title} videos={item.videos ?? []} onChange={videos=>change(i,{videos})}/>}
-      <PhotoField setUploading={setUploading} label={projects ? 'Ảnh đại diện' : 'Ảnh minh họa'} value={item.image} change={image=>change(i,{image})}/>
-      {projects && setUploading && <ProjectGallery images={item.images ?? []} change={images=>change(i,{images})} setUploading={setUploading}/>}
+      <PhotoField setUploading={setUploading} optimize={projects} label={projects ? 'Ảnh đại diện' : 'Ảnh minh họa'} value={item.image} change={image=>change(i,{image})}/>
+      {projects && setUploading && <ProjectGallery cover={item.image} images={item.images ?? []} change={(image, images)=>change(i,{image,images})} setUploading={setUploading}/>}
       <div className="editor-actions"><label className="checkbox"><input type="checkbox" checked={item.visible} onChange={e=>change(i,{visible:e.target.checked})}/> Hiển thị trên trang công ty</label>
       <button className="plain" type="button" onClick={()=>{if (window.confirm(`Gỡ ${kind} này khỏi danh sách?`)) update(items.filter((_,index)=>index!==i));}}>Gỡ mục</button></div>
     </fieldset>)}

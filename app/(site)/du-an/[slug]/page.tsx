@@ -24,20 +24,27 @@ export default async function ProjectDetail({params}: Props) {
   const youtubeShort = ['thi-cong-cho-con-cung', 'con-cung'].includes(projectName)
     ? 'https://www.youtube.com/shorts/ttwRHlltLxM'
     : undefined;
-  const gallery = [...new Set(item.images ?? [])].filter(image => image && image !== item.image);
+  const photos = [...new Set([item.image, ...(item.images ?? [])].filter(Boolean))];
+  const featuredPhotos = photos.slice(0, 4);
+  const gallery = photos.slice(4);
   return <>
     <PageHeading title={item.title} parent={{title:'Dự án', href:'/du-an'}}/>
-    <section className="section"><div className={`wrap detail-layout${item.image ? ' has-image' : ''}`}>
+    <section className="section"><div className={`wrap detail-layout${featuredPhotos.length ? ' has-image' : ''}`}>
       <div className="portfolio-details"><p className="kicker">{item.category}</p>
         {item.brandDescription && <><h2>Về thương hiệu</h2><p className="preserve-lines">{item.brandDescription}</p></>}
         <h2>Hạng mục dự án</h2><p className="preserve-lines">{item.description}</p>
       </div>
-      {item.image && <img className={item.category === 'Dự án mẫu' ? 'sample-project-image' : undefined} src={item.image} alt={item.title}/>}
+      {featuredPhotos.length === 1 && <img className={item.category === 'Dự án mẫu' ? 'sample-project-image' : undefined} src={featuredPhotos[0]} alt={item.title}/>}
+      {featuredPhotos.length > 1 && <div className="project-photo-mosaic" style={{gridTemplateRows: `repeat(${featuredPhotos.length - 1}, minmax(0, 1fr))`}}>
+        {featuredPhotos.map((image,index) => <a key={image} href={image} target="_blank" rel="noopener noreferrer">
+          <img src={image} alt={`${item.title} · Xem ảnh ${index + 1} ở kích thước đầy đủ`} loading={index ? 'lazy' : 'eager'}/>
+        </a>)}
+      </div>}
     </div></section>
     {gallery.length > 0 && <section className="section work"><div className="wrap">
       <h2>Hình ảnh dự án</h2>
       <div className="project-photo-grid">{gallery.map((image,index) => <figure key={image}>
-        <img src={image} alt={`${item.title} · ảnh ${index + 1}`} loading="lazy"/>
+        <img src={image} alt={`${item.title} · ảnh ${index + 5}`} loading="lazy"/>
       </figure>)}</div>
     </div></section>}
     {(youtubeShort || !!item.videos?.length) && <section className="section work"><div className="wrap">

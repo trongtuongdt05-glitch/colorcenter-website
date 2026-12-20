@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { useFormStatus } from 'react-dom';
 import { areaExpenseTotal, expenseArea, parseDimension, currency, dateLabel, installationEnd, parseDisplayDate } from './model';
 
 export function DateField({name, initial, label, required, onValue}: {
@@ -15,7 +16,7 @@ export function DateField({name, initial, label, required, onValue}: {
   return <div className="crm-date-field">
     <label>{label}
       <input name={name} value={value} placeholder="dd/mm/yyyy" inputMode="numeric" required={required}
-        pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxLength={10} onChange={event => {
+        pattern={String.raw`[0-9]{2}\/[0-9]{2}\/[0-9]{4}`} maxLength={10} onChange={event => {
           const input = event.currentTarget;
           const digits = input.value.replace(/\D/g, '').slice(0,8);
           const next = [digits.slice(0,2),digits.slice(2,4),digits.slice(4)].filter(Boolean).join('/');
@@ -88,4 +89,11 @@ export function ExpenseSizeFields({initialWidth, initialHeight, initialPrice}: {
     <div className="crm-calculated"><span>Diện tích</span><output>{area === null ? '—' : squareMetres.format(area) + ' m²'}</output></div>
     <div className="crm-calculated"><span>Tổng tiền</span><output>{total === null ? '—' : currency(total)}</output></div>
   </>;
+}
+
+export function OrderSubmit({editing}: {editing:boolean}) {
+  const {pending} = useFormStatus();
+  return <button type="submit" className="button" disabled={pending}>
+    {pending ? 'Đang lưu đơn…' : editing ? 'Lưu thay đổi' : 'Tạo đơn'}
+  </button>;
 }

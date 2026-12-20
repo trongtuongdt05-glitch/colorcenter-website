@@ -1,14 +1,15 @@
 import Link from 'next/link';
 import { addPayment, saveOrder } from './actions';
-import { DateField, MoneyField, ScheduleFields } from './fields';
+import { DateField, MoneyField, ScheduleFields, OrderSubmit } from './fields';
 import { currency, dateLabel, installDuration, sources, stages, type Order, type Payment } from './model';
 
-export function OrderForm({order, payments, today}: {order?:Order;payments:Payment[];today:string}) {
-  return <section className="crm-card crm-order-editor">
+export function OrderForm({order, payments, today, feedback}: {order?:Order;payments:Payment[];today:string;feedback?:React.ReactNode}) {
+  return <section className="crm-card crm-order-editor" id="don-hang">
     <div className="crm-toolbar">
       <h2>{order ? 'Chi tiết đơn hàng' : 'Tạo đơn hàng'}</h2>
       <Link href="/crm?tab=orders">Quay lại danh sách</Link>
     </div>
+    {feedback}
     <form className="crm-fields" action={saveOrder}>
       <input type="hidden" name="id" value={order?.id ?? crypto.randomUUID()}/>
       <input type="hidden" name="edit" value={order ? '1' : '0'}/>
@@ -30,14 +31,14 @@ export function OrderForm({order, payments, today}: {order?:Order;payments:Payme
       <DateField name="acceptance_day" initial={order?.acceptance_day} label="Ngày ký nghiệm thu"/>
       <DateField name="warranty_until" initial={order?.warranty_until} label="Hạn bảo hành"/>
       <label className="crm-full">Hạng mục và ghi chú<textarea name="notes" maxLength={3000} defaultValue={order?.notes}/></label>
+      <DateField name="closed_day" initial={order?.closed_day ?? today} label="Ngày chốt đơn" required/>
       <details className="crm-full crm-extra">
         <summary>Thông tin theo dõi bổ sung</summary>
         <div className="crm-fields">
-          <DateField name="closed_day" initial={order?.closed_day ?? today} label="Ngày chốt đơn" required/>
           <DateField name="survey_day" initial={order?.survey_day} label="Ngày khảo sát"/>
         </div>
       </details>
-      <div className="crm-full"><button className="button">{order ? 'Lưu thay đổi' : 'Tạo đơn'}</button></div>
+      <div className="crm-full"><OrderSubmit editing={Boolean(order)}/></div>
     </form>
     {order && <div className="crm-payments">
       <h3>Các khoản đã thu</h3>

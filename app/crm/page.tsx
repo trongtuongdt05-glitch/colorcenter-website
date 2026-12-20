@@ -36,7 +36,9 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
   const staff = user.role === 'staff';
   const availableTabs = staff ? {orders:'Công việc'} : user.role === 'senior' ? {...tabs, accounts:'Tài khoản'} : tabs;
   const activeTab = Object.keys(availableTabs).find(key => key === query.tab) ?? (staff ? 'orders' : 'overview');
-  const error = query.error === 'dates' ? 'Nhập ngày bắt đầu và số ngày thi công hợp lệ.' : query.error === 'input' ? 'Vui lòng kiểm tra các trường và thử lại.' : 'Chưa lưu được. Vui lòng thử lại.';
+  const error = query.error === 'order-schema' ? 'Supabase chưa có đủ cột của CRM V2. Kiểm tra các tệp SQL cập nhật CRM.'
+    : query.error === 'order-permission' ? 'CRM chưa có quyền lưu đơn trong Supabase. Kiểm tra cấu hình khóa máy chủ và quyền bảng crm_orders.'
+    : query.error === 'dates' ? 'Nhập ngày bắt đầu và số ngày thi công hợp lệ.' : query.error === 'input' ? 'Vui lòng kiểm tra các trường và thử lại.' : 'Chưa lưu được. Vui lòng thử lại.';
   const alerts = <>{query.error && <p role="alert" className="crm-alert">{error}</p>}{query.saved === '1' && <p role="status" className="crm-status">Đã lưu thay đổi.</p>}</>;
   const header = <AdminBar area="crm">
     <nav className="workspace-tabs" aria-label="Mục CRM">{Object.entries(availableTabs).map(([key,label]) =>
@@ -58,6 +60,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
   const requestedOrder = typeof query.order === 'string' &&
     /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(query.order) ? query.order : null;
   let orders: Order[], payments: Payment[], expenses: Expense[];
+  let orderExpensesUnavailable = false;
   try {
     [orders, payments, expenses] = await Promise.all([
       allRows<Order>('crm_orders'),
@@ -65,7 +68,10 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
         : tab === 'overview' ? allRows<Payment>('crm_payments', {paid_day:'lte.' + end}) : [],
       tab === 'expenses' ? allRows<Expense>('crm_expenses')
         : tab === 'overview' ? allRows<Expense>('crm_expenses', {and:`(expense_day.gte.${start},expense_day.lte.${end})`})
-        : tab === 'orders' && requestedOrder ? allRows<Expense>('crm_expenses', {order_id:'eq.' + requestedOrder}) : [],
+        : tab === 'orders' && requestedOrder ? allRows<Expense>('crm_expenses', {order_id:'eq.' + requestedOrder}).catch(() => {
+          orderExpensesUnavailable = true;
+          return [];
+        }) : [],
     ]);
   } catch {
     return <main className="workspace-shell">{header}<div className="crm workspace-content"><p role="alert" className="crm-alert">Không tải được dữ liệu CRM. Kiểm tra kết nối Supabase và cấu hình bảng CRM.</p></div></main>;
@@ -87,7 +93,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
     {identity}
     {tab !== 'orders' && <h1>{sectionTitle}</h1>}
     <div className="crm-view" key={tab}>
-    {alerts}
+    {(tab !== 'orders' || (!selected && query.new !== '1')) && alerts}
     {tab === 'overview' && <div className="crm-toolbar">
       <strong>{dateLabel(start)} — {dateLabel(end)}</strong><nav className="crm-nav" aria-label="Kỳ báo cáo">{[['day', 'Hôm nay'], ['week', 'Tuần này'], ['month', 'Tháng này'], ['year', 'Năm nay']].map(([key, label]) =>
         <Link key={key} href={`/crm?tab=${tab}&range=${key}`} aria-current={range === key ? 'page' : undefined}>{label}</Link>)}</nav>
@@ -107,9 +113,10 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
       <WorkDashboard orders={orders} today={today}/>
     </>}
     {tab === 'orders' && <>
-      <div className="crm-toolbar workspace-title"><h1>Dự án</h1><Link className="button compact" href="/crm?tab=orders&new=1">Thêm đơn</Link></div>
-      {(selected || query.new === '1') && <OrderForm key={selected?.id ?? 'new'} order={selected} payments={payments.filter(payment => payment.order_id === selected?.id).sort((a, b) => b.paid_day.localeCompare(a.paid_day))} today={today}/>}
-      {selected && <section className="crm-card crm-project-finance">
+      <div className="crm-toolbar workspace-title"><h1>Dự án</h1><Link className="button compact" href="/crm?tab=orders&new=1#don-hang">Thêm đơn</Link></div>
+      {(selected || query.new === '1') && <OrderForm key={selected?.id ?? 'new'} order={selected} payments={payments.filter(payment => payment.order_id === selected?.id).sort((a, b) => b.paid_day.localeCompare(a.paid_day))} today={today} feedback={alerts}/>}
+      {selected && orderExpensesUnavailable && <p role="alert" className="crm-alert">Chưa tải được chi phí dự án. Bạn vẫn có thể xem và lưu đơn hàng.</p>}
+      {selected && !orderExpensesUnavailable && <section className="crm-card crm-project-finance">
         <h2>Tài chính dự án</h2>
         <dl>{Object.entries({
           'Tạm ứng KH':selected.advance ?? 0,

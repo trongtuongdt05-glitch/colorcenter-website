@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { currentCrmUser } from '../../lib/crm-auth';
-import { mutation, records } from '../../lib/supabase';
+import { mutation, records, SupabaseRecordsError } from '../../lib/supabase';
 import { expenseAmounts, parseDimension, installationEnd, parseDisplayDate, sources, stages, type Order } from './model';
 
 const id = z.string().uuid();
@@ -31,11 +31,11 @@ export async function saveOrder(form: FormData) {
   const submittedId = id.safeParse(form.get('id'));
   const editing = form.get('edit') === '1' && submittedId.success;
   const formTarget = editing ? 'order=' + submittedId.data : 'new=1';
-  if (!parsed.success) redirect('/crm?tab=orders&' + formTarget + '&error=input');
+  if (!parsed.success) redirect('/crm?tab=orders&' + formTarget + '&error=input#don-hang');
   const {id: orderId, install_duration, ...fields} = parsed.data;
   const end = fields.install_day ? installationEnd(fields.install_day, Number(install_duration)) : null;
   if ((fields.install_day && !end) || (!fields.install_day && install_duration))
-    redirect('/crm?tab=orders&' + formTarget + '&error=dates');
+    redirect('/crm?tab=orders&' + formTarget + '&error=dates#don-hang');
 
   try {
     const schedule = {install_end_day:end, handover_day:end};
@@ -47,10 +47,16 @@ export async function saveOrder(form: FormData) {
     } else {
       await records<Order>('crm_orders?on_conflict=id',mutation('POST',{...fields,...schedule,id:orderId,customer:fields.title.slice(0,120)},'resolution=ignore-duplicates,return=minimal'));
     }
-  } catch {
-    redirect('/crm?tab=orders&' + formTarget + '&error=save');
+  } catch (error) {
+    let reason = 'save';
+    if (error instanceof SupabaseRecordsError) {
+      if (['PGRST204','PGRST205','42703','42P01'].includes(error.code ?? '')) reason = 'order-schema';
+      else if (error.code === '42501' || error.status === 401 || error.status === 403) reason = 'order-permission';
+    }
+    redirect('/crm?tab=orders&' + formTarget + '&error=' + reason + '#don-hang');
   }
-  redirect(`/crm?tab=orders&order=${orderId}&saved=1`);
+  revalidatePath('/crm');
+  redirect(`/crm?tab=orders&order=${orderId}&saved=1#don-hang`);
 }
 
 export async function addPayment(form: FormData) {

@@ -17,9 +17,18 @@ export function supabase(path: string, options: RequestInit = {}, access?: {toke
   return fetch(new URL(path, url), {...options, headers, cache:'no-store', signal: AbortSignal.timeout(8000)});
 }
 
+export class SupabaseRecordsError extends Error {
+  constructor(public status: number, public code?: string) {
+    super(`Supabase data request returned HTTP ${status}`);
+  }
+}
+
 export async function records<T>(tableQuery: string, options?: RequestInit) {
   const response = await supabase('/rest/v1/' + tableQuery, options);
-  if (!response.ok) throw new Error(`Supabase data request returned HTTP ${response.status}`);
+  if (!response.ok) {
+    const details = await response.json().catch(() => null) as {code?:unknown}|null;
+    throw new SupabaseRecordsError(response.status, typeof details?.code === 'string' ? details.code : undefined);
+  }
   const body = await response.text();
   return body.trim() ? JSON.parse(body) as T[] : [];
 }

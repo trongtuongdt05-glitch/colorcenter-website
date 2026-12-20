@@ -66,10 +66,12 @@ export function ScheduleFields({start, duration}: {start?:string|null; duration:
 
 const squareMetres = new Intl.NumberFormat('vi-VN', {maximumFractionDigits:6});
 
-export function ExpenseSizeFields() {
-  const [width, setWidth] = useState('');
-  const [height, setHeight] = useState('');
-  const [price, setPrice] = useState(0);
+export function ExpenseSizeFields({initialWidth, initialHeight, initialPrice}: {
+  initialWidth?:number|null; initialHeight?:number|null; initialPrice?:number;
+}) {
+  const [width, setWidth] = useState(initialWidth == null ? '' : String(initialWidth));
+  const [height, setHeight] = useState(initialHeight == null ? '' : String(initialHeight));
+  const [price, setPrice] = useState(initialPrice ?? 0);
   const w = parseDimension(width);
   const h = parseDimension(height);
   const area = w && h ? expenseArea(w, h) : null;
@@ -82,7 +84,7 @@ export function ExpenseSizeFields() {
     <label>Chiều cao H (m)
       <input name="height_m" inputMode="decimal" required maxLength={8} placeholder="0,8" value={height} onChange={event=>setHeight(event.currentTarget.value)}/>
     </label>
-    <MoneyField name="unit_price" label="Đơn giá (₫/m²)" onValue={setPrice}/>
+    <MoneyField name="unit_price" label="Đơn giá (₫/m²)" initial={initialPrice} onValue={setPrice}/>
     <div className="crm-calculated"><span>Diện tích</span><output>{area === null ? '—' : squareMetres.format(area) + ' m²'}</output></div>
     <div className="crm-calculated"><span>Tổng tiền</span><output>{total === null ? '—' : currency(total)}</output></div>
   </>;

@@ -137,7 +137,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
         </tbody></table></div> : <p>Chưa có đơn hàng phù hợp.</p>}
       </section>
     </>}
-    {tab === 'expenses' && <Expenses orders={orders} expenses={expenses} today={today}/>}
+    {tab === 'expenses' && <Expenses orders={orders} expenses={expenses} today={today} editId={query.expense}/>}
     {tab === 'customers' && <CustomerTable orders={orders}/>}
     {tab === 'calendar' && <MonthCalendar orders={orders} today={today} requestedMonth={query.month}/>}
     </div>

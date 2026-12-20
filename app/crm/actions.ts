@@ -1,6 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { currentCrmUser } from '../../lib/crm-auth';
 import { mutation, records } from '../../lib/supabase';
@@ -86,24 +87,66 @@ export async function updateProgress(form: FormData) {
   redirect('/crm?' + filters + '&saved=1');
 }
 
-export async function addExpense(form: FormData) {
+const expensesUrl = '/crm?tab=expenses';
+const expenseFields = z.object({
+  id, order_id:id, expense_day:date, unit_price:money.pipe(z.number().min(1)),
+  labor:money, tax_pct:percentage, note:text.max(300),
+});
+const dimensions = z.object({
+  width_m:text.transform(parseDimension).pipe(z.number()),
+  height_m:text.transform(parseDimension).pipe(z.number()),
+});
+const expenseQuantity = text.regex(/^\d{1,5}$/).transform(Number).pipe(z.number().int().min(1).max(10000));
+
+export async function saveExpense(form: FormData) {
   const actor = await currentCrmUser();
   if (!actor || actor.role === 'staff') redirect('/crm');
-  const target = '/crm?tab=expenses';
-  const parsed = z.object({
-    id, order_id:id, expense_day:date, unit_price:money.pipe(z.number().min(1)),
-    width_m:text.transform(parseDimension).pipe(z.number()),
-    height_m:text.transform(parseDimension).pipe(z.number()),
-    labor:money, tax_pct:percentage, note:text.max(300),
-  }).safeParse(Object.fromEntries(form));
-  if (!parsed.success) redirect(target + '&error=input');
-  const expense = {...parsed.data, quantity:1};
+  const fields = Object.fromEntries(form);
+  const parsed = expenseFields.safeParse(fields);
+  if (!parsed.success) redirect(expensesUrl + '&error=input');
+  const {id: expenseId, ...values} = parsed.data;
+  const editing = form.get('edit') === '1';
+  const target = editing ? expensesUrl + '&expense=' + expenseId : expensesUrl;
+
+  let size: {quantity:number; width_m:number|null; height_m:number|null};
+  if (editing && fields.quantity !== undefined) {
+    const quantity = expenseQuantity.safeParse(fields.quantity);
+    if (!quantity.success) redirect(target + '&error=input');
+    size = {quantity:quantity.data, width_m:null, height_m:null};
+  } else {
+    const parsedSize = dimensions.safeParse(fields);
+    if (!parsedSize.success) redirect(target + '&error=input');
+    size = {quantity:1, ...parsedSize.data};
+  }
+
+  const expense = {...values, ...size};
   const {total, net} = expenseAmounts(expense);
   if (total < 1 || total > 1_000_000_000_000 || net < 0) redirect(target + '&error=input');
   try {
-    await records('crm_expenses?on_conflict=id', mutation('POST', expense,'resolution=ignore-duplicates,return=minimal'));
+    if (editing) {
+      const rows = await records(`crm_expenses?id=eq.${expenseId}`, mutation('PATCH', expense, 'return=representation'));
+      if (!rows.length) throw new Error('Expense missing');
+    } else {
+      await records('crm_expenses?on_conflict=id', mutation('POST', {...expense,id:expenseId},'resolution=ignore-duplicates,return=minimal'));
+    }
   } catch {
     redirect(target + '&error=save');
   }
-  redirect(target + '&saved=1');
+  revalidatePath('/crm');
+  redirect(expensesUrl + '&saved=1');
+}
+
+export async function deleteExpense(form: FormData) {
+  const actor = await currentCrmUser();
+  if (!actor || actor.role === 'staff') redirect('/crm');
+  const expenseId = id.safeParse(form.get('id'));
+  if (!expenseId.success) redirect(expensesUrl + '&error=input');
+
+  try {
+    await records(`crm_expenses?id=eq.${expenseId.data}`, {method:'DELETE', headers:{Prefer:'return=minimal'}});
+  } catch {
+    redirect(expensesUrl + '&error=save');
+  }
+  revalidatePath('/crm');
+  redirect(expensesUrl + '&saved=1');
 }

@@ -212,3 +212,13 @@
   .crm-tab-pending[data-pending=true] { animation: crm-tab-pulse .65s ease-in-out infinite alternate; }
 }
 @keyframes crm-tab-pulse { from { opacity: .35; } to { opacity: 1; } }
+
+#khoan-chi { scroll-margin-top: 130px; }
+.crm-expense-actions { display: inline-flex; align-items: center; gap: 6px; }
+.crm-expense-icon {
+  display: inline-grid; place-items: center; width: 40px; height: 40px;
+  border-radius: 8px; border: 1px solid #e8ddd3; background: #fffaf6; color: #844521;
+}
+.crm-expense-icon:hover { background: #f9eadc; }
+.crm-expense-delete { color: #a42c20; cursor: pointer; }
+.crm-expense-delete:hover { background: #fdebe8; }

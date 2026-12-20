@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { currentAdmin } from '../../lib/admin-auth';
+import { currentCrmUser } from '../../lib/crm-auth';
 import { mutation, records } from '../../lib/supabase';
 import { installationEnd, parseDisplayDate, sources, stages, type Order } from './model';
 
@@ -12,7 +12,11 @@ const date = text.transform(value => parseDisplayDate(value)).pipe(z.string());
 const optionalDate = text.transform(value => value ? parseDisplayDate(value) ?? undefined : null).pipe(z.string().nullable());
 const money = text.regex(/^(?:\d{1,13}|\d{1,3}(?:\.\d{3}){1,4})$/)
   .transform(value => Number(value.replaceAll('.', ''))).pipe(z.number().max(1_000_000_000_000));
+const percentage = text.regex(/^\d{1,3}(?:[.,]\d{1,2})?$/)
+  .transform(value => Number(value.replace(',', '.'))).pipe(z.number().max(100));
 const order = z.object({
+  designer:text.max(100), crew:text.max(160), acceptance_day:optionalDate, warranty_until:optionalDate,
+  advance:money, commission_pct:percentage,
   id, title:text.min(1).max(200), phone:text.max(32),
   address:text.max(300), assignee:text.max(100), notes:text.max(3000), source:z.enum(sources).or(z.literal('')).transform(value => value || null),
   survey_day:optionalDate, install_day:optionalDate, payment_due:optionalDate,
@@ -20,7 +24,8 @@ const order = z.object({
 });
 
 export async function saveOrder(form: FormData) {
-  if (!await currentAdmin()) redirect('/cpanel');
+  const actor = await currentCrmUser();
+  if (!actor || actor.role === 'staff') redirect('/crm');
   const parsed = order.safeParse(Object.fromEntries(form));
   const submittedId = id.safeParse(form.get('id'));
   const editing = form.get('edit') === '1' && submittedId.success;
@@ -48,7 +53,8 @@ export async function saveOrder(form: FormData) {
 }
 
 export async function addPayment(form: FormData) {
-  if (!await currentAdmin()) redirect('/cpanel');
+  const actor = await currentCrmUser();
+  if (!actor || actor.role === 'staff') redirect('/crm');
   const parsed = z.object({id,order_id:id,paid_day:date,amount:money.pipe(z.number().min(1)),note:text.max(300)}).safeParse(Object.fromEntries(form));
   if (!parsed.success) redirect('/crm?tab=orders&error=input');
   const target = `/crm?tab=orders&order=${parsed.data.order_id}`;
@@ -61,7 +67,8 @@ export async function addPayment(form: FormData) {
 }
 
 export async function updateProgress(form: FormData) {
-  if (!await currentAdmin()) redirect('/cpanel');
+  const actor = await currentCrmUser();
+  if (!actor) redirect('/crm');
   const filters = new URLSearchParams({tab:'orders'});
   for (const key of ['q', 'status'] as const) {
     const value = form.get('filter_' + key);
@@ -77,4 +84,26 @@ export async function updateProgress(form: FormData) {
     redirect('/crm?' + filters + '&error=save');
   }
   redirect('/crm?' + filters + '&saved=1');
+}
+
+export async function addExpense(form: FormData) {
+  const actor = await currentCrmUser();
+  if (!actor || actor.role === 'staff') redirect('/crm');
+  const target = '/crm?tab=expenses';
+  const parsed = z.object({
+    id, order_id:id, expense_day:date, unit_price:money.pipe(z.number().min(1)),
+    quantity:text.regex(/^\d{1,5}$/).transform(Number).pipe(z.number().int().min(1).max(10000)),
+    labor:money, tax_pct:percentage, note:text.max(300),
+  }).safeParse(Object.fromEntries(form));
+  if (!parsed.success) redirect(target + '&error=input');
+  const {unit_price, quantity, labor, tax_pct} = parsed.data;
+  const total = unit_price * quantity;
+  const tax = Math.round(total * tax_pct / 100);
+  if (total > 1_000_000_000_000 || labor + tax > total) redirect(target + '&error=input');
+  try {
+    await records('crm_expenses?on_conflict=id', mutation('POST', parsed.data,'resolution=ignore-duplicates,return=minimal'));
+  } catch {
+    redirect(target + '&error=save');
+  }
+  redirect(target + '&saved=1');
 }

@@ -1,11 +1,13 @@
-import { currentAdmin } from '../../../lib/admin-auth';
+import { currentCrmUser } from '../../../lib/crm-auth';
 import { allRows } from '../data';
 import { customerColumns, customerRows, vietnamDay, type Order } from '../model';
 import { workbook } from './workbook';
 
 export async function GET() {
   const headers = {'Cache-Control':'private, no-store'};
-  if (!await currentAdmin()) return new Response('Vui lòng đăng nhập CPanel.', {status:401, headers});
+  const actor = await currentCrmUser();
+  if (!actor) return new Response('Vui lòng đăng nhập CRM.', {status:401, headers});
+  if (actor.role === 'staff') return new Response('Bạn không có quyền xuất dữ liệu.', {status:403, headers});
   try {
     const orders = await allRows<Order>('crm_orders');
     const file = workbook([customerColumns, ...customerRows(orders).map(row => row.cells)]);

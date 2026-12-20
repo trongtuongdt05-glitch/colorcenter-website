@@ -3,10 +3,13 @@ import { sameOrigin } from '../../../lib/colorcenter-server';
 import { sessionCookie } from '../../../lib/admin-auth';
 import { adminConfigured, supabase } from '../../../lib/supabase';
 
+import { crmUser, isOwner, type AuthUser } from '../../../lib/crm-auth';
+
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return new Response(null,{status:403});
   const form = await request.formData().catch(() => null);
-  const reply = (query = '') => NextResponse.redirect(new URL('/cpanel' + query, request.url),303);
+  const forCrm = form?.get('area') === 'crm';
+  const reply = (query = '') => NextResponse.redirect(new URL((forCrm ? '/crm' : '/cpanel') + query, request.url),303);
   if (form?.get('action') === 'logout') {
     const response = reply();
     response.cookies.delete(sessionCookie);
@@ -21,8 +24,8 @@ export async function POST(request: Request) {
       method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.trim(),password}),
     }, {});
     if (!auth.ok) return reply('?loi=dang-nhap');
-    const result = await auth.json() as {access_token?:string; expires_in?:number; user?:{email?:string}};
-    if (!result.access_token || !result.expires_in || result.user?.email?.toLowerCase() !== process.env.ADMIN_EMAIL?.trim().toLowerCase())
+    const result = await auth.json() as {access_token?:string; expires_in?:number; user?:AuthUser};
+    if (!result.access_token || !result.expires_in || !(forCrm ? crmUser(result.user) : isOwner(result.user?.email)))
       return reply('?loi=dang-nhap');
     const response = reply();
     response.cookies.set(sessionCookie,result.access_token,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax',path:'/',maxAge:result.expires_in});

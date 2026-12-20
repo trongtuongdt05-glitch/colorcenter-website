@@ -4,7 +4,9 @@ import { useFormStatus } from 'react-dom';
 import { updateProgress } from './actions';
 import { stageTone, stages, type Order } from './model';
 
-function StageSelect({order}: {order: Order}) {
+type ProgressOrder = Pick<Order, 'id' | 'title' | 'status'>;
+
+function StageSelect({order}: {order: ProgressOrder}) {
   const {pending} = useFormStatus();
   return <select disabled={pending} aria-label={`Tiến độ ${order.title}`} defaultValue={order.status}
     name="status" onChange={event => event.currentTarget.form?.requestSubmit()}>
@@ -12,7 +14,7 @@ function StageSelect({order}: {order: Order}) {
   </select>;
 }
 
-export function QuickProgress({order, q, status}: {order: Order; q?:string; status?:string}) {
+export function QuickProgress({order, q, status}: {order: ProgressOrder; q?:string; status?:string}) {
   const hidden = <>
     <input type="hidden" name="id" value={order.id}/>
     <input type="hidden" name="filter_q" value={q ?? ''}/>

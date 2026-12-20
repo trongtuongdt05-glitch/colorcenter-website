@@ -19,10 +19,16 @@ export function OrderForm({order, payments, today}: {order?:Order;payments:Payme
       <label>Người phụ trách<input name="assignee" maxLength={100} defaultValue={order?.assignee}/></label>
       <label>Trạng thái<select name="status" defaultValue={order?.status}>{stages.map(stage=><option key={stage}>{stage}</option>)}</select></label>
       <label>Nguồn<select name="source" defaultValue={order?.source ?? ''}><option value="">Chưa xác định</option>{sources.map(source => <option key={source}>{source}</option>)}</select></label>
+      <label>Thiết kế<input name="designer" maxLength={100} defaultValue={order?.designer}/></label>
+      <label>Thợ thi công<input name="crew" maxLength={160} defaultValue={order?.crew}/></label>
+      <MoneyField label="Tạm ứng khách hàng (₫)" name="advance" initial={order?.advance ?? 0}/>
+      <label>Hoa hồng (%)<input name="commission_pct" type="number" min="0" max="100" step=".01" required defaultValue={order?.commission_pct ?? 0}/></label>
       <MoneyField label="Giá trị đã chốt (₫)" initial={order?.amount ?? 0}/>
       <h3 className="crm-full">Lịch thi công và thanh toán</h3>
       <ScheduleFields start={order?.install_day} duration={order ? installDuration(order) : ''}/>
       <DateField name="payment_due" initial={order?.payment_due} label="Ngày hẹn thanh toán"/>
+      <DateField name="acceptance_day" initial={order?.acceptance_day} label="Ngày ký nghiệm thu"/>
+      <DateField name="warranty_until" initial={order?.warranty_until} label="Hạn bảo hành"/>
       <label className="crm-full">Hạng mục và ghi chú<textarea name="notes" maxLength={3000} defaultValue={order?.notes}/></label>
       <details className="crm-full crm-extra">
         <summary>Thông tin theo dõi bổ sung</summary>

@@ -2,6 +2,8 @@ export const sources = ['Giới thiệu', 'Facebook', 'Website', 'Zalo'] as cons
 export const stages = ['Đã chốt','Chờ duyệt thiết kế','Đang gia công','Chờ thi công','Đang thi công','Đã bàn giao'] as const;
 
 export type Order = {
+  order_code?:string; designer?:string; crew?:string; acceptance_day?:string|null; warranty_until?:string|null;
+  advance?:number; commission_pct?:number;
   id:string; source?:typeof sources[number]|null; lead_id:string|null; title:string; customer:string; phone:string; address:string; assignee:string;
   next_task:string; notes:string; task_due:string|null; survey_day:string|null; install_day:string|null;
   install_end_day:string|null; task_done:boolean;
@@ -80,4 +82,18 @@ export function customerRows(orders: Order[]) {
       cells: [order.title, order.phone, dates + end, order.notes, order.source ?? (order.lead_id ? 'Website' : 'Chưa xác định')],
     };
   });
+}
+
+export type Expense = {id:string; order_id:string; expense_day:string; unit_price:number; quantity:number; labor:number; tax_pct:number; note:string};
+
+export function expenseAmounts(expense: Expense) {
+  const total = expense.unit_price * expense.quantity;
+  const tax = Math.round(total * expense.tax_pct / 100);
+  return {total, tax, net:total - expense.labor - tax};
+}
+
+export function projectAmounts(order: Order, spent: number) {
+  const net = order.amount - spent;
+  const commission = Math.round(Math.max(0, net) * (order.commission_pct ?? 0) / 100);
+  return {net, commission, company:net - commission};
 }

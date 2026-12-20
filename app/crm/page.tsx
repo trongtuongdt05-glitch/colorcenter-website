@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AdminBar } from '../_components/admin-bar';
-import { redirect } from 'next/navigation';
-import { currentAdmin } from '../../lib/admin-auth';
+import { crmRoleNames, currentCrmUser } from '../../lib/crm-auth';
+import { Accounts } from './accounts';
+import { Expenses } from './expenses';
+import { TeamWork } from './team-work';
 import { allRows } from './data';
-import { currency, dateLabel, orderUrl, stages, summarize, vietnamDay, type Order, type Payment } from './model';
+import { currency, dateLabel, orderUrl, stages, summarize, vietnamDay, expenseAmounts, projectAmounts, type Order, type Payment, type Expense } from './model';
 import { OrderForm } from './order-form';
 import { MonthCalendar } from './calendar';
 import { QuickProgress } from './progress';
@@ -14,59 +16,105 @@ import './crm.css';
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: 'CRM | Color Center', robots: { index: false, follow: false } };
-const tabs = { overview: 'Tổng quan', orders: 'Đơn hàng & công việc', calendar: 'Lịch triển khai', customers: 'Lead/Khách hàng' };
+const tabs = { overview: 'Tổng quan', orders: 'Dự án', expenses: 'Sổ chi', calendar: 'Lịch triển khai', customers: 'Lead/Khách hàng' };
 export default async function Crm({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const user = await currentAdmin();
-  if (!user) redirect('/cpanel');
+  const user = await currentCrmUser();
   const query = await searchParams;
-  const tab = Object.keys(tabs).find(key => key === query.tab) ?? 'overview';
+  if (!user) return <main className="workspace-shell crm-signin">
+    <section className="crm-card">
+      <span className="crm-eyebrow">COLOR C · CRM</span><h1>Đăng nhập</h1>
+      {query.loi && <p role="alert" className="crm-alert">{query.loi === 'cau-hinh' ? 'CRM chưa được cấu hình.' : 'Không đăng nhập được. Kiểm tra email và mật khẩu.'}</p>}
+      <form action="/api/admin-session" method="post" className="crm-stack">
+        <input type="hidden" name="area" value="crm"/>
+        <label>Email <input name="email" type="email" autoComplete="username" required/></label>
+        <label>Mật khẩu <input name="password" type="password" autoComplete="current-password" required/></label>
+        <button className="button">Đăng nhập CRM</button>
+      </form>
+    </section>
+  </main>;
+  const staff = user.role === 'staff';
+  const availableTabs = staff ? {orders:'Công việc'} : user.role === 'senior' ? {...tabs, accounts:'Tài khoản'} : tabs;
+  const activeTab = Object.keys(availableTabs).find(key => key === query.tab) ?? (staff ? 'orders' : 'overview');
+  const error = query.error === 'dates' ? 'Nhập ngày bắt đầu và số ngày thi công hợp lệ.' : query.error === 'input' ? 'Vui lòng kiểm tra các trường và thử lại.' : 'Chưa lưu được. Vui lòng thử lại.';
+  const alerts = <>{query.error && <p role="alert" className="crm-alert">{error}</p>}{query.saved === '1' && <p role="status" className="crm-status">Đã lưu thay đổi.</p>}</>;
+  const header = <AdminBar area="crm" showCpanel={user.owner}>
+    <nav className="workspace-tabs" aria-label="Mục CRM">{Object.entries(availableTabs).map(([key,label]) =>
+      <Link key={key} href={`/crm?tab=${key}`} aria-current={activeTab === key ? 'page' : undefined}>{label}</Link>)}</nav>
+  </AdminBar>;
+  const identity = <div className="crm-identity"><span className="crm-eyebrow">CRM COLOR C</span><span>{user.name} · {crmRoleNames[user.role]}</span></div>;
+  if (staff || activeTab === 'accounts') return <main className="workspace-shell crm-v2">{header}
+    <div className="crm workspace-content">{identity}<h1>{staff ? 'Công việc triển khai' : 'Quản lý tài khoản'}</h1>
+    {alerts}{staff ? <TeamWork/> : <Accounts actorId={user.id}/>}</div>
+  </main>;
+  const tab = activeTab as keyof typeof tabs;
   const today = vietnamDay(new Date());
-  const range = query.range === 'day' || query.range === 'week' ? query.range : 'month';
+  const range = query.range === 'day' || query.range === 'week' || query.range === 'year' ? query.range : 'month';
   const day = Date.parse(today + 'T00:00:00Z');
   const monday = day - ((new Date(day).getUTCDay() + 6) % 7) * 86400000;
-  const start = range === 'day' ? today : range === 'week' ? vietnamDay(monday) : today.slice(0, 7) + '-01';
+  const start = range === 'day' ? today : range === 'week' ? vietnamDay(monday) : range === 'year' ? today.slice(0, 4) + '-01-01' : today.slice(0, 7) + '-01';
   const nextMonthEnd = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0));
-  const end = range === 'day' ? today : range === 'week' ? vietnamDay(monday + 6 * 86400000) : vietnamDay(nextMonthEnd);
-  let orders: Order[], payments: Payment[];
+  const end = range === 'day' ? today : range === 'week' ? vietnamDay(monday + 6 * 86400000) : range === 'year' ? today.slice(0, 4) + '-12-31' : vietnamDay(nextMonthEnd);
+  let orders: Order[], payments: Payment[], expenses: Expense[];
   try {
-    [orders, payments] = await Promise.all([
-      allRows<Order>('crm_orders'), allRows<Payment>('crm_payments'),
+    [orders, payments, expenses] = await Promise.all([
+      allRows<Order>('crm_orders'),
+      tab === 'orders' || tab === 'overview' ? allRows<Payment>('crm_payments') : [],
+      tab === 'orders' || tab === 'overview' || tab === 'expenses' ? allRows<Expense>('crm_expenses') : [],
     ]);
   } catch {
-    return <main className="workspace-shell"><AdminBar area="crm"/><div className="crm workspace-content"><p role="alert" className="crm-alert">Không tải được dữ liệu CRM. Kiểm tra kết nối Supabase và cấu hình bảng CRM.</p></div></main>;
+    return <main className="workspace-shell">{header}<div className="crm workspace-content"><p role="alert" className="crm-alert">Không tải được dữ liệu CRM. Kiểm tra kết nối Supabase và cấu hình bảng CRM.</p></div></main>;
   }
+  const spent = new Map<string, number>();
+  for (const expense of expenses) spent.set(expense.order_id, (spent.get(expense.order_id) ?? 0) + expenseAmounts(expense).net);
   const summary = summarize(orders, payments, start, end);
   const balances = summarize(orders, payments, '0001-01-01', '9999-12-31').paidByOrder;
   const selected = orders.find(order => order.id === query.order);
   const term = typeof query.q === 'string' ? query.q.trim().toLocaleLowerCase('vi') : '';
   const filtered = orders.filter(order => (!query.status || order.status === query.status) &&
-    (!term || [order.customer, order.title, order.phone].some(value => value.toLocaleLowerCase('vi').includes(term))))
+    (!term || [order.customer, order.title, order.phone, order.order_code ?? ''].some(value => value.toLocaleLowerCase('vi').includes(term))))
     .sort((a, b) => b.closed_day.localeCompare(a.closed_day));
   const sectionTitle = tabs[tab as keyof typeof tabs];
-  return <main className="workspace-shell">
-    <AdminBar area="crm">
-      <nav className="workspace-tabs" aria-label="Mục CRM">{Object.entries(tabs).map(([key, label]) =>
-        <Link key={key} href={`/crm?tab=${key}`} aria-current={tab === key ? 'page' : undefined}>{label}</Link>)}</nav>
-    </AdminBar>
+  return <main className="workspace-shell crm-v2">
+    {header}
     <div className="crm workspace-content">
+    {identity}
     {tab !== 'orders' && <h1>{sectionTitle}</h1>}
     <div className="crm-view" key={tab}>
-    {query.error && <p role="alert" className="crm-alert">{query.error === 'dates' ? 'Nhập ngày bắt đầu và số ngày thi công hợp lệ.' : query.error === 'input' ? 'Vui lòng kiểm tra các trường và thử lại.' : 'Chưa lưu được. Vui lòng thử lại.'}</p>}
-    {query.saved === '1' && <p role="status" className="crm-status">Đã lưu thay đổi.</p>}
+    {alerts}
     {tab === 'overview' && <div className="crm-toolbar">
-      <strong>{dateLabel(start)} — {dateLabel(end)}</strong><nav className="crm-nav" aria-label="Kỳ báo cáo">{[['day', 'Hôm nay'], ['week', 'Tuần này'], ['month', 'Tháng này']].map(([key, label]) =>
+      <strong>{dateLabel(start)} — {dateLabel(end)}</strong><nav className="crm-nav" aria-label="Kỳ báo cáo">{[['day', 'Hôm nay'], ['week', 'Tuần này'], ['month', 'Tháng này'], ['year', 'Năm nay']].map(([key, label]) =>
         <Link key={key} href={`/crm?tab=${tab}&range=${key}`} aria-current={range === key ? 'page' : undefined}>{label}</Link>)}</nav>
     </div>}
     {tab === 'overview' && <>
       <div className="crm-metrics">{[
         ['Giá trị đơn chốt trong kỳ', currency(summary.booked)], ['Thực thu trong kỳ', currency(summary.collected)],
         ['Còn phải thu đến cuối kỳ', currency(summary.outstanding)],
+        ['Thực chi trong kỳ', currency(expenses.filter(expense=>summary.inPeriod(expense.expense_day)).reduce((sum,expense)=>sum+expenseAmounts(expense).net,0))],
       ].map(([label, value]) => <section className="crm-card" key={label}><p>{label}</p><strong>{value}</strong></section>)}</div>
+      <section className="crm-card crm-stage-chart"><h2>Tiến độ đơn chốt trong kỳ</h2>
+        {stages.map(stage=>{
+          const periodOrders = orders.filter(order=>summary.inPeriod(order.closed_day));
+          const count = periodOrders.filter(order=>order.status === stage).length;
+          return <div key={stage}><span>{stage}</span><meter min={0} max={Math.max(1,periodOrders.length)} value={count} aria-label={stage}/><strong>{count}</strong></div>;
+        })}
+      </section>
       <WorkDashboard orders={orders} today={today}/>
     </>}
     {tab === 'orders' && <>
-      <div className="crm-toolbar workspace-title"><h1>Đơn hàng & công việc</h1><Link className="button compact" href="/crm?tab=orders&new=1">Thêm đơn</Link></div>
+      <div className="crm-toolbar workspace-title"><h1>Dự án</h1><Link className="button compact" href="/crm?tab=orders&new=1">Thêm đơn</Link></div>
       {(selected || query.new === '1') && <OrderForm key={selected?.id ?? 'new'} order={selected} payments={payments.filter(payment => payment.order_id === selected?.id).sort((a, b) => b.paid_day.localeCompare(a.paid_day))} today={today}/>}
+      {selected && <section className="crm-card crm-project-finance">
+        <h2>Tài chính dự án</h2>
+        <dl>{Object.entries({
+          'Tạm ứng KH':selected.advance ?? 0,
+          'Còn lại sau tạm ứng':Math.max(0,selected.amount - (selected.advance ?? 0)),
+          'Đã chi':spent.get(selected.id) ?? 0,
+          'Doanh thu thực tế':projectAmounts(selected,spent.get(selected.id) ?? 0).net,
+          'Hoa hồng nhân viên':projectAmounts(selected,spent.get(selected.id) ?? 0).commission,
+          'Phần doanh nghiệp':projectAmounts(selected,spent.get(selected.id) ?? 0).company,
+        }).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{currency(value)}</dd></div>)}</dl>
+        <p>Tạm ứng là thông tin hợp đồng. Ghi khoản tiền thực nhận ở mục Các khoản đã thu để cập nhật công nợ.</p>
+      </section>}
       <section className="crm-card">
         <form className="crm-filter" action="/crm">
           <input type="hidden" name="tab" value="orders"/>
@@ -76,13 +124,14 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
         </form>
         {filtered.length ? <div className="crm-table"><table><thead><tr>{['Đơn hàng', 'Cập nhật tiến độ', 'Thi công', 'Giá trị', 'Đã thu', 'Còn lại'].map(label => <th key={label}>{label}</th>)}</tr></thead><tbody>
           {filtered.map(order => { const paid = balances.get(order.id) ?? 0; return <tr key={order.id}>
-            <td data-label="Đơn hàng"><Link href={orderUrl(order.id)}>{order.title}</Link><small>{order.source || 'Chưa xác định nguồn'}</small></td><td data-label="Tiến độ"><QuickProgress key={query.error ?? "ok"} order={order} q={query.q} status={query.status}/></td>
+            <td data-label="Đơn hàng"><Link href={orderUrl(order.id)}>{order.title}</Link>{order.order_code && <small>{order.order_code}</small>}<small>{order.source || 'Chưa xác định nguồn'}</small></td><td data-label="Tiến độ"><QuickProgress key={query.error ?? "ok"} order={order} q={query.q} status={query.status}/></td>
             <td data-label="Thi công">{order.install_day ? dateLabel(order.install_day) : '—'}{order.install_end_day && order.install_end_day !== order.install_day && <small>đến {dateLabel(order.install_end_day)}</small>}</td>
             <td data-label="Giá trị">{currency(order.amount)}</td><td data-label="Đã thu">{currency(paid)}</td><td data-label="Còn lại">{currency(Math.max(0, order.amount - paid))}</td>
           </tr>; })}
         </tbody></table></div> : <p>Chưa có đơn hàng phù hợp.</p>}
       </section>
     </>}
+    {tab === 'expenses' && <Expenses orders={orders} expenses={expenses} today={today}/>}
     {tab === 'customers' && <CustomerTable orders={orders}/>}
     {tab === 'calendar' && <MonthCalendar orders={orders} today={today} requestedMonth={query.month}/>}
     </div>

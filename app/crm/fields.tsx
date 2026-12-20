@@ -42,9 +42,9 @@ export function DateField({name, initial, label, required, onValue}: {
   </div>;
 }
 
-export function MoneyField({label, initial}: {label:string; initial?:number}) {
+export function MoneyField({label, initial, name = "amount"}: {label:string; initial?:number; name?:string}) {
   const [digits, setDigits] = useState(initial == null ? '' : String(initial));
-  return <label>{label}<input name="amount" inputMode="numeric" required placeholder="100.000"
+  return <label>{label}<input name={name} inputMode="numeric" required placeholder="100.000"
     value={digits.replace(/\B(?=(\d{3})+(?!\d))/g,'.')} onChange={event => {
       setDigits(event.currentTarget.value.replace(/\D/g,'').slice(0,13));
     }}/></label>;

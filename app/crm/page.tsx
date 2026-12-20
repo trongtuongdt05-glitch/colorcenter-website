@@ -9,6 +9,8 @@ import { TabPending } from './tab-pending';
 import { allRows } from './data';
 import { currency, dateLabel, orderUrl, stages, summarize, vietnamDay, expenseAmounts, projectAmounts, type Order, type Payment, type Expense } from './model';
 import { OrderForm } from './order-form';
+import { deleteOrder } from './actions';
+import { DeleteOrderButton } from './delete-order-button';
 import { MonthCalendar } from './calendar';
 import { QuickProgress } from './progress';
 import { CustomerTable } from './customers';
@@ -36,10 +38,12 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
   const staff = user.role === 'staff';
   const availableTabs = staff ? {orders:'Công việc'} : user.role === 'senior' ? {...tabs, accounts:'Tài khoản'} : tabs;
   const activeTab = Object.keys(availableTabs).find(key => key === query.tab) ?? (staff ? 'orders' : 'overview');
-  const error = query.error === 'order-schema' ? 'Supabase chưa có đủ cột của CRM V2. Kiểm tra các tệp SQL cập nhật CRM.'
+  const error = query.error === 'order-linked' ? 'Dự án có khoản thu hoặc khoản chi liên kết nên chưa thể xóa.'
+    : query.error === 'order-delete' ? 'Chưa xóa được dự án. Kiểm tra quyền xóa trong Supabase và thử lại.'
+    : query.error === 'order-schema' ? 'Supabase chưa có đủ cột của CRM V2. Kiểm tra các tệp SQL cập nhật CRM.'
     : query.error === 'order-permission' ? 'CRM chưa có quyền lưu đơn trong Supabase. Kiểm tra cấu hình khóa máy chủ và quyền bảng crm_orders.'
     : query.error === 'dates' ? 'Nhập ngày bắt đầu và số ngày thi công hợp lệ.' : query.error === 'input' ? 'Vui lòng kiểm tra các trường và thử lại.' : 'Chưa lưu được. Vui lòng thử lại.';
-  const alerts = <>{query.error && <p role="alert" className="crm-alert">{error}</p>}{query.saved === '1' && <p role="status" className="crm-status">Đã lưu thay đổi.</p>}</>;
+  const alerts = <>{query.error && <p role="alert" className="crm-alert">{error}</p>}{(query.saved === '1' || query.deleted === '1') && <p role="status" className="crm-status">{query.deleted === '1' ? 'Đã xóa dự án.' : 'Đã lưu thay đổi.'}</p>}</>;
   const header = <AdminBar area="crm">
     <nav className="workspace-tabs" aria-label="Mục CRM">{Object.entries(availableTabs).map(([key,label]) =>
       <Link key={key} href={`/crm?tab=${key}`} aria-current={activeTab === key ? 'page' : undefined}>{label}<TabPending/></Link>)}</nav>
@@ -127,6 +131,12 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
           'Phần doanh nghiệp':projectAmounts(selected,spent.get(selected.id) ?? 0).company,
         }).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{currency(value)}</dd></div>)}</dl>
         <p>Tạm ứng là thông tin hợp đồng. Ghi khoản tiền thực nhận ở mục Các khoản đã thu để cập nhật công nợ.</p>
+      </section>}
+      {selected && user.role === 'senior' && <section className="crm-card crm-order-delete">
+        <form action={deleteOrder}>
+          <input type="hidden" name="id" value={selected.id}/>
+          <DeleteOrderButton title={selected.title}/>
+        </form>
       </section>}
       <section className="crm-card">
         <form className="crm-filter" action="/crm">

@@ -156,3 +156,24 @@ export async function deleteExpense(form: FormData) {
   revalidatePath('/crm');
   redirect(expensesUrl + '&saved=1');
 }
+
+export async function deleteOrder(form: FormData) {
+  const actor = await currentCrmUser();
+  if (actor?.role !== 'senior') redirect('/crm');
+  const orderId = id.safeParse(form.get('id'));
+  const list = '/crm?tab=orders';
+  if (!orderId.success) redirect(list + '&error=input');
+
+  try {
+    const rows = await records('crm_orders?id=eq.' + orderId.data, {
+      method:'DELETE',
+      headers:{Prefer:'return=representation'},
+    });
+    if (!rows.length) throw new Error('Order missing');
+  } catch (error) {
+    const reason = error instanceof SupabaseRecordsError && error.code === '23503' ? 'order-linked' : 'order-delete';
+    redirect(list + '&order=' + orderId.data + '&error=' + reason + '#don-hang');
+  }
+  revalidatePath('/crm');
+  redirect(list + '&deleted=1');
+}

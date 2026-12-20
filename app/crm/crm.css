@@ -197,3 +197,18 @@
 .crm-project-finance dt { font-size: .8rem; color: #654633; }
 .crm-project-finance dd { margin: 4px 0 0; font-weight: 750; overflow-wrap: anywhere; }
 .crm-project-finance p { font-size: .84rem; color: #654633; }
+
+.crm-tab-pending {
+  width: .48rem;
+  height: .48rem;
+  margin-inline-start: .35rem;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+  visibility: hidden;
+}
+.crm-tab-pending[data-pending=true] { visibility: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  .crm-tab-pending[data-pending=true] { animation: crm-tab-pulse .65s ease-in-out infinite alternate; }
+}
+@keyframes crm-tab-pulse { from { opacity: .35; } to { opacity: 1; } }

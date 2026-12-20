@@ -5,6 +5,7 @@ import { crmRoleNames, currentCrmUser } from '../../lib/crm-auth';
 import { Accounts } from './accounts';
 import { Expenses } from './expenses';
 import { TeamWork } from './team-work';
+import { TabPending } from './tab-pending';
 import { allRows } from './data';
 import { currency, dateLabel, orderUrl, stages, summarize, vietnamDay, expenseAmounts, projectAmounts, type Order, type Payment, type Expense } from './model';
 import { OrderForm } from './order-form';
@@ -37,9 +38,9 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
   const activeTab = Object.keys(availableTabs).find(key => key === query.tab) ?? (staff ? 'orders' : 'overview');
   const error = query.error === 'dates' ? 'Nhập ngày bắt đầu và số ngày thi công hợp lệ.' : query.error === 'input' ? 'Vui lòng kiểm tra các trường và thử lại.' : 'Chưa lưu được. Vui lòng thử lại.';
   const alerts = <>{query.error && <p role="alert" className="crm-alert">{error}</p>}{query.saved === '1' && <p role="status" className="crm-status">Đã lưu thay đổi.</p>}</>;
-  const header = <AdminBar area="crm" showCpanel={user.owner}>
+  const header = <AdminBar area="crm">
     <nav className="workspace-tabs" aria-label="Mục CRM">{Object.entries(availableTabs).map(([key,label]) =>
-      <Link key={key} href={`/crm?tab=${key}`} aria-current={activeTab === key ? 'page' : undefined}>{label}</Link>)}</nav>
+      <Link key={key} href={`/crm?tab=${key}`} aria-current={activeTab === key ? 'page' : undefined}>{label}<TabPending/></Link>)}</nav>
   </AdminBar>;
   const identity = <div className="crm-identity"><span className="crm-eyebrow">CRM COLOR C</span><span>{user.name} · {crmRoleNames[user.role]}</span></div>;
   if (staff || activeTab === 'accounts') return <main className="workspace-shell crm-v2">{header}
@@ -54,21 +55,27 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
   const start = range === 'day' ? today : range === 'week' ? vietnamDay(monday) : range === 'year' ? today.slice(0, 4) + '-01-01' : today.slice(0, 7) + '-01';
   const nextMonthEnd = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0));
   const end = range === 'day' ? today : range === 'week' ? vietnamDay(monday + 6 * 86400000) : range === 'year' ? today.slice(0, 4) + '-12-31' : vietnamDay(nextMonthEnd);
+  const requestedOrder = typeof query.order === 'string' &&
+    /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(query.order) ? query.order : null;
   let orders: Order[], payments: Payment[], expenses: Expense[];
   try {
     [orders, payments, expenses] = await Promise.all([
       allRows<Order>('crm_orders'),
-      tab === 'orders' || tab === 'overview' ? allRows<Payment>('crm_payments') : [],
-      tab === 'orders' || tab === 'overview' || tab === 'expenses' ? allRows<Expense>('crm_expenses') : [],
+      tab === 'orders' ? allRows<Payment>('crm_payments')
+        : tab === 'overview' ? allRows<Payment>('crm_payments', {paid_day:'lte.' + end}) : [],
+      tab === 'expenses' ? allRows<Expense>('crm_expenses')
+        : tab === 'overview' ? allRows<Expense>('crm_expenses', {and:`(expense_day.gte.${start},expense_day.lte.${end})`})
+        : tab === 'orders' && requestedOrder ? allRows<Expense>('crm_expenses', {order_id:'eq.' + requestedOrder}) : [],
     ]);
   } catch {
     return <main className="workspace-shell">{header}<div className="crm workspace-content"><p role="alert" className="crm-alert">Không tải được dữ liệu CRM. Kiểm tra kết nối Supabase và cấu hình bảng CRM.</p></div></main>;
   }
   const spent = new Map<string, number>();
   for (const expense of expenses) spent.set(expense.order_id, (spent.get(expense.order_id) ?? 0) + expenseAmounts(expense).net);
-  const summary = summarize(orders, payments, start, end);
-  const balances = summarize(orders, payments, '0001-01-01', '9999-12-31').paidByOrder;
-  const selected = orders.find(order => order.id === query.order);
+  const summary = summarize(orders, payments, start, tab === 'orders' ? '9999-12-31' : end);
+  const balances = summary.paidByOrder;
+  const selected = tab === 'orders' ? orders.find(order => order.id === requestedOrder) : undefined;
+  const periodOrders = tab === 'overview' ? orders.filter(order=>summary.inPeriod(order.closed_day)) : [];
   const term = typeof query.q === 'string' ? query.q.trim().toLocaleLowerCase('vi') : '';
   const filtered = orders.filter(order => (!query.status || order.status === query.status) &&
     (!term || [order.customer, order.title, order.phone, order.order_code ?? ''].some(value => value.toLocaleLowerCase('vi').includes(term))))
@@ -93,7 +100,6 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
       ].map(([label, value]) => <section className="crm-card" key={label}><p>{label}</p><strong>{value}</strong></section>)}</div>
       <section className="crm-card crm-stage-chart"><h2>Tiến độ đơn chốt trong kỳ</h2>
         {stages.map(stage=>{
-          const periodOrders = orders.filter(order=>summary.inPeriod(order.closed_day));
           const count = periodOrders.filter(order=>order.status === stage).length;
           return <div key={stage}><span>{stage}</span><meter min={0} max={Math.max(1,periodOrders.length)} value={count} aria-label={stage}/><strong>{count}</strong></div>;
         })}

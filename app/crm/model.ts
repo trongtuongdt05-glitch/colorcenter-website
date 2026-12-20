@@ -84,11 +84,28 @@ export function customerRows(orders: Order[]) {
   });
 }
 
-export type Expense = {id:string; order_id:string; expense_day:string; unit_price:number; quantity:number; labor:number; tax_pct:number; note:string};
+export type Expense = {id:string; order_id:string; expense_day:string; unit_price:number; quantity:number; width_m?:number|null; height_m?:number|null; labor:number; tax_pct:number; note:string};
 
-export function expenseAmounts(expense: Expense) {
-  const total = expense.unit_price * expense.quantity;
-  const tax = Math.round(total * expense.tax_pct / 100);
+export function parseDimension(value: string) {
+  if (!/^\d{1,4}(?:[.,]\d{1,3})?$/.test(value.trim())) return null;
+  const metres = Number(value.trim().replace(',', '.'));
+  return metres > 0 && metres <= 1000 ? metres : null;
+}
+
+export function expenseArea(width: number, height: number) {
+  return Math.round(width * 1000) * Math.round(height * 1000) / 1_000_000;
+}
+
+export function areaExpenseTotal(unitPrice: number, width: number, height: number) {
+  const squareMillimetres = BigInt(Math.round(width * 1000) * Math.round(height * 1000));
+  return Number((BigInt(unitPrice) * squareMillimetres + BigInt(500_000)) / BigInt(1_000_000));
+}
+
+export function expenseAmounts(expense: Pick<Expense, 'unit_price'|'quantity'|'width_m'|'height_m'|'tax_pct'|'labor'>) {
+  const total = expense.width_m != null && expense.height_m != null
+    ? areaExpenseTotal(expense.unit_price, expense.width_m, expense.height_m)
+    : expense.unit_price * expense.quantity;
+  const tax = Number((BigInt(total) * BigInt(Math.round(expense.tax_pct * 100)) + BigInt(5000)) / BigInt(10000));
   return {total, tax, net:total - expense.labor - tax};
 }
 

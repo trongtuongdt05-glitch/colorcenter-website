@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { dateLabel, installationEnd, parseDisplayDate } from './model';
+import { areaExpenseTotal, expenseArea, parseDimension, currency, dateLabel, installationEnd, parseDisplayDate } from './model';
 
 export function DateField({name, initial, label, required, onValue}: {
   name:string; initial?:string|null; label:string; required?:boolean; onValue?:(iso:string|null)=>void;
@@ -42,11 +42,13 @@ export function DateField({name, initial, label, required, onValue}: {
   </div>;
 }
 
-export function MoneyField({label, initial, name = "amount"}: {label:string; initial?:number; name?:string}) {
+export function MoneyField({label, initial, name = "amount", onValue}: {label:string; initial?:number; name?:string; onValue?:(value:number)=>void}) {
   const [digits, setDigits] = useState(initial == null ? '' : String(initial));
   return <label>{label}<input name={name} inputMode="numeric" required placeholder="100.000"
     value={digits.replace(/\B(?=(\d{3})+(?!\d))/g,'.')} onChange={event => {
-      setDigits(event.currentTarget.value.replace(/\D/g,'').slice(0,13));
+      const next = event.currentTarget.value.replace(/\D/g,'').slice(0,13);
+      setDigits(next);
+      onValue?.(Number(next));
     }}/></label>;
 }
 
@@ -59,5 +61,29 @@ export function ScheduleFields({start, duration}: {start?:string|null; duration:
     <label>Số ngày thi công<input name="install_duration" type="number" min={1} max={3650} step={1} value={days}
       required={Boolean(first)} onChange={event=>setDays(event.currentTarget.value)}/></label>
     <div className="crm-calculated"><span>Hạn bàn giao</span><output aria-live="polite">{end ? dateLabel(end) : '—'}</output></div>
+  </>;
+}
+
+const squareMetres = new Intl.NumberFormat('vi-VN', {maximumFractionDigits:6});
+
+export function ExpenseSizeFields() {
+  const [width, setWidth] = useState('');
+  const [height, setHeight] = useState('');
+  const [price, setPrice] = useState(0);
+  const w = parseDimension(width);
+  const h = parseDimension(height);
+  const area = w && h ? expenseArea(w, h) : null;
+  const total = w && h && price ? areaExpenseTotal(price, w, h) : null;
+
+  return <>
+    <label>Chiều rộng W (m)
+      <input name="width_m" inputMode="decimal" required maxLength={8} placeholder="1,2" value={width} onChange={event=>setWidth(event.currentTarget.value)}/>
+    </label>
+    <label>Chiều cao H (m)
+      <input name="height_m" inputMode="decimal" required maxLength={8} placeholder="0,8" value={height} onChange={event=>setHeight(event.currentTarget.value)}/>
+    </label>
+    <MoneyField name="unit_price" label="Đơn giá (₫/m²)" onValue={setPrice}/>
+    <div className="crm-calculated"><span>Diện tích</span><output>{area === null ? '—' : squareMetres.format(area) + ' m²'}</output></div>
+    <div className="crm-calculated"><span>Tổng tiền</span><output>{total === null ? '—' : currency(total)}</output></div>
   </>;
 }

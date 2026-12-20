@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { currentCrmUser } from '../../lib/crm-auth';
 import { mutation, records } from '../../lib/supabase';
-import { installationEnd, parseDisplayDate, sources, stages, type Order } from './model';
+import { expenseAmounts, parseDimension, installationEnd, parseDisplayDate, sources, stages, type Order } from './model';
 
 const id = z.string().uuid();
 const text = z.string().trim();
@@ -92,16 +92,16 @@ export async function addExpense(form: FormData) {
   const target = '/crm?tab=expenses';
   const parsed = z.object({
     id, order_id:id, expense_day:date, unit_price:money.pipe(z.number().min(1)),
-    quantity:text.regex(/^\d{1,5}$/).transform(Number).pipe(z.number().int().min(1).max(10000)),
+    width_m:text.transform(parseDimension).pipe(z.number()),
+    height_m:text.transform(parseDimension).pipe(z.number()),
     labor:money, tax_pct:percentage, note:text.max(300),
   }).safeParse(Object.fromEntries(form));
   if (!parsed.success) redirect(target + '&error=input');
-  const {unit_price, quantity, labor, tax_pct} = parsed.data;
-  const total = unit_price * quantity;
-  const tax = Math.round(total * tax_pct / 100);
-  if (total > 1_000_000_000_000 || labor + tax > total) redirect(target + '&error=input');
+  const expense = {...parsed.data, quantity:1};
+  const {total, net} = expenseAmounts(expense);
+  if (total < 1 || total > 1_000_000_000_000 || net < 0) redirect(target + '&error=input');
   try {
-    await records('crm_expenses?on_conflict=id', mutation('POST', parsed.data,'resolution=ignore-duplicates,return=minimal'));
+    await records('crm_expenses?on_conflict=id', mutation('POST', expense,'resolution=ignore-duplicates,return=minimal'));
   } catch {
     redirect(target + '&error=save');
   }

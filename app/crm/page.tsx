@@ -7,7 +7,7 @@ import { Expenses } from './expenses';
 import { TeamWork } from './team-work';
 import { TabPending } from './tab-pending';
 import { allRows } from './data';
-import { currency, dateLabel, orderUrl, stages, summarize, vietnamDay, expenseAmounts, projectAmounts, type Order, type Payment, type Expense } from './model';
+import { currency, dateLabel, installDuration, orderUrl, stages, summarize, vietnamDay, expenseAmounts, projectAmounts, type Order, type Payment, type Expense } from './model';
 import { OrderForm } from './order-form';
 import { deleteOrder } from './actions';
 import { DeleteOrderButton } from './delete-order-button';
@@ -72,7 +72,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
         : tab === 'overview' ? allRows<Payment>('crm_payments', {paid_day:'lte.' + end}) : [],
       tab === 'expenses' ? allRows<Expense>('crm_expenses')
         : tab === 'overview' ? allRows<Expense>('crm_expenses', {and:`(expense_day.gte.${start},expense_day.lte.${end})`})
-        : tab === 'orders' && requestedOrder ? allRows<Expense>('crm_expenses', {order_id:'eq.' + requestedOrder}).catch(() => {
+        : tab === 'orders' ? allRows<Expense>('crm_expenses').catch(() => {
           orderExpensesUnavailable = true;
           return [];
         }) : [],
@@ -90,6 +90,17 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
   const filtered = orders.filter(order => (!query.status || order.status === query.status) &&
     (!term || [order.customer, order.title, order.phone, order.order_code ?? ''].some(value => value.toLocaleLowerCase('vi').includes(term))))
     .sort((a, b) => b.closed_day.localeCompare(a.closed_day));
+  const projectRows = tab === 'orders' ? filtered.map(order => {
+    const paid = balances.get(order.id) ?? 0;
+    const due = Math.max(0, order.amount - paid);
+    const overdue = due > 0 && Boolean(order.payment_due && order.payment_due < today);
+    return {order, paid, due, overdue, spent:spent.get(order.id) ?? 0};
+  }) : [];
+  const projectTotals = projectRows.reduce((totals, row) => ({
+    amount:totals.amount + row.order.amount, paid:totals.paid + row.paid,
+    spent:totals.spent + row.spent, due:totals.due + row.due,
+    overdue:totals.overdue + (row.overdue ? row.due : 0),
+  }), {amount:0, paid:0, spent:0, due:0, overdue:0});
   const sectionTitle = tabs[tab as keyof typeof tabs];
   return <main className="workspace-shell crm-v2">
     {header}
@@ -145,12 +156,35 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
           <select name="status" aria-label="Trạng thái" defaultValue={query.status}><option value="">Tất cả trạng thái</option>{stages.map(stage => <option key={stage}>{stage}</option>)}</select>
           <button className="button compact">Lọc</button>
         </form>
-        {filtered.length ? <div className="crm-table"><table><thead><tr>{['Đơn hàng', 'Cập nhật tiến độ', 'Thi công', 'Giá trị', 'Đã thu', 'Còn lại'].map(label => <th key={label}>{label}</th>)}</tr></thead><tbody>
-          {filtered.map(order => { const paid = balances.get(order.id) ?? 0; return <tr key={order.id}>
-            <td data-label="Đơn hàng"><Link href={orderUrl(order.id)}>{order.title}</Link>{order.order_code && <small>{order.order_code}</small>}<small>{order.source || 'Chưa xác định nguồn'}</small></td><td data-label="Tiến độ"><QuickProgress key={query.error ?? "ok"} order={order} q={query.q} status={query.status}/></td>
-            <td data-label="Thi công">{order.install_day ? dateLabel(order.install_day) : '—'}{order.install_end_day && order.install_end_day !== order.install_day && <small>đến {dateLabel(order.install_end_day)}</small>}</td>
-            <td data-label="Giá trị">{currency(order.amount)}</td><td data-label="Đã thu">{currency(paid)}</td><td data-label="Còn lại">{currency(Math.max(0, order.amount - paid))}</td>
-          </tr>; })}
+        <div className="crm-project-totals" aria-label="Tổng theo bộ lọc">
+          {[
+            ['Tổng giá trị', currency(projectTotals.amount)],
+            ['Đã thu', currency(projectTotals.paid)],
+            ['Đã chi', orderExpensesUnavailable ? 'Chưa tải được' : currency(projectTotals.spent)],
+            ['Còn phải thu', currency(projectTotals.due)],
+            ['Quá hạn', currency(projectTotals.overdue)],
+          ].map(([label,value])=><div key={label}><span>{label}</span><strong>{value}</strong></div>)}
+        </div>
+        <p className="crm-project-count">Hiển thị {projectRows.length} / {orders.length} dự án</p>
+        {projectRows.length ? <div className="crm-table crm-project-table"><table><thead><tr>{['Dự án', 'Tiến độ', 'Lịch thi công', 'Giá trị', 'Đã thu', 'Đã chi', 'Còn phải thu'].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead><tbody>
+          {projectRows.map(({order, paid, due, overdue, spent}) => <tr key={order.id}>
+            <td data-label="Dự án" className="crm-project-name">
+              <Link href={orderUrl(order.id)}>{order.title}</Link>
+              {order.order_code && <small>{order.order_code}</small>}
+              <small>{[order.source, order.assignee].filter(Boolean).join(' · ')}</small>
+            </td>
+            <td data-label="Tiến độ"><QuickProgress key={query.error ?? 'ok'} order={order} q={query.q} status={query.status}/></td>
+            <td data-label="Lịch thi công"><strong>{order.install_day ? dateLabel(order.install_day) : 'Chưa lên lịch'}</strong>
+              {order.install_end_day && order.install_end_day !== order.install_day && <small>Đến {dateLabel(order.install_end_day)} · {installDuration(order)} ngày</small>}
+            </td>
+            <td data-label="Giá trị" className="crm-project-money"><strong>{currency(order.amount)}</strong></td>
+            <td data-label="Đã thu" className="crm-project-money crm-project-paid"><strong>{currency(paid)}</strong></td>
+            <td data-label="Đã chi" className="crm-project-money"><strong>{orderExpensesUnavailable ? '—' : currency(spent)}</strong></td>
+            <td data-label="Còn phải thu" className="crm-project-money crm-project-due" data-overdue={overdue}>
+              <strong>{currency(due)}</strong>
+              {due > 0 && order.payment_due && <small>{overdue ? 'Quá hạn' : 'Hẹn thu'} · {dateLabel(order.payment_due)}</small>}
+            </td>
+          </tr>)}
         </tbody></table></div> : <p>Chưa có đơn hàng phù hợp.</p>}
       </section>
     </>}

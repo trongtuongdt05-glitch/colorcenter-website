@@ -226,3 +226,26 @@
 #don-hang { scroll-margin-top: 130px; }
 
 .crm-order-delete form { display: flex; justify-content: flex-end; }
+
+.crm-project-totals {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));
+  gap:8px;
+  margin:16px 0 10px;
+}
+.crm-project-totals > div { padding:11px 12px; border-radius:9px; background:#f8f4ef; min-width:0; }
+.crm-project-totals > div:nth-child(4) { background:#fff0e2; color:#85411a; }
+.crm-project-totals > div:last-child { background:#fff0ec; color:#982e23; }
+.crm-project-totals span { display:block; font-size:.78rem; margin-bottom:4px; }
+.crm-project-totals strong { font-size:clamp(1rem,1.5vw,1.22rem); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.crm-project-count { font-size:.82rem; color:var(--crm-muted); }
+.crm-project-table .crm-project-name a { color:#2e2118; font-size:1rem; font-weight:750; }
+.crm-project-table .crm-project-name small:empty { display:none; }
+.crm-project-table .crm-project-money { font-variant-numeric:tabular-nums; }
+.crm-project-table .crm-project-paid { color:#22634a; }
+.crm-project-table .crm-project-due { color:#85411a; }
+.crm-project-table .crm-project-due[data-overdue=true] :is(strong,small) { color:#982e23; }
+@media(min-width:901px) {
+  .crm-project-table :is(th,td):nth-child(n+4) { text-align:right; }
+  .crm-project-table .crm-project-money { white-space:nowrap; }
+}

@@ -1,0 +1,38 @@
+.atmosphere{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:6;visibility:hidden;--drift:0;--read:0;--wave:0}
+.atelier-on .atmosphere{visibility:visible}
+.at-progress{position:absolute;top:0;left:0;width:100%;height:3px;transform:scaleX(var(--read));transform-origin:left;background:linear-gradient(90deg,#ec5a0e,#ffb256,#fc7135);box-shadow:0 0 12px #f78447}
+.company-site .at-toggle{position:fixed;z-index:35;bottom:max(18px,env(safe-area-inset-bottom));left:16px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid #ffc78985;background:#241c18e8;color:#ffbf83;cursor:pointer;box-shadow:0 4px 14px #371c171e}
+.at-toggle:focus-visible{outline:3px solid #ef7224;outline-offset:3px}
+.atelier-on .at-ready:not(.at-show):not(:focus-within){opacity:.08;translate:0 28px}
+.atelier-on .at-ready.at-show{animation:ccAtOpen .76s cubic-bezier(.18,.7,.19,1) backwards}
+.atelier-on :is(.ccpanel,.cc-stat,.project-grid article,.service,.cc-footer-section).at-show:nth-child(3n+2){animation-delay:.08s}
+.atelier-on :is(.ccpanel,.cc-stat,.project-grid article,.service,.cc-footer-section).at-show:nth-child(3n){animation-delay:.16s}
+@keyframes ccAtOpen{from{opacity:.08;translate:0 28px}to{opacity:1;translate:0 0}}
+.atelier-on .cc-banner-media{translate:0 var(--depth,0);scale:1.035}
+.atelier-on .ccpicture:after,.atelier-on .project-grid article:after{content:'';position:absolute;pointer-events:none;inset:0;background:linear-gradient(112deg,transparent 26%,#ffedcd40 48%,transparent 68%);transform:translateX(-120%)}
+.atelier-on .project-grid article{position:relative;overflow:hidden}
+.atelier-on .ccpanel.at-show .ccpicture:after,.atelier-on .project-grid article.at-show:after{animation:atShine 1.25s .23s ease-out}
+@keyframes atShine{to{transform:translateX(120%)}}
+.atelier-on .ccpanel.at-show .ccpicture img{animation:atUnfold 1.1s cubic-bezier(.22,.8,.25,1)}
+@keyframes atUnfold{from{scale:1.12;clip-path:inset(0 0 24% 0)}to{scale:1;clip-path:inset(0)}}
+.atelier-on main :is(.section.paper,.location-section,.partner-section){background-image:radial-gradient(ellipse at 110% 70%,#fbd2aa44,transparent 50%),linear-gradient(120deg,#fffbf6aa,#ffffff00)}
+.atelier-on :is(.project-grid article,.ccstory,.service,.blog-card) img{transition:filter .65s,transform .75s cubic-bezier(.22,.68,.21,1)}
+@media(hover:hover){.atelier-on :is(.project-grid article,.service,.blog-card):hover img{transform:scale(1.035);filter:saturate(1.12) contrast(1.04)}.atelier-on .ccpanel:hover .ccpicture:after{transform:translateX(120%);transition:transform .85s}}
+@supports(animation-timeline:view()){
+.atelier-on :is(.ccstory>div>img,.detail-layout img,.project-gallery img,.ccpicture img){animation:atDistance linear both!important;animation-timeline:view()!important;animation-range:entry 0% exit 100%!important}
+@keyframes atDistance{0%{scale:1.055;clip-path:inset(5% 4% 6% round 15px)}42%,63%{scale:1;clip-path:inset(0 round 0px)}100%{scale:1.035;clip-path:inset(3% round 12px)}}
+}
+.atelier-off .ccmachine:before,.atelier-off .ccmachine:after,.atelier-off .cclift,.atelier-off .cctube,.atelier-off .cc-banner-technology,.atelier-off .partner-track{animation-play-state:paused!important}
+@media(max-width:760px){.company-site .at-toggle{width:36px;height:36px;left:10px}.atelier-on .cc-banner-media{translate:0 min(30px,var(--depth,0))}.atelier-on .at-ready.at-show{animation-delay:0s!important}}
+@media(prefers-reduced-motion:reduce),print{.company-site .atmosphere,.company-site .at-toggle{display:none}.company-site .at-ready{opacity:1!important;translate:none!important;animation:none!important}}
+.cc-print{position:absolute;left:-2.5vw;top:-5%;width:clamp(130px,14vw,300px);color:#e67932;opacity:.48;transform:translate3d(calc(9% * var(--wave)),calc(33vh * var(--drift)),0)}
+.cc-print.cc-side1{left:auto;right:-2.5vw;top:30%;transform:rotate(180deg) translate3d(calc(8% * var(--drift)),calc(36vh * var(--wave)),0)}
+.cc-dots{position:absolute;inset:0;background:radial-gradient(circle,#fa903e 1.4px,transparent 1.7px) 0 0/10px 10px;mask-image:radial-gradient(ellipse at 0% 68%,#000,transparent 68%);animation:plot 14s linear infinite}
+.cc-print svg{display:block;width:100%;height:auto;mask-image:linear-gradient(90deg,black 25%,transparent 98%)}
+.cc-trace{stroke:#ffad35;stroke-width:5;stroke-dasharray:17 83;animation:plotLight 6s linear infinite;filter:drop-shadow(0 0 4px #ff6900)}
+.cc-print g:nth-of-type(2) .cc-trace{animation-delay:-2s}
+.cc-print g:nth-of-type(3) .cc-trace{animation-delay:-4s}
+.cc-ray{position:absolute;inset:-40% -80%;background:linear-gradient(115deg,transparent 46%,#ffb35c0c 49%,#ffad4e1a 50%,transparent 53%);transform:translateX(calc(var(--wave)*29%))}
+@keyframes plot{to{background-position:0 -90px}}
+@keyframes plotLight{to{stroke-dashoffset:-100}}
+@media(max-width:760px){.cc-print{width:92px;opacity:.32;left:-28px}.cc-print.cc-side1{right:-28px}.cc-trace{filter:none}}

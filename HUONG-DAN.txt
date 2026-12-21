@@ -1,7 +1,5 @@
-COLOR C | CẬP NHẬT GIẢI PHÁP QUẢNG CÁO
-Dùng trên dự án Color Center Next.js có app/(site), lib, public và giao diện trang chủ hiện tại. Không tạo dự án Vercel mới.
-1. Giải nén. Đưa hai thư mục app và public vào thư mục gốc GitHub đang chứa package.json. Gộp thư mục và thay các tệp cùng đường dẫn, giữ nguyên các tệp khác. Nên dùng nhánh riêng và xem Vercel Preview trước khi gộp.
-2. Đã tích hợp phần SEO trang chủ và dịch vụ. Không chạy lại trình cài SEO cũ sau bản này. Không cần SQL hay gói npm mới. Không kèm thay đổi next.config, CRM, sitemap hay CPanel.
-3. Kiểm tra trang chủ, /dich-vu, 6 thẻ dịch vụ và nút báo giá. Trên máy bật giảm chuyển động, nền sẽ đứng yên.
-4. Chỉnh nội dung bài trong app/(site)/service-copy.ts. Tên, mô tả ngắn và ảnh vẫn lấy từ dữ liệu website. Giữ nguyên slug 6 dịch vụ để hiện bài tương ứng. Nếu đổi ảnh trong CPanel sang URL mới, website dùng ảnh mới. Bản WebP chỉ áp dụng cho 6 URL hiện tại.
-5. Mã xây dựng từ các bản lưu, đối chiếu thay đổi riêng trên nhánh hiện hành trước khi đăng. Nếu cần hoàn tác, revert commit cập nhật.
+COLOR C | CHUYỂN ĐỘNG VÀ DỰ ÁN
+Giải nén, gộp app vào app trong dự án Color Center Next.js hiện tại. Chỉ thay tệp trùng tên, giữ các tệp khác. Dùng nhánh thử và kiểm tra Vercel Preview trước khi gộp.
+Bản này thay ColorC-Motion và cần có company-footer.tsx. Không yêu cầu thay dữ liệu hoặc cài thư viện.
+Nếu đã thêm tùy chỉnh riêng sau bản ColorCenter-Banner-DuAn-3s, giữ các hàm Showcase và InquiryForm hiện tại trong visitor-controls.tsx. Chỉ lấy hai dòng import mountReel và reel.css cùng hàm ProjectCarousel mới. Nếu đã cài Motion, giữ layout.tsx hiện có với AtelierMotion.
+Rê chuột để xem hiệu ứng ảnh. Bấm ảnh để dừng. Dùng Chạy tiếp để chạy lại. Nhấn Xem dự án để mở chi tiết. Dùng mũi tên, phím trái/phải hoặc kéo ngang để chọn ảnh. Khi thiết bị bật giảm chuyển động, người xem có thể chủ động nhấn Chạy tiếp.

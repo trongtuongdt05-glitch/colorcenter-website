@@ -1,3 +1,4 @@
+import './quote-motion.css';
 import type { Card } from '../../lib/colorcenter';
 import { quoteUrl } from '../../lib/site-navigation';
 
@@ -33,10 +34,19 @@ export function Process({english = false}: {english?:boolean}) {
 }
 
 export function QuoteBanner({service,english = false}: {service?: string; english?:boolean}) {
-  return <section id="bao-gia" className="quote-banner">
+  return <section id="bao-gia" className="quote-banner cc-quote-motion" aria-labelledby="cc-quote-title">
     <div className="wrap quote-banner-inner">
-      <div><h2>{english ? 'Need a quote for your project?' : 'Bạn cần báo giá cho dự án?'}</h2><p>{english ? 'Share the scope, estimated dimensions and completion date.' : 'Gửi hạng mục, kích thước dự kiến và thời điểm cần hoàn thành.'}</p></div>
-      <a className="button" href={quoteUrl(service)}>{english ? 'Request a quote' : 'Yêu cầu báo giá'}</a>
+      <div className="cc-quote-copy">
+        <h2 id="cc-quote-title">
+          <span>{english ? 'Need a quote' : 'Bạn cần'}</span>
+          {' '}
+          <span className="cc-quote-accent">{english ? 'for your project?' : 'báo giá cho dự án?'}</span>
+        </h2>
+        <p>{english ? 'Share the scope, estimated dimensions and completion date.' : 'Gửi hạng mục, kích thước dự kiến và thời điểm cần hoàn thành.'}</p>
+      </div>
+      <a className="button cc-quote-button" href={quoteUrl(service)}>
+        {english ? 'Request a quote' : 'Yêu cầu báo giá'}<span aria-hidden="true">↗</span>
+      </a>
     </div>
   </section>;
 }

@@ -1,0 +1,75 @@
+.company-site .quote-banner.cc-quote-motion {
+  position:relative;
+  isolation:isolate;
+  overflow:clip;
+  background:radial-gradient(ellipse at 85% 18%,#a4512770,transparent 59%),linear-gradient(120deg,#211a17,#3d271e);
+  border-block:1px solid #b4784d6e;
+  color:#fff8ef;
+}
+.cc-quote-motion::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  pointer-events:none;
+  background:repeating-linear-gradient(115deg,transparent 0 32px,#f2b38c22 32px 33px);
+  mask-image:linear-gradient(90deg,transparent 19%,#000);
+}
+.cc-quote-motion .quote-banner-inner { padding-block:clamp(25px,4.5vw,60px); gap:clamp(16px,4vw,52px); }
+.cc-quote-copy { min-width:0; }
+.cc-quote-motion .cc-quote-copy h2 {
+  display:grid;
+  gap:.08em;
+  margin:0;
+  font-size:clamp(1.65rem,4vw,3.55rem);
+  line-height:1.13;
+  letter-spacing:-.035em;
+}
+.cc-quote-accent { width:fit-content; color:#ffb582; }
+@supports (background-clip:text) {
+  .cc-quote-accent {
+    background:linear-gradient(105deg,#ffac74 8%,#ffd4ac 38%,#fff1dd 49%,#ffba8a 65%,#ffa96f 92%) 0% / 240% 100%;
+    background-clip:text;
+    color:transparent;
+  }
+}
+.cc-quote-motion .cc-quote-copy p { margin-top:12px; color:#f1d8c7; max-width:62ch; }
+.cc-quote-motion .cc-quote-button {
+  flex:none;
+  display:inline-flex;
+  align-items:center;
+  gap:12px;
+  min-height:48px;
+  padding:10px 16px;
+  border-radius:9px;
+  background:#ffbb88;
+  color:#2d170d;
+}
+.cc-quote-motion .cc-quote-button:focus-visible { outline:2px solid #fff1df; outline-offset:4px; }
+@media (hover:hover) and (pointer:fine) {
+  .cc-quote-motion .cc-quote-button:hover { background:#ffe2c7; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .cc-quote-button,.cc-quote-button span,.cc-quote-accent { transition:transform .24s ease,background-color .24s ease,background-position .65s ease; }
+  @media (hover:hover) and (pointer:fine) {
+    .cc-quote-motion:hover .cc-quote-accent { background-position:100%; }
+    .cc-quote-button:hover { transform:translateY(-2px); }
+    .cc-quote-button:hover span { transform:translate(2px,-2px); }
+  }
+  @supports (animation-timeline:view()) {
+    .cc-quote-copy h2 > span,.cc-quote-copy p,.cc-quote-motion .cc-quote-button {
+      animation:cc-quote-enter linear both;
+      animation-timeline:view();
+      animation-range:entry 0% entry 80%;
+    }
+    .cc-quote-copy h2 > .cc-quote-accent {
+      animation-name:cc-quote-enter,cc-quote-light;
+      animation-timeline:view(),view();
+      animation-range:entry 10% entry 92%,entry 10% cover 35%;
+    }
+  }
+}
+@keyframes cc-quote-enter { from { opacity:.38;translate:0 14px; } to { opacity:1;translate:0 0; } }
+@keyframes cc-quote-light { from { background-position:0%; } to { background-position:100%; } }
+@media (max-width:650px) { .cc-quote-motion .quote-banner-inner { align-items:flex-start;flex-direction:column; } }
+@media (forced-colors:active) { .cc-quote-accent { background:none;color:CanvasText; } }

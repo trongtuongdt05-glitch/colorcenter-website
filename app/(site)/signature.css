@@ -1,0 +1,55 @@
+.company-site #gioi-thieu.cc-signature{isolation:isolate;position:relative;overflow:hidden;background:#faf7f0;color:#271e18;padding:clamp(46px,5.4vw,92px) 0;scroll-margin-top:112px}
+.cc-signature:before{content:"";position:absolute;inset:-25%;z-index:-1;background:radial-gradient(ellipse at 24% 21%,#f5c79160,transparent 30%),radial-gradient(ellipse at 71% 43%,#fff,transparent 43%);animation:sigAmber 10s ease-in-out infinite alternate}
+.sig-wrap{margin:auto;width:min(1160px,88%)}
+.sig-top{display:grid;grid-template-columns:1fr 1.04fr;gap:7%;align-items:center;margin-bottom:clamp(38px,4vw,64px)}
+.cc-signature .sig-tag{display:flex;align-items:center;gap:13px;text-transform:uppercase;letter-spacing:.19em;font-size:11px;font-weight:700;color:#924618}
+.sig-tag:before{content:'';width:38px;height:2px;background:currentColor}
+.cc-signature .sig-wrap h2,.cc-signature .sig-wrap h3{font-family:inherit;text-transform:none;letter-spacing:-.045em;font-weight:700;line-height:1.18;color:inherit;margin:0}
+.cc-signature .sig-intro h2{font-size:clamp(38px,4.3vw,67px);margin:17px 0}
+.cc-signature .sig-wrap em{font-family:Georgia,'Times New Roman',serif;font-weight:normal;letter-spacing:-.045em;font-size:1.12em;color:#9b491b;background:linear-gradient(105deg,#76320d 18%,#ad5018 37%,#ce833c 49%,#893609 62%);background-size:220%;background-clip:text;-webkit-text-fill-color:transparent;animation:sigPolish 8s ease-in-out infinite alternate}
+.cc-signature .sig-wrap p{font-size:16px;line-height:1.8;margin:0;color:#594f45}
+.cc-signature a{display:inline-flex;gap:12px;align-items:center;text-decoration:none;font-size:14px;font-weight:700;transition:background .3s,color .3s}
+.sig-company{color:#38251b;border-bottom:1px solid #be6b34;padding:8px 0;margin-top:17px}
+.sig-company svg{color:#ac5019}
+.cc-signature a svg{transition:transform .35s}
+.cc-signature a:hover svg{transform:translate(3px,-3px)}
+.cc-signature .sig-stages h3{font-size:clamp(22px,2vw,29px);margin-bottom:17px}
+.sig-stages details{border-top:1px solid #5438222b}
+.sig-stages details:last-child{border-bottom:1px solid #5438222b}
+.sig-stages summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:28px 24px 1fr 18px;align-items:center;gap:13px;padding:16px 0;font-weight:700;line-height:1.45;font-size:16px;transition:color .3s}
+.sig-stages summary::-webkit-details-marker{display:none}
+.sig-stages summary svg,.sig-stages small{color:#ad5d2b}
+.sig-stages small{font:600 12px monospace;letter-spacing:.04em}
+.sig-stages summary b{height:1.5px;width:14px;position:relative;background:currentColor}
+.sig-stages summary b:after{content:'';position:absolute;inset:0;background:currentColor;transform:rotate(90deg);transition:transform .32s}
+.sig-stages [open] b:after{transform:rotate(0)}
+.sig-stages [open] summary,.sig-stages summary:hover{color:#a4460c}
+.cc-signature .sig-stages details p{padding:0 18px 17px 78px;font-size:14px;margin-top:-7px;animation:sigFade .45s both}
+.sig-night{background:linear-gradient(117deg,#171515 5%,#342118 60%,#171412);position:relative;isolation:isolate;overflow:hidden;border-radius:26px;box-shadow:0 18px 44px #51281021;color:#fff}
+.sig-image{position:absolute;inset:0 0 0 46%;z-index:-2;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 45%)}
+.sig-image img{width:100%;height:100%;object-fit:cover;object-position:center 52%;animation:sigZoom 14s ease-in-out infinite alternate}
+.sig-night:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(112deg,transparent 29%,#ffc47e1c,transparent 56%);animation:sigGloss 9s ease-in-out infinite}
+.sig-info{width:59%;padding:clamp(32px,4vw,64px)}
+.cc-signature .sig-info .sig-tag{color:#ffbd7f}
+.cc-signature .sig-info h2{font-size:clamp(30px,3vw,46px);margin:16px 0;line-height:1.19;text-wrap:balance}
+.cc-signature .sig-info em{background-image:linear-gradient(106deg,#ffa964 22%,#ffe2af 44%,#ffad6c 65%);white-space:nowrap}
+.cc-signature .sig-info p{color:#e0d6ce;font-size:15px;max-width:49ch}
+.sig-links{display:flex;gap:14px;flex-wrap:wrap;margin-top:25px}
+.sig-links a{border-radius:40px;padding:14px 20px;color:white;border:1px solid #ffffff60}
+.sig-links a:first-child{background:linear-gradient(105deg,#ff9d52,#ffce8d);color:#2b170c;border-color:transparent}
+.sig-links a:hover{background:#fff;color:#25160d}
+.cc-signature .sig-credit{position:absolute;right:24px;bottom:23px;color:white;font-size:13px;background:#16100bc9;padding:9px 15px;border:1px solid #fff4;border-radius:22px}
+.sig-credit svg{width:14px}
+@keyframes sigAmber{to{transform:translate(12%,7%)}}
+@keyframes sigPolish{to{background-position:100% 50%}}
+@keyframes sigFade{from{opacity:0;transform:translateY(7px)}}
+@keyframes sigZoom{to{transform:scale(1.08)}}
+@keyframes sigGloss{0%,12%{transform:translateX(-75%)}78%,100%{transform:translateX(85%)}}
+@supports(animation-timeline:view()){
+.atelier-on .sig-intro,.atelier-on .sig-stages,.atelier-on .sig-night{animation:sigRise linear both;animation-timeline:view();animation-range:entry 0% entry 65%}
+@keyframes sigRise{from{opacity:.25;translate:0 32px}}
+}
+@media(max-width:920px){.sig-top{grid-template-columns:1fr;gap:32px}.sig-info{width:68%}.sig-image{left:52%}}
+@media(max-width:700px){.sig-wrap{width:90%}.cc-signature .sig-intro h2{font-size:clamp(35px,10vw,48px)}.cc-signature .sig-wrap p{font-size:15px}.sig-stages summary{gap:8px;grid-template-columns:23px 18px 1fr 15px;font-size:14px}.cc-signature .sig-stages details p{padding-left:57px}.sig-image{inset:0 0 auto;height:230px;mask-image:linear-gradient(black 60%,transparent)}.sig-info{width:auto;padding:215px 22px 28px}.cc-signature .sig-credit{bottom:auto;top:13px;right:13px}.sig-links{gap:10px}.sig-links a{justify-content:center;width:100%}.cc-signature .sig-info h2{font-size:27px}.sig-night{border-radius:20px}}
+.atelier-off .cc-signature *,.atelier-off .cc-signature:before,.atelier-off .sig-night:before{animation:none!important}
+@media(prefers-reduced-motion:reduce){.cc-signature *,.cc-signature:before,.sig-night:before{animation:none!important;transition:none!important}}

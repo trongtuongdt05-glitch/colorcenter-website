@@ -1,3 +1,4 @@
+import { Signature } from './signature';
 import {Solutions} from './solutions';
 import {ColorGuide,ccMeta} from './color-seo';
 import './home-banner.css';
@@ -10,7 +11,7 @@ import { ProjectCarousel } from '../visitor-controls';
 import { CoverSlideshow } from './cover-slideshow';
 import { Partners } from './partners';
 import { HomeStats } from './home-stats';
-import { Process, QuoteBanner } from './sections';
+import { QuoteBanner } from './sections';
 
 export default async function Home({searchParams}: {searchParams: Promise<Record<string, string | string[] | undefined>>}) {
   const selection = (await searchParams)['dich-vu'];
@@ -60,11 +61,8 @@ export default async function Home({searchParams}: {searchParams: Promise<Record
       <div className="section-heading home-section-heading"><h2>{t('Dự án thi công','Completed projects')}</h2><a className="text-link" href="/du-an">{t('Tất cả dự án','All projects')}</a></div>
       <ProjectCarousel english={en} projects={projects}/>
     </div></section>}
-    <section id="gioi-thieu" className="section paper"><div className="wrap about-grid home-about">
-      <div><h2>{t('Về','About')} {data.name}</h2><p>{en && data.about === defaults.about ? 'Color Center provides design, printing, fabrication and sign installation. Share a photo of your site or an initial idea so we can advise on materials, dimensions and options.' : data.about}</p><a className="text-link about-link" href="/gioi-thieu">{t('Giới thiệu công ty','About the company')}</a></div>
-      <Process english={en}/>
-    </div></section>
-    <ColorGuide mode="home" data={data} en={en}/>
+    <Signature en={en} name={data.name} about={en && data.about===defaults.about ? 'Color Center designs, prints and installs signs. Share a storefront photo or a sketch for advice on materials and dimensions.' : data.about}/>
+    <ColorGuide mode="home" data={data} en={true}/>
     <QuoteBanner english={en}/>
     <section className="section location-section" aria-labelledby="location-title">
       <div className="wrap">

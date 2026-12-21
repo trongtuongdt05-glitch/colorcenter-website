@@ -1,5 +1,3 @@
-COLOR C | CHUYỂN ĐỘNG VÀ DỰ ÁN
-Giải nén, gộp app vào app trong dự án Color Center Next.js hiện tại. Chỉ thay tệp trùng tên, giữ các tệp khác. Dùng nhánh thử và kiểm tra Vercel Preview trước khi gộp.
-Bản này thay ColorC-Motion và cần có company-footer.tsx. Không yêu cầu thay dữ liệu hoặc cài thư viện.
-Nếu đã thêm tùy chỉnh riêng sau bản ColorCenter-Banner-DuAn-3s, giữ các hàm Showcase và InquiryForm hiện tại trong visitor-controls.tsx. Chỉ lấy hai dòng import mountReel và reel.css cùng hàm ProjectCarousel mới. Nếu đã cài Motion, giữ layout.tsx hiện có với AtelierMotion.
-Rê chuột để xem hiệu ứng ảnh. Bấm ảnh để dừng. Dùng Chạy tiếp để chạy lại. Nhấn Xem dự án để mở chi tiết. Dùng mũi tên, phím trái/phải hoặc kéo ngang để chọn ảnh. Khi thiết bị bật giảm chuyển động, người xem có thể chủ động nhấn Chạy tiếp.
+COLOR C | VỀ COLOR CENTER
+Gói cho trang chủ Next.js đã có solutions.tsx và color-seo.tsx như ảnh chụp. Gộp app và public vào dự án, giữ lại các tệp khác. Không cần SQL hay thư viện mới. Kiểm tra Vercel Preview trước khi đưa lên website.
+Nếu page.tsx có chỉnh sửa riêng, chỉ thêm import Signature và thay đoạn từ section id="gioi-thieu" đến hết dòng ColorGuide mode="home" bằng đoạn tương ứng trong bản này. ColorGuide vẫn xuất dữ liệu có cấu trúc. Nội dung giới thiệu lấy từ CPanel. Bài dịch vụ, ba bước và đường dẫn ảnh nằm trong signature.tsx.

@@ -1,13 +1,7 @@
-COLOR C | SEO cho Next.js
-Gói cập nhật mã nguồn, không phải một website mới. Không tải ZIP lên CPanel Blog.
-1. Tải bản mới nhất từ GitHub, giải nén. Giữ thư mục kit trong cùng thư mục với package.json và app. Dùng Node.js 22 và chạy npm ci nếu có package-lock.json, nếu không thì npm install.
-2. Trên Windows nhấp đúp kit/CAI-SEO.cmd hoặc từ thư mục dự án chạy
-node kit/install-seo.mjs
-npm run build
-Nếu báo mã khác mẫu, dừng và đối chiếu với nhánh hiện tại. Nếu build lỗi, không đăng.
-3. Kiểm tra git diff, lưu cả app/(site)/color-seo.tsx mới. Chỉ đưa các tệp đã thay đổi trong app và next.config.ts nếu có lên GitHub. Không đưa .color-seo-backup, .env, kit, .next, node_modules lên GitHub. Kiểm tra Vercel Preview ở cả điện thoại và máy tính trước khi đưa lên trang chính.
-4. Hoàn tác trước khi đăng bằng node kit/install-seo.mjs --undo. Lệnh chỉ phục hồi file còn nguyên sau cài. Sau khi đăng, có thể revert commit trên GitHub.
-5. Sau khi triển khai, chạy node kit/KIEM-TRA.mjs và kiểm tra cả ba URL trong Google Search Console. Nếu sitemap.xml đã gửi và đọc thành công thì giữ nguyên. Kiểm tra URL trực tiếp rồi yêu cầu lập chỉ mục cho các trang đã đổi. Theo dõi số lượt hiển thị, nhấp, CTR, vị trí từng trang và số liên hệ trong 28 ngày so với 28 ngày trước. Không coi HTTP 200 là đã được Google lập chỉ mục.
-
-Phạm vi
-Bản thử dùng mã Next.js 16.3.4 ghép từ các bản ColorCenter lưu trước đây, không đồng nhất hoàn toàn với mã đang chạy. Trình cài chỉ sửa các mẫu mã nhận ra. Giữ nguyên Blog, sitemap, robots, CRM, Supabase và nội dung quản trị. Nếu next.config.ts có redirects sẵn, hợp nhất thủ công các đường dẫn /san-pham/in-hiflex và /san-pham/in-decal vào /dich-vu/in-an nếu vẫn cung cấp các dịch vụ này. Xác nhận dịch vụ backlit film trước khi thêm chuyển hướng tương ứng.
+COLOR C | CẬP NHẬT GIẢI PHÁP QUẢNG CÁO
+Dùng trên dự án Color Center Next.js có app/(site), lib, public và giao diện trang chủ hiện tại. Không tạo dự án Vercel mới.
+1. Giải nén. Đưa hai thư mục app và public vào thư mục gốc GitHub đang chứa package.json. Gộp thư mục và thay các tệp cùng đường dẫn, giữ nguyên các tệp khác. Nên dùng nhánh riêng và xem Vercel Preview trước khi gộp.
+2. Đã tích hợp phần SEO trang chủ và dịch vụ. Không chạy lại trình cài SEO cũ sau bản này. Không cần SQL hay gói npm mới. Không kèm thay đổi next.config, CRM, sitemap hay CPanel.
+3. Kiểm tra trang chủ, /dich-vu, 6 thẻ dịch vụ và nút báo giá. Trên máy bật giảm chuyển động, nền sẽ đứng yên.
+4. Chỉnh nội dung bài trong app/(site)/service-copy.ts. Tên, mô tả ngắn và ảnh vẫn lấy từ dữ liệu website. Giữ nguyên slug 6 dịch vụ để hiện bài tương ứng. Nếu đổi ảnh trong CPanel sang URL mới, website dùng ảnh mới. Bản WebP chỉ áp dụng cho 6 URL hiện tại.
+5. Mã xây dựng từ các bản lưu, đối chiếu thay đổi riêng trên nhánh hiện hành trước khi đăng. Nếu cần hoàn tác, revert commit cập nhật.

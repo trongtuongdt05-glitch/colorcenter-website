@@ -1,0 +1,7 @@
+.ccstory{display:grid;grid-template-columns:minmax(0,1fr) minmax(265px,30%);gap:6%;padding-block:54px;align-items:start}
+.ccstory p{line-height:1.8;color:#45423f;margin:12px 0 22px}.ccstory img{width:100%;border-radius:18px}.ccstory .cclead{font-size:1.2rem;color:#272422;margin-top:0}
+.ccstory section{margin-top:28px}.ccstory section h2,.ccstory aside h2{font-size:clamp(21px,2vw,28px);line-height:1.35;margin:0;letter-spacing:-.02em}
+.ccstory aside{position:sticky;top:128px;padding:26px;border:1px solid #f8d6bd;border-radius:20px;background:#fff6ed}
+.ccstory aside a{display:block;margin-top:16px;text-align:center;font-weight:700}
+.ccstory p a{text-decoration:underline;color:#974311}
+@media(max-width:800px){.ccstory{grid-template-columns:1fr;gap:20px;padding-block:30px}.ccstory aside{position:static}}

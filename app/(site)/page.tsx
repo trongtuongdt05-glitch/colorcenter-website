@@ -1,3 +1,5 @@
+import {Solutions} from './solutions';
+import {ColorGuide,ccMeta} from './color-seo';
 import './home-banner.css';
 import { isEnglish, serviceEnglish } from '../../lib/site-language';
 import { defaults } from '../../lib/colorcenter';
@@ -8,7 +10,7 @@ import { ProjectCarousel } from '../visitor-controls';
 import { CoverSlideshow } from './cover-slideshow';
 import { Partners } from './partners';
 import { HomeStats } from './home-stats';
-import { Process, QuoteBanner, ServiceGrid } from './sections';
+import { Process, QuoteBanner } from './sections';
 
 export default async function Home({searchParams}: {searchParams: Promise<Record<string, string | string[] | undefined>>}) {
   const selection = (await searchParams)['dich-vu'];
@@ -43,20 +45,17 @@ export default async function Home({searchParams}: {searchParams: Promise<Record
       <div className="cc-banner-technology" aria-hidden="true"/>
       <CoverSlideshow images={[data.hero, data.heroTwo, data.heroThree].filter(Boolean)} name={data.name} english={en}/>
       <div className="wrap cc-banner-layout">
-      <div className="cc-banner-copy"><p className="cc-banner-kicker">{t('COLOR C · THIẾT KẾ VÀ THI CÔNG QUẢNG CÁO','COLOR C · SIGNAGE DESIGN & INSTALLATION')}</p>
-        <h1 className={useBrandSlogan ? 'cc-banner-slogan' : undefined}>
+      <div className="cc-banner-copy"><h1 className="cc-banner-kicker" style={{fontSize:"clamp(13px, 2vw, 17px)",lineHeight:1.4,whiteSpace:"normal",maxWidth:"100%",margin:"0 0 12px",color:"#ffac73",fontWeight:750,letterSpacing:".025em"}}>{t("Color C · Thi công quảng cáo tại TP.HCM","Color C · Signage design & installation")}</h1>
+        <div data-cc-slogan="" style={{fontWeight:800}} className={useBrandSlogan ? 'cc-banner-slogan' : undefined}>
           {useBrandSlogan ? slogan.map(line => <span key={line}>{line}</span>) : data.title}
-        </h1>
+        </div>
         <p className="cc-banner-intro">{bannerIntro}</p>
         <div className="actions"><a className="button" href="/dich-vu">{t('Khám phá dịch vụ','Explore services')}</a><a className="button cc-banner-secondary" href="/du-an">{t('Xem dự án','View projects')}</a></div>
       </div>
     </div></section>
     <HomeStats english={en}/>
     <Partners english={en}/>
-    <section id="dich-vu" className="section paper"><div className="wrap">
-      <div className="section-heading home-section-heading"><h2>{t('Giải pháp quảng cáo','Advertising solutions')}</h2><a className="text-link" href="/dich-vu">{t('Tất cả dịch vụ','All services')}</a></div>
-      <ServiceGrid english={en} items={services.slice(0,6)}/>
-    </div></section>
+    <Solutions items={services} en={en} home/>
     {projects.length > 0 && <section id="du-an" className="section work"><div className="wrap">
       <div className="section-heading home-section-heading"><h2>{t('Dự án thi công','Completed projects')}</h2><a className="text-link" href="/du-an">{t('Tất cả dự án','All projects')}</a></div>
       <ProjectCarousel english={en} projects={projects}/>
@@ -65,6 +64,7 @@ export default async function Home({searchParams}: {searchParams: Promise<Record
       <div><h2>{t('Về','About')} {data.name}</h2><p>{en && data.about === defaults.about ? 'Color Center provides design, printing, fabrication and sign installation. Share a photo of your site or an initial idea so we can advise on materials, dimensions and options.' : data.about}</p><a className="text-link about-link" href="/gioi-thieu">{t('Giới thiệu công ty','About the company')}</a></div>
       <Process english={en}/>
     </div></section>
+    <ColorGuide mode="home" data={data} en={en}/>
     <QuoteBanner english={en}/>
     <section className="section location-section" aria-labelledby="location-title">
       <div className="wrap">
@@ -95,3 +95,5 @@ export default async function Home({searchParams}: {searchParams: Promise<Record
     </section>
   </>;
 }
+
+export const metadata = ccMeta("/","Thi công quảng cáo TP.HCM | Biển hiệu, in ấn – Color C","Color C thiết kế, in ấn và thi công quảng cáo tại TP.HCM. Xem biển hiệu cửa hàng, chữ nổi, hộp đèn và gửi ảnh mặt tiền để được tư vấn, báo giá.");

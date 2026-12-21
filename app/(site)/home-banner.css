@@ -45,7 +45,7 @@
   font-size:.875rem;
   margin:0 0 16px;
 }
-.cc-home-banner .cc-banner-copy h1 {
+.cc-home-banner .cc-banner-copy [data-cc-slogan] {
   max-width:14ch;
   font-size:clamp(2.45rem,5.2vw,5.45rem);
   line-height:1.06;
@@ -85,7 +85,7 @@
   .cc-banner-layout {padding-block:clamp(190px,58vw,320px) 75px}
   .cc-banner-slide img {object-position:58% center}
   .cc-home-banner::after {background:linear-gradient(0deg,#111213 4%,#111213f5 27%,#11121335 76%,#11121310)}
-  .cc-home-banner .cc-banner-copy h1 {font-size:clamp(2rem,9.4vw,3.4rem)}
+  .cc-home-banner .cc-banner-copy [data-cc-slogan] {font-size:clamp(2rem,9.4vw,3.4rem)}
   .cc-banner-intro {margin:12px 0 18px}
   .cc-banner-lines span {width:36%}
 }
@@ -153,7 +153,7 @@
   background:linear-gradient(110deg,transparent 36%,#ffb27a30 50%,transparent 64%);
   transform:translateX(-100%);
 }
-.cc-home-banner .cc-banner-copy h1 {overflow-wrap:normal}
+.cc-home-banner .cc-banner-copy [data-cc-slogan] {overflow-wrap:normal}
 .cc-home-banner .cc-banner-copy .cc-banner-slogan {font-size:clamp(2.25rem,6.25vw,5.75rem);line-height:1.08}
 .cc-banner-slogan span {text-wrap:balance}
 .cc-stats {background:#fffaf4;border-block:1px solid #e9d7c8}
@@ -173,14 +173,14 @@
   .cc-home-banner .actions .button {white-space:normal;text-align:center}
 }
 @media(max-width:360px) {
-  .cc-home-banner .cc-banner-copy h1:not(.cc-banner-slogan) {font-size:1.85rem;overflow-wrap:anywhere}
+  .cc-home-banner .cc-banner-copy [data-cc-slogan]:not(.cc-banner-slogan) {font-size:1.85rem;overflow-wrap:anywhere}
 }
 @media(prefers-reduced-motion:no-preference) {
   .cc-banner-technology::after {animation:cc-banner-sweep 7s ease-in-out infinite}
   .cc-home-banner .actions .button,.cc-stat {transition:transform .24s ease,background-color .24s ease,box-shadow .24s ease}
   .cc-home-banner .actions .button:hover {transform:translateY(-3px);box-shadow:0 8px 25px #f68b4245}
   .cc-stat:hover {transform:translateY(-3px);background:#fff2e6}
-  .cc-home-banner .cc-banner-copy h1:not(.cc-banner-slogan) {animation:cc-slogan-enter .7s ease-out both}
+  .cc-home-banner .cc-banner-copy [data-cc-slogan]:not(.cc-banner-slogan) {animation:cc-slogan-enter .7s ease-out both}
 }
 @keyframes cc-banner-sweep {
   0%,18% {transform:translateX(-100%)}
@@ -260,7 +260,7 @@
   .cc-banner-intro {margin-bottom:0}
   .cc-banner-copy .actions {margin-top:18px}
   .cc-home-banner .cc-banner-copy .cc-banner-slogan {font-size:clamp(1.85rem,8.6vw,3.75rem)}
-  .cc-home-banner .cc-banner-copy h1:not(.cc-banner-slogan) {max-width:none;overflow-wrap:anywhere;font-size:clamp(1.85rem,7vw,3.1rem)}
+  .cc-home-banner .cc-banner-copy [data-cc-slogan]:not(.cc-banner-slogan) {max-width:none;overflow-wrap:anywhere;font-size:clamp(1.85rem,7vw,3.1rem)}
 }
 
 @media (max-width:700px) {
@@ -272,7 +272,7 @@
   }
 }
 
-.cc-home-banner .cc-banner-copy h1,
+.cc-home-banner .cc-banner-copy [data-cc-slogan],
 .cc-home-banner .cc-banner-copy .cc-banner-slogan {
   font-family:"Roboto","Be Vietnam Pro",sans-serif;
   font-size:clamp(2.25rem,4.65vw,4rem);

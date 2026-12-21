@@ -12,6 +12,7 @@ import { CoverSlideshow } from './cover-slideshow';
 import { Partners } from './partners';
 import { HomeStats } from './home-stats';
 import { QuoteBanner } from './sections';
+import { HomeLocations } from './home-locations';
 
 export default async function Home({searchParams}: {searchParams: Promise<Record<string, string | string[] | undefined>>}) {
   const selection = (await searchParams)['dich-vu'];
@@ -64,33 +65,7 @@ export default async function Home({searchParams}: {searchParams: Promise<Record
     <Signature en={en} name={data.name} about={en && data.about===defaults.about ? 'Color Center designs, prints and installs signs. Share a storefront photo or a sketch for advice on materials and dimensions.' : data.about}/>
     <ColorGuide mode="home" data={data} en={true}/>
     <QuoteBanner english={en}/>
-    <section className="section location-section" aria-labelledby="location-title">
-      <div className="wrap">
-        <h2 id="location-title">{t('Địa chỉ Color Center','Color Center locations')}</h2>
-        <article className="location-office" aria-labelledby="office-title">
-          <div>
-            <h3 id="office-title">{t('Văn phòng','Office')}</h3>
-            <p>{data.address}</p>
-          </div>
-          <a className="button outline" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(data.address)}`} target="_blank" rel="noreferrer">{t('Chỉ đường đến văn phòng','Get directions to the office')}</a>
-        </article>
-        <article className="location-grid" aria-labelledby="workshop-title">
-          <div className="location-copy">
-            <h3 id="workshop-title">{t('Nhà xưởng','Workshop')}</h3>
-            <p>C3 Lê Thị Riêng, phường Thới An, TP. Hồ Chí Minh</p>
-            <a className="button" href="https://maps.app.goo.gl/L9Q2LeQcuuWD7eBt6" target="_blank" rel="noreferrer">{t('Chỉ đường đến nhà xưởng','Get directions to the workshop')}</a>
-          </div>
-          <iframe
-            className="location-map"
-            title="Bản đồ nhà xưởng Color Center"
-            src="https://maps.google.com/maps?q=10.8644586%2C106.656293&amp;z=17&amp;output=embed"
-            loading="lazy"
-            referrerPolicy="strict-origin-when-cross-origin"
-            allowFullScreen
-          />
-        </article>
-      </div>
-    </section>
+    <HomeLocations address={data.address} english={en}/>
   </>;
 }
 

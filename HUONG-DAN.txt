@@ -1,0 +1,13 @@
+COLOR C | SEO cho Next.js
+Gói cập nhật mã nguồn, không phải một website mới. Không tải ZIP lên CPanel Blog.
+1. Tải bản mới nhất từ GitHub, giải nén. Giữ thư mục kit trong cùng thư mục với package.json và app. Dùng Node.js 22 và chạy npm ci nếu có package-lock.json, nếu không thì npm install.
+2. Trên Windows nhấp đúp kit/CAI-SEO.cmd hoặc từ thư mục dự án chạy
+node kit/install-seo.mjs
+npm run build
+Nếu báo mã khác mẫu, dừng và đối chiếu với nhánh hiện tại. Nếu build lỗi, không đăng.
+3. Kiểm tra git diff, lưu cả app/(site)/color-seo.tsx mới. Chỉ đưa các tệp đã thay đổi trong app và next.config.ts nếu có lên GitHub. Không đưa .color-seo-backup, .env, kit, .next, node_modules lên GitHub. Kiểm tra Vercel Preview ở cả điện thoại và máy tính trước khi đưa lên trang chính.
+4. Hoàn tác trước khi đăng bằng node kit/install-seo.mjs --undo. Lệnh chỉ phục hồi file còn nguyên sau cài. Sau khi đăng, có thể revert commit trên GitHub.
+5. Sau khi triển khai, chạy node kit/KIEM-TRA.mjs và kiểm tra cả ba URL trong Google Search Console. Nếu sitemap.xml đã gửi và đọc thành công thì giữ nguyên. Kiểm tra URL trực tiếp rồi yêu cầu lập chỉ mục cho các trang đã đổi. Theo dõi số lượt hiển thị, nhấp, CTR, vị trí từng trang và số liên hệ trong 28 ngày so với 28 ngày trước. Không coi HTTP 200 là đã được Google lập chỉ mục.
+
+Phạm vi
+Bản thử dùng mã Next.js 16.3.4 ghép từ các bản ColorCenter lưu trước đây, không đồng nhất hoàn toàn với mã đang chạy. Trình cài chỉ sửa các mẫu mã nhận ra. Giữ nguyên Blog, sitemap, robots, CRM, Supabase và nội dung quản trị. Nếu next.config.ts có redirects sẵn, hợp nhất thủ công các đường dẫn /san-pham/in-hiflex và /san-pham/in-decal vào /dich-vu/in-an nếu vẫn cung cấp các dịch vụ này. Xác nhận dịch vụ backlit film trước khi thêm chuyển hướng tương ứng.

@@ -26,7 +26,7 @@ export default async function AboutPage() {
       <div className="cc-letter-motion" aria-hidden="true"><span/><span/><span/></div>
       <div className="wrap cc-letter-hero-grid">
         <div className="cc-letter-lead">
-          <p className="cc-letter-kicker">COLOR C · THƯ NGỎ</p>
+          <nav className="breadcrumb cc-letter-kicker" aria-label="Đường dẫn trang"><a href="/">Trang chủ</a><span aria-hidden="true">/</span><span aria-current="page">Thư ngỏ</span></nav>
           <h1>
             <span>Đúng thiết kế.</span>
             <span>Chuẩn thi công.</span>

@@ -1,3 +1,4 @@
+import "./inner-pages.css";
 import { AtelierMotion } from "./atelier-motion";
 import { isEnglish, serviceEnglish } from '../../lib/site-language';
 import { LanguageSwitch } from './language-switch';

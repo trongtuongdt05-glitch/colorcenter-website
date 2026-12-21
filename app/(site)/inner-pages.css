@@ -1,0 +1,144 @@
+/* Public inner pages */
+.company-site :is(.page-heading,.cc-blog-intro,.cc-letter-hero) {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  color: #fff8f0;
+  background:
+    radial-gradient(ellipse at 82% 12%, #75412580, transparent 55%),
+    linear-gradient(120deg,#171718,#28201c 75%,#3d241a);
+}
+.company-site :is(.page-heading,.cc-blog-intro,.cc-letter-hero)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg,transparent 0 38px,#ffb27b18 38px 39px),
+    repeating-linear-gradient(90deg,transparent 0 38px,#ffb27b18 38px 39px);
+  mask-image: linear-gradient(105deg,transparent 16%,#000 90%);
+}
+.company-site :is(.page-heading,.cc-blog-intro) {
+  padding-block: clamp(30px,5vw,66px);
+  border-bottom: 1px solid #b7744b;
+}
+.company-site :is(.page-heading,.cc-blog-intro) h1 {
+  max-inline-size: 20ch;
+  font-size: clamp(2.05rem,5vw,4.5rem);
+  line-height: 1.14;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.company-site :is(.page-heading,.cc-blog-intro) p {
+  max-inline-size: 61ch;
+  color: #f0d8c8;
+}
+.company-site :is(.page-heading,.cc-blog-intro,.cc-letter-hero) .breadcrumb { color: #efd2c0; }
+.company-site :is(.page-heading,.cc-blog-intro,.cc-letter-hero) .breadcrumb [aria-current] { color: #ffc19a; }
+
+.cc-contact-section {
+  scroll-margin-top: 92px;
+  padding-block: clamp(26px,5vw,70px);
+  background: linear-gradient(145deg,#f6eee6,#faf9f6 65%);
+}
+.cc-contact-grid {
+  display: grid;
+  grid-template-columns: minmax(0,.82fr) minmax(0,1.18fr);
+  gap: clamp(14px,2vw,30px);
+  align-items: stretch;
+}
+.cc-contact-card,.company-site .cc-contact-grid .quote {
+  min-width: 0;
+  border-radius: 18px;
+  padding: clamp(18px,3vw,38px);
+  align-self: stretch;
+}
+.cc-contact-card {
+  background: radial-gradient(ellipse at top right,#714120,#27201c 65%);
+  color: #fff5e9;
+  border: 1px solid #8e5e42;
+}
+.cc-contact-card h2,.cc-contact-grid .quote h3 {
+  font-size: clamp(1.45rem,2.7vw,2rem);
+  line-height: 1.2;
+  letter-spacing: -.032em;
+}
+.cc-contact-list { margin: 22px 0; display: grid; gap: 10px; }
+.cc-contact-list > div {
+  min-width: 0;
+  border: 1px solid #e9b39435;
+  background: #ffffff09;
+  padding: 10px 13px;
+  border-radius: 10px;
+}
+.cc-contact-list dt { font-size: .78rem; color: #f0c2a4; }
+.cc-contact-list dd { margin: 3px 0 0; }
+.cc-contact-list a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 650;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.cc-contact-list a span { color: #ffbe91; }
+.cc-contact-card .zalo-inline { border-color: #e9b39485; }
+.company-site .cc-contact-grid .quote {
+  background: #fffdfa;
+  border-color: #e8d7c9;
+  box-shadow: 0 14px 35px #53290d0c;
+}
+.cc-contact-grid .quote :is(input:not([hidden]),select,textarea) {
+  font-size: 1rem;
+  border: 1px solid #d9c8ba;
+  border-radius: 8px;
+}
+.cc-contact-grid .quote :is(input,select,textarea):focus-visible {
+  outline: 2px solid #9b471e;
+  outline-offset: 2px;
+}
+.cc-contact-grid .quote .button { border-radius: 8px; }
+.company-site main:has(> .page-heading) .quote-banner {
+  background: linear-gradient(105deg,#281f1a,#56341f);
+  border-top: 1px solid #af744d;
+}
+
+.cc-letter-photos figure {
+  min-width: 0;
+  border: 1px solid #e8d8cc;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fffdfa;
+}
+.cc-letter-photos figure img { border-radius: 0; }
+.cc-letter-photos figure figcaption { padding-inline: 12px; border: 0; }
+.cc-letter-cover { box-shadow: 0 18px 46px #120c09a6; }
+.cc-blog-article { overflow-wrap: anywhere; }
+
+@media (hover:hover) and (pointer:fine) {
+  .cc-contact-list > div:hover { border-color:#ffbf8e; background:#ffffff13; }
+  .cc-contact-list a:hover,.cc-contact-card .zalo-inline:hover { color:#ffcfab; }
+  .company-site main:has(> .page-heading) :is(.portfolio-grid article,.service-directory .service):hover,
+  .cc-letter-photos figure:hover { border-color:#c58d65; box-shadow:0 12px 25px #65321618; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .company-site :is(.page-heading,.cc-blog-intro) > .wrap,
+  .cc-contact-grid > * { animation:cc-inner-enter .5s cubic-bezier(.2,.75,.28,1) both; }
+  .cc-contact-grid > .quote { animation-delay:.09s; }
+  .cc-contact-list > div,.cc-contact-list a span,.cc-letter-photos figure,
+  .company-site main:has(> .page-heading) :is(.portfolio-grid article,.service-directory .service) {
+    transition:transform .25s ease,background-color .25s ease,border-color .25s ease,box-shadow .25s ease;
+  }
+  @media (hover:hover) and (pointer:fine) {
+    .cc-contact-list a:hover span { transform:translate(2px,-2px); }
+    .cc-letter-photos figure:hover,
+    .company-site main:has(> .page-heading) :is(.portfolio-grid article,.service-directory .service):hover { transform:translateY(-4px); }
+    .cc-letter-cover img { transition:transform .45s ease; }
+    .cc-letter-cover:hover img { transform:scale(1.035); }
+  }
+}
+@keyframes cc-inner-enter { from { opacity:.45;transform:translateY(12px); } to { opacity:1;transform:translateY(0); } }
+@media (max-width:760px) { .cc-contact-grid { grid-template-columns:minmax(0,1fr); } }
+@media (max-width:440px) { .cc-contact-grid .form-grid { grid-template-columns:minmax(0,1fr); } }

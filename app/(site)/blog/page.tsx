@@ -55,6 +55,7 @@ export default async function BlogPage({searchParams}: Props) {
 
   return <section className="cc-blog cc-blog-index" lang="vi">
     <header className="cc-blog-intro"><div className="wrap">
+      <nav className="breadcrumb" aria-label="Đường dẫn trang"><Link href="/">Trang chủ</Link><span aria-hidden="true">/</span><span aria-current="page">Blog</span></nav>
       <h1>Blog Color C</h1><p>{description}</p>
     </div></header>
     <div className="wrap cc-blog-index-content">

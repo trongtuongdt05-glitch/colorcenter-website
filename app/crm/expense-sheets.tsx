@@ -1,9 +1,10 @@
 import Link from 'next/link';
+import { ExpenseSheetPng } from './expense-sheet-png';
 import { ExpenseSheetForm } from './expense-sheet-form';
 import { deleteExpenseSheet } from './expense-sheet-actions';
 import { DeleteExpenseButton } from './delete-expense-button';
-import { sheetTotals, type ExpenseSheet } from './expense-sheet-model';
-import { currency, dateLabel, type Order } from './model';
+import { sheetTotals, sheetMoney as currency, type ExpenseSheet } from './expense-sheet-model';
+import { dateLabel, type Order } from './model';
 
 export function ExpenseSheets({orders,sheets,today,selectedId,lockedProjects}: {orders:Order[];sheets:ExpenseSheet[];today:string;selectedId?:string;lockedProjects:ReadonlySet<string>}) {
   const selected = sheets.find(sheet=>sheet.id===selectedId);
@@ -27,7 +28,10 @@ export function ExpenseSheets({orders,sheets,today,selectedId,lockedProjects}: {
             <td data-label="Ngày">{dateLabel(sheet.expense_day)}</td><td data-label="Dự án">{lockedProjects.has(sheet.order_id) ? names.get(sheet.order_id) : <Link href={editUrl}>{names.get(sheet.order_id)}</Link>}</td>
             <td data-label="Tổng chi">{currency(totals.spent)}</td><td data-label="Tạm ứng">{currency(totals.advance)}</td>
             <td data-label="Tồn quỹ"><strong>{currency(totals.balance)}</strong></td>
-            <td data-label="Thao tác">{lockedProjects.has(sheet.order_id) ? <span>Khóa chỉnh sửa</span> : <div className="crm-expense-actions"><Link href={editUrl}>Sửa</Link><form action={deleteExpenseSheet}><input name="id" type="hidden" value={sheet.id}/><DeleteExpenseButton/></form></div>}</td>
+            <td data-label="Thao tác"><div className="crm-expense-actions">
+              <ExpenseSheetPng sheet={sheet} project={names.get(sheet.order_id) ?? ''}/>
+              {lockedProjects.has(sheet.order_id) ? <span>Khóa chỉnh sửa</span> : <><Link href={editUrl}>Sửa</Link><form action={deleteExpenseSheet}><input name="id" type="hidden" value={sheet.id}/><DeleteExpenseButton/></form></>}
+            </div></td>
           </tr>;
         })}
       </tbody></table></div> : <p>Chưa có phiếu chi.</p>}

@@ -4,16 +4,31 @@ import { useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { saveExpenseSheet } from './expense-sheet-actions';
 import { DateField } from './fields';
-import { currency, dateLabel } from './model';
-import { defaultSheet, materialAmount, overtimeRate, sheetTotals, wage, type ExpenseSheet, type SheetDetails } from './expense-sheet-model';
+import { dateLabel } from './model';
+import { defaultSheet, sheetMoney as currency, materialAmount, overtimeRate, sheetTotals, wage, type ExpenseSheet, type SheetDetails } from './expense-sheet-model';
 
 type ProjectOption = {id:string; title:string; order_code?:string};
 
 function Num({label,value,change,step=1,max=1_000_000_000_000,placeholder}: {
   label:string;value:number|null;change:(value:number|null)=>void;step?:number;max?:number;placeholder?:string;
 }) {
-  return <input aria-label={label} type="number" min={0} max={max} step={step} value={value ?? ''} placeholder={placeholder}
-    onChange={event=>change(event.currentTarget.value === '' ? null : event.currentTarget.valueAsNumber)}/>;
+  const [fraction, setFraction] = useState('');
+  const numeric = value ?? 0;
+  const ending = step < 1 && fraction && Number(fraction) === numeric ? fraction : String(value ?? '');
+  const [whole, decimal] = ending.split('.');
+  const formatted = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (decimal === undefined ? '' : '.' + decimal);
+
+  return <input aria-label={label} type="text" inputMode={step === 1 ? 'numeric' : 'decimal'} value={formatted}
+    onBlur={()=>setFraction('')} placeholder={placeholder}
+    onChange={event=>{
+      const raw = event.currentTarget.value.replaceAll(',','');
+      const precision = step === .001 ? 3 : step === 1 ? 0 : 2;
+      if (!(precision ? new RegExp(`^\\d*(?:\\.\\d{0,${precision}})?$`) : /^\d*$/).test(raw)) return;
+      const next = raw === '' ? null : Number(raw);
+      if (next !== null && (!Number.isFinite(next) || next > max)) return;
+      setFraction(raw);
+      change(next);
+    }}/>;
 }
 
 function AddRow({label,disabled,onClick}: {label:string;disabled:boolean;onClick:()=>void}) {
@@ -64,7 +79,7 @@ export function ExpenseSheetForm({id,today,orders,sheet}: {id:string;today:strin
       {details.materials.map((row,i)=><div className="crm-sheet-row" key={i}>
         <label>Hạng mục<input required value={row.item} maxLength={160} onChange={e=>setRow('materials',i,{item:e.currentTarget.value})}/></label>
         <label>Số lượng<Num label="Số lượng" value={row.quantity} step={.001} max={10000} change={value=>setRow('materials',i,{quantity:value??0})}/></label>
-        <label>Đơn giá (₫)<Num label="Đơn giá vật tư" value={row.unitPrice} change={value=>setRow('materials',i,{unitPrice:value??0})}/></label>
+        <label>Đơn giá (đ)<Num label="Đơn giá vật tư" value={row.unitPrice} change={value=>setRow('materials',i,{unitPrice:value??0})}/></label>
         <label>Ghi chú<input value={row.note} maxLength={500} onChange={e=>setRow('materials',i,{note:e.currentTarget.value})}/></label>
         <div className="crm-sheet-line-total"><span>Thành tiền</span><strong>{currency(materialAmount(row))}</strong><button type="button" onClick={()=>remove('materials',i)}>Bỏ dòng</button></div>
       </div>)}
@@ -79,9 +94,9 @@ export function ExpenseSheetForm({id,today,orders,sheet}: {id:string;today:strin
         return <div className="crm-sheet-row" key={i}>
           <label>Nhân viên<input required value={row.name} maxLength={160} onChange={e=>setRow('labor',i,{name:e.currentTarget.value})}/></label>
           <label>Ngày công<Num label="Ngày công" value={row.days} step={.01} max={10000} change={value=>setRow('labor',i,{days:value??0})}/></label>
-          <label>Đơn giá công (₫)<Num label="Đơn giá công" value={row.dailyRate} change={value=>setRow('labor',i,{dailyRate:value??0})}/></label>
+          <label>Đơn giá công (đ)<Num label="Đơn giá công" value={row.dailyRate} change={value=>setRow('labor',i,{dailyRate:value??0})}/></label>
           <label>Tăng ca (công)<Num label="Số công tăng ca" value={row.overtime} step={.01} max={10000} change={value=>setRow('labor',i,{overtime:value??0})}/></label>
-          <label>Đơn giá tăng ca (₫)<Num label="Đơn giá tăng ca" value={row.overtimeRate} placeholder={String(overtimeRate(row,details.overtimeFactor))} change={value=>setRow('labor',i,{overtimeRate:value})}/></label>
+          <label>Đơn giá tăng ca (đ)<Num label="Đơn giá tăng ca" value={row.overtimeRate} placeholder={currency(overtimeRate(row,details.overtimeFactor)).replace(/ đ$/,"")} change={value=>setRow('labor',i,{overtimeRate:value})}/></label>
           <div className="crm-sheet-line-total"><span>Công {currency(pay.base)} · Tăng ca {currency(pay.extra)}</span><strong>Tổng lương {currency(pay.gross)}</strong><button type="button" onClick={()=>remove('labor',i)}>Bỏ dòng</button></div>
         </div>;
       })}
@@ -98,7 +113,7 @@ export function ExpenseSheetForm({id,today,orders,sheet}: {id:string;today:strin
             const day = [digits.slice(0,2),digits.slice(2,4),digits.slice(4)].filter(Boolean).join('/');
             setRow('advances',i,{day});
           }}/></label>
-        <label>Số tiền (₫)<Num label="Số tiền tạm ứng" value={row.amount} change={value=>setRow('advances',i,{amount:value??0})}/></label>
+        <label>Số tiền (đ)<Num label="Số tiền tạm ứng" value={row.amount} change={value=>setRow('advances',i,{amount:value??0})}/></label>
         <label>Ghi chú<input maxLength={500} value={row.note} onChange={e=>setRow('advances',i,{note:e.currentTarget.value})}/></label>
         <div className="crm-sheet-line-total"><button type="button" onClick={()=>remove('advances',i)}>Bỏ dòng</button></div>
       </div>)}

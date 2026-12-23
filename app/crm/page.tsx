@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { AdminBar } from '../_components/admin-bar';
 import { crmRoleNames, currentCrmUser } from '../../lib/crm-auth';
 import { Accounts } from './accounts';
-import { Expenses } from './expenses';
 import { expenseLocked } from './expense-lock';
 import { ExpenseSheets } from './expense-sheets';
 import { sheetTotals, type ExpenseSheet } from './expense-sheet-model';
@@ -76,8 +75,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
       allRows<Order>('crm_orders'),
       tab === 'orders' ? allRows<Payment>('crm_payments')
         : tab === 'overview' ? allRows<Payment>('crm_payments', {paid_day:'lte.' + end}) : [],
-      tab === 'expenses' ? allRows<Expense>('crm_expenses')
-        : tab === 'overview' ? allRows<Expense>('crm_expenses', {and:`(expense_day.gte.${start},expense_day.lte.${end})`})
+      tab === 'overview' ? allRows<Expense>('crm_expenses', {and:`(expense_day.gte.${start},expense_day.lte.${end})`})
         : tab === 'orders' ? allRows<Expense>('crm_expenses').catch(() => {
           orderExpensesUnavailable = true;
           return [];
@@ -214,10 +212,6 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
     {tab === 'expenses' && <>
       {orderExpensesUnavailable ? <p role="alert" className="crm-alert">Chưa tải được phiếu chi. Kiểm tra migration crm-expense-sheets.sql trên Supabase.</p>
         : <ExpenseSheets orders={orders} sheets={sheets} today={today} selectedId={query.sheet} lockedProjects={lockedProjects}/>}
-      <details className="crm-card" open={query.expense ? true : undefined}>
-        <summary>Khoản chi lẻ · Ghi theo kích thước</summary>
-        <Expenses orders={orders} expenses={expenses} today={today} editId={query.expense} lockedProjects={lockedProjects}/>
-      </details>
     </>}
     {tab === 'customers' && <CustomerTable orders={orders}/>}
     {tab === 'calendar' && <MonthCalendar orders={orders} today={today} requestedMonth={query.month}/>}

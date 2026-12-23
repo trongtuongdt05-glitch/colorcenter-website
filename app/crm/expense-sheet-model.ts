@@ -24,3 +24,6 @@ export function sheetTotals(sheet:SheetDetails) {
   const spent = material + vat + labor;
   return {material, vat, labor, pit, advance, spent, balance:advance-spent};
 }
+
+const ledgerMoney = new Intl.NumberFormat('en-US', {maximumFractionDigits:0});
+export const sheetMoney = (value:number) => ledgerMoney.format(value) + ' đ';

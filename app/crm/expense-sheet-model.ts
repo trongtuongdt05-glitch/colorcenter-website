@@ -27,3 +27,7 @@ export function sheetTotals(sheet:SheetDetails) {
 
 const ledgerMoney = new Intl.NumberFormat('en-US', {maximumFractionDigits:0});
 export const sheetMoney = (value:number) => ledgerMoney.format(value) + ' đ';
+
+export function expenseSheetTitle(project?: string) {
+  return project ? `Phiếu chi · ${project}` : 'Phiếu chi';
+}

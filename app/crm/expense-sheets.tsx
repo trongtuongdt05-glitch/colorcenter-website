@@ -7,22 +7,26 @@ import { ExpenseSheetPng } from './expense-sheet-png';
 import { ExpenseSheetForm } from './expense-sheet-form';
 import { deleteExpenseSheet } from './expense-sheet-actions';
 import { DeleteExpenseButton } from './delete-expense-button';
-import { sheetTotals, sheetMoney as currency, type ExpenseSheet } from './expense-sheet-model';
+import { expenseSheetTitle, sheetTotals, sheetMoney as currency, type ExpenseSheet } from './expense-sheet-model';
 import { dateLabel, expenseAmounts, type Expense, type Order } from './model';
 
-export function ExpenseSheets({orders,sheets,expenses,legacyUnavailable,today,selectedId,projectId,range,lockedProjects}: {orders:Order[];sheets:ExpenseSheet[];expenses:Expense[];legacyUnavailable:boolean;today:string;selectedId?:string;projectId?:string;range:ReturnType<typeof crmDateRange>;lockedProjects:ReadonlySet<string>}) {
+export function ExpenseSheets({orders,sheets,expenses,legacyUnavailable,today,selectedId,projectId,range,showAll,lockedProjects}: {orders:Order[];sheets:ExpenseSheet[];expenses:Expense[];legacyUnavailable:boolean;today:string;selectedId?:string;projectId?:string;range:ReturnType<typeof crmDateRange>;showAll:boolean;lockedProjects:ReadonlySet<string>}) {
   const selected = sheets.find(sheet=>sheet.id===selectedId);
   const lockedEdit = selected && lockedProjects.has(selected.order_id);
   const projects = orders.filter(order=>!selected || !lockedProjects.has(order.id)).map(({id,title,order_code})=>({id,title,order_code}));
   const initialProjectId = projects.some(project=>project.id === projectId) ? projectId : undefined;
   const names = new Map(orders.map(order=>[order.id,order.title]));
   const dateSuffix = range.active ? '&' + range.query : '';
-  const visibleSheets = sheets.filter(sheet => range.includes(sheet.expense_day));
+  const visibleSheets = sheets.filter(sheet => range.includes(sheet.expense_day))
+    .sort((a,b)=>b.expense_day.localeCompare(a.expense_day) || b.id.localeCompare(a.id));
+  const listedSheets = showAll ? visibleSheets : visibleSheets.slice(0,5);
+  const journalUrl = `/crm?tab=expenses${initialProjectId ? '&project=' + initialProjectId : ''}${selected ? '&sheet=' + selected.id : ''}`;
+  const allSuffix = showAll ? '&allSheets=1' : '';
   const visibleExpenses = expenses.filter(expense => range.includes(expense.expense_day));
   const projectTotals = Object.fromEntries(expenseProjectTotals(visibleSheets, visibleExpenses));
   const projectEntries: Record<string, {id:string;day:string;label:string;amount:number}[]> = {};
   for (const sheet of visibleSheets) (projectEntries[sheet.order_id] ??= []).push({
-    id:sheet.id, day:sheet.expense_day, label:'Phiếu chi', amount:sheetTotals(sheet.details).spent,
+    id:sheet.id, day:sheet.expense_day, label:expenseSheetTitle(names.get(sheet.order_id)), amount:sheetTotals(sheet.details).spent,
   });
   for (const expense of visibleExpenses) (projectEntries[expense.order_id] ??= []).push({
     id:expense.id, day:expense.expense_day, label:expense.note || 'Chi phí lịch sử', amount:expenseAmounts(expense).net,
@@ -41,17 +45,19 @@ export function ExpenseSheets({orders,sheets,expenses,legacyUnavailable,today,se
         <input type="hidden" name="tab" value="expenses"/>
         {initialProjectId && <input type="hidden" name="project" value={initialProjectId}/>}
         {selected && <input type="hidden" name="sheet" value={selected.id}/>}
+        {showAll && <input type="hidden" name="allSheets" value="1"/>}
         <DateRangeFields range={range}/>
         <button className="button compact">Lọc thời gian</button>
-        {(range.active || range.error) && <Link className="button compact outline" href={`/crm?tab=expenses${selected ? '&sheet=' + selected.id : ''}${initialProjectId ? '&project=' + initialProjectId : ''}#phieu-da-luu`}>Bỏ lọc ngày</Link>}
+        {(range.active || range.error) && <Link className="button compact outline" href={`${journalUrl}${allSuffix}#phieu-da-luu`}>Bỏ lọc ngày</Link>}
       </form>
       {range.error ? <p role="alert" className="crm-alert">{range.error}</p> : <p className="crm-filter-note">Lọc theo ngày lập phiếu chi.</p>}
-      {visibleSheets.length ? <div className="crm-table crm-sheet-journal"><table><thead><tr>{['Ngày','Dự án','Tổng chi','Tạm ứng','Tồn quỹ','Thao tác'].map(label=><th scope="col" key={label}>{label}</th>)}</tr></thead><tbody>
-        {visibleSheets.sort((a,b)=>b.expense_day.localeCompare(a.expense_day)).map(sheet=>{
+      {visibleSheets.length ? <div className="crm-table crm-sheet-journal"><table><thead><tr>{['Ngày','Phiếu chi','Tổng chi','Tạm ứng','Tồn quỹ','Thao tác'].map(label=><th scope="col" key={label}>{label}</th>)}</tr></thead><tbody>
+        {listedSheets.map(sheet=>{
           const totals=sheetTotals(sheet.details);
-          const editUrl=`/crm?tab=expenses&sheet=${sheet.id}${dateSuffix}#phieu-chi`;
+          const editUrl=`/crm?tab=expenses&sheet=${sheet.id}${dateSuffix}${allSuffix}#phieu-chi`;
+          const title = expenseSheetTitle(names.get(sheet.order_id));
           return <tr key={sheet.id}>
-            <td data-label="Ngày">{dateLabel(sheet.expense_day)}</td><td data-label="Dự án">{lockedProjects.has(sheet.order_id) ? names.get(sheet.order_id) : <Link href={editUrl}>{names.get(sheet.order_id)}</Link>}</td>
+            <td data-label="Ngày">{dateLabel(sheet.expense_day)}</td><td data-label="Phiếu chi">{lockedProjects.has(sheet.order_id) ? title : <Link href={editUrl}>{title}</Link>}</td>
             <td data-label="Tổng chi">{currency(totals.spent)}</td><td data-label="Tạm ứng">{currency(totals.advance)}</td>
             <td data-label="Tồn quỹ"><strong>{currency(totals.balance)}</strong></td>
             <td data-label="Thao tác"><div className="crm-expense-actions">
@@ -61,6 +67,12 @@ export function ExpenseSheets({orders,sheets,expenses,legacyUnavailable,today,se
           </tr>;
         })}
       </tbody></table></div> : <p>{range.active ? 'Không có phiếu chi trong khoảng ngày này.' : 'Chưa có phiếu chi.'}</p>}
+      {visibleSheets.length > 0 && <div className="crm-toolbar crm-sheet-journal-footer">
+        <p>Hiển thị {listedSheets.length}/{visibleSheets.length} phiếu chi{range.active ? ' trong khoảng đã lọc' : ''}</p>
+        <Link className="button compact outline" href={`${journalUrl}${dateSuffix}${showAll ? '' : '&allSheets=1'}#phieu-da-luu`}>
+          {showAll ? 'Thu gọn danh sách' : 'Xem tất cả phiếu chi'}
+        </Link>
+      </div>}
     </section>
   </>;
 }

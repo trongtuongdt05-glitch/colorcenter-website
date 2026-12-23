@@ -405,3 +405,5 @@
 .crm .crm-time-filter .crm-date-field{flex:0 1 175px;min-width:136px}
 .crm-filter-note{font-size:.86rem;color:#695344;margin:5px 0 12px}
 #phieu-da-luu{scroll-margin-top:9rem}
+.crm-sheet-journal-footer{justify-content:space-between;margin-top:14px;gap:8px}
+.crm-sheet-journal-footer p{margin:0;font-size:.85rem;color:#695344}

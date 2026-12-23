@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { dateLabel, expenseAmounts, stageTone, type Expense, type Order, type Payment } from './model';
-import { sheetMoney, sheetTotals, type ExpenseSheet } from './expense-sheet-model';
+import { expenseSheetTitle, sheetMoney, sheetTotals, type ExpenseSheet } from './expense-sheet-model';
 import { downloadReportPng, type ReportLine } from './report-png';
 
 const date = (value?: string | null) => value ? dateLabel(value) : '';
@@ -38,7 +38,7 @@ export function ProjectOverview({order, payments, expenses, sheets, spent}: {
   const expenseRows: Transaction[] = [
     ...sheets.map(sheet => {
       const totals = sheetTotals(sheet.details);
-      return {id: sheet.id, day: sheet.expense_day, note: 'Phiếu chi',
+      return {id: sheet.id, day: sheet.expense_day, note: expenseSheetTitle(order.title),
         detail: `Vật tư và VAT ${sheetMoney(totals.material + totals.vat)} · Nhân công ${sheetMoney(totals.labor)}`,
         amount: totals.spent};
     }),

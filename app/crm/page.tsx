@@ -16,6 +16,7 @@ import { DeleteOrderButton } from './delete-order-button';
 import { MonthCalendar } from './calendar';
 import { QuickProgress } from './progress';
 import { CustomerTable } from './customers';
+import { ProjectOverview } from './project-overview';
 import { WorkDashboard } from './work-dashboard';
 import './crm.css';
 
@@ -102,6 +103,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
   const summary = summarize(orders, payments, start, tab === 'orders' ? '9999-12-31' : end);
   const balances = summary.paidByOrder;
   const selected = tab === 'orders' ? orders.find(order => order.id === requestedOrder) : undefined;
+  const selectedPayments = selected ? payments.filter(payment => payment.order_id === selected.id).sort((a, b) => b.paid_day.localeCompare(a.paid_day)) : [];
   const periodOrders = tab === 'overview' ? orders.filter(order=>summary.inPeriod(order.closed_day)) : [];
   const term = typeof query.q === 'string' ? query.q.trim().toLocaleLowerCase('vi') : '';
   const filtered = orders.filter(order => (!query.status || order.status === query.status) &&
@@ -147,8 +149,8 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
       <WorkDashboard orders={orders} today={today}/>
     </>}
     {tab === 'orders' && <>
-      <div className="crm-toolbar workspace-title"><h1>Dự án</h1><Link className="button compact" href="/crm?tab=orders&new=1#don-hang">Thêm đơn</Link></div>
-      {(selected || query.new === '1') && <OrderForm key={selected?.id ?? 'new'} order={selected} payments={payments.filter(payment => payment.order_id === selected?.id).sort((a, b) => b.paid_day.localeCompare(a.paid_day))} today={today} feedback={alerts} paymentId={query.payment}/>}
+      <div className="crm-toolbar workspace-title"><h1>Dự án</h1>{selected ? <Link className="button compact outline" href="/crm?tab=orders">Quay lại danh sách</Link> : <Link className="button compact" href="/crm?tab=orders&new=1#don-hang">Thêm đơn</Link>}</div>
+      {(selected || query.new === '1') && <OrderForm key={selected?.id ?? 'new'} order={selected} payments={selectedPayments} today={today} feedback={alerts} paymentId={query.payment}/>}
       {selected && orderExpensesUnavailable && <p role="alert" className="crm-alert">Chưa tải được chi phí dự án. Bạn vẫn có thể xem và lưu đơn hàng.</p>}
       {selected && <section className="crm-card crm-project-finance">
         <h2>Tài chính dự án</h2>
@@ -164,13 +166,17 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
           }),
         }).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{currency(value)}</dd></div>)}</dl>
       </section>}
+      {selected && <ProjectOverview order={selected} payments={selectedPayments}
+        expenses={expenses.filter(expense => expense.order_id === selected.id)}
+        sheets={sheets.filter(sheet => sheet.order_id === selected.id)}
+        spent={orderExpensesUnavailable ? null : spent.get(selected.id) ?? 0}/>}
       {selected && user.role === 'senior' && <section className="crm-card crm-order-delete">
         <form action={deleteOrder}>
           <input type="hidden" name="id" value={selected.id}/>
           <DeleteOrderButton title={selected.title}/>
         </form>
       </section>}
-      <section className="crm-card">
+      {!selected && <section className="crm-card">
         <form className="crm-filter" action="/crm">
           <input type="hidden" name="tab" value="orders"/>
           <input name="q" aria-label="Tìm đơn" placeholder="Tìm theo đơn, khách hàng, SĐT" defaultValue={query.q}/>
@@ -207,7 +213,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
             </td>
           </tr>)}
         </tbody></table></div> : <p>Chưa có đơn hàng phù hợp.</p>}
-      </section>
+      </section>}
     </>}
     {tab === 'expenses' && <>
       {orderExpensesUnavailable ? <p role="alert" className="crm-alert">Chưa tải được phiếu chi. Kiểm tra migration crm-expense-sheets.sql trên Supabase.</p>

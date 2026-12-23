@@ -10,7 +10,8 @@ export async function GET() {
   if (actor.role === 'staff') return new Response('Bạn không có quyền xuất dữ liệu.', {status:403, headers});
   try {
     const orders = await allRows<Order>('crm_orders');
-    const file = workbook([customerColumns, ...customerRows(orders).map(row => row.cells)]);
+    const file = workbook([[customerColumns[0], 'Địa chỉ', ...customerColumns.slice(1)],
+      ...customerRows(orders).map(({cells, address}) => [cells[0], address ?? '', ...cells.slice(1)])]);
     return new Response(new Uint8Array(file), {headers:{
       ...headers,
       'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

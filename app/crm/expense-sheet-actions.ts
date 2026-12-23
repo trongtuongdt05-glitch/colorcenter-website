@@ -23,20 +23,35 @@ const sheetSchema = z.object({
   advances:z.array(z.object({day:displayDate,amount:amount.positive(),note})).max(50),
 });
 
-export async function saveExpenseSheet(form: FormData) {
+export type ExpenseSheetState = {message?:string; fields?:Record<string,string>};
+
+export async function saveExpenseSheet(_previous:ExpenseSheetState, form: FormData):Promise<ExpenseSheetState> {
   const actor = await currentCrmUser();
   if (!actor || actor.role === 'staff') redirect('/crm');
   const row = z.object({id:uuid,order_id:uuid,expense_day:displayDate,revision:z.string().regex(/^\d{0,9}$/)}).safeParse(Object.fromEntries(form));
-  const destination = row.success && row.data.revision !== '' ? url + '&sheet=' + row.data.id : url;
   let details:unknown;
   try { details = JSON.parse(String(form.get('details') ?? '')); }
-  catch { redirect(destination + '&error=sheet-input#phieu-chi'); }
+  catch { return {message:'Kiểm tra lại dữ liệu của phiếu.'}; }
   const parsed = sheetSchema.safeParse(details);
-  if (!row.success || !parsed.success) redirect(destination + '&error=sheet-input#phieu-chi');
+  if (!row.success || !parsed.success) {
+    const fields:Record<string,string> = {};
+    for (const issue of row.error?.issues ?? []) {
+      if (issue.path[0] === 'order_id') fields.order_id = 'Chọn một dự án.';
+      if (issue.path[0] === 'expense_day') fields.expense_day = 'Nhập ngày hợp lệ theo dd/mm/yyyy.';
+    }
+    for (const issue of parsed.error?.issues ?? []) {
+      const field = issue.path.at(-1);
+      fields[issue.path.join('.')] = field === 'day' ? 'Nhập ngày hợp lệ theo dd/mm/yyyy.'
+        : field === 'name' || field === 'item' ? 'Nhập tên cho dòng này.'
+        : field === 'amount' || field === 'quantity' ? 'Nhập số lớn hơn 0.'
+        : 'Kiểm tra giá trị này.';
+    }
+    return {message:'Kiểm tra các trường được đánh dấu trước khi lưu.',fields};
+  }
   const totals = sheetTotals(parsed.data);
   if ((!parsed.data.materials.length && !parsed.data.labor.length && !parsed.data.advances.length) ||
     totals.spent > 1_000_000_000_000 || totals.advance > 1_000_000_000_000)
-    redirect(destination + '&error=sheet-input#phieu-chi');
+    return {message:'Thêm ít nhất một dòng hoặc kiểm tra tổng tiền trên phiếu.'};
   const {id,revision,...fields} = row.data;
   let stale = false;
   let locked = false;
@@ -53,10 +68,10 @@ export async function saveExpenseSheet(form: FormData) {
       }
     }
   } catch {
-    redirect(destination + '&error=save#phieu-chi');
+    return {message:'Chưa lưu được phiếu. Vui lòng thử lại.'};
   }
-  if (locked) redirect(url + '&error=expense-locked');
-  if (stale) redirect(destination + '&error=sheet-stale#phieu-chi');
+  if (locked) return {message:'Phiếu đang khóa chỉnh sửa trong thời gian thi công.'};
+  if (stale) return {message:'Phiếu đã thay đổi ở phiên khác. Kiểm tra lại trước khi ghi đè.'};
   revalidatePath('/crm');
   redirect(url + '&sheet=' + id + '&saved=1#phieu-chi');
 }

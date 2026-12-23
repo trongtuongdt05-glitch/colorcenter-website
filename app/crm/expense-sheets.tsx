@@ -20,7 +20,7 @@ export function ExpenseSheets({orders,sheets,today,selectedId,lockedProjects}: {
         : <p>Thêm dự án để lập phiếu chi.</p>}
     </section>
     <section className="crm-card"><h2>Phiếu chi đã lưu</h2>
-      {sheets.length ? <div className="crm-table"><table><thead><tr>{['Ngày','Dự án','Tổng chi','Tạm ứng','Tồn quỹ','Thao tác'].map(label=><th scope="col" key={label}>{label}</th>)}</tr></thead><tbody>
+      {sheets.length ? <div className="crm-table crm-sheet-journal"><table><thead><tr>{['Ngày','Dự án','Tổng chi','Tạm ứng','Tồn quỹ','Thao tác'].map(label=><th scope="col" key={label}>{label}</th>)}</tr></thead><tbody>
         {[...sheets].sort((a,b)=>b.expense_day.localeCompare(a.expense_day)).map(sheet=>{
           const totals=sheetTotals(sheet.details);
           const editUrl=`/crm?tab=expenses&sheet=${sheet.id}#phieu-chi`;

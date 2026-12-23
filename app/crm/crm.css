@@ -275,3 +275,39 @@
 .crm-crew-row input { min-width:0; }
 .crm-payment-list li { display:flex; justify-content:space-between; flex-wrap:wrap; align-items:center; gap:8px; border-bottom:1px solid #ece3dc; padding:8px 0; }
 #khoan-thu { scroll-margin-top:130px; }
+
+.crm-sheet-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(255px,290px); gap:clamp(14px,2vw,28px); align-items:start; }
+.crm-sheet-editor { min-width:0; }
+.crm-sheet-meta { padding:14px; background:#f8f2eb; border:1px solid #e9d9cd; border-radius:11px; }
+.crm-sheet-settings summary span { margin-inline-start:8px; color:#6f5140; font-size:.78rem; font-weight:500; }
+.crm-sheet-block { background:#fffdfa; }
+.crm-sheet-row { border:1px solid #ecdfd3; border-radius:10px; background:#fff; padding:12px; margin:8px 0; }
+.crm-sheet-row label { font-size:.82rem; }
+.crm-sheet-line-total strong,.crm-sheet-summary dd,.crm-sheet-journal td:nth-child(n+3):nth-child(-n+5) { font-variant-numeric:tabular-nums; }
+.crm-sheet-money-input { display:flex; position:relative; min-width:0; }
+.crm-sheet-money-input input { padding-inline-end:28px; width:100%; font-variant-numeric:tabular-nums; }
+.crm-sheet-money-input > span { position:absolute; inset-inline-end:10px; top:50%; translate:0 -50%; pointer-events:none; color:#6f5140; }
+.crm-sheet-error { color:#a02921; margin-block:4px; font-size:.83rem; }
+.crm-sheet-form [aria-invalid=true] { border:1px solid #ad3025; }
+.crm-sheet-sidebar { background:#fbf5ee; border:1px solid #e9d9cd; border-radius:12px; padding:16px; position:sticky; top:127px; }
+.crm-sheet-sidebar h3 { margin:0 0 12px; }
+.crm-sheet-sidebar .crm-sheet-summary { grid-template-columns:1fr; gap:5px; }
+.crm-sheet-sidebar .crm-sheet-summary > div { display:flex; justify-content:space-between; align-items:baseline; gap:8px; padding:8px 7px; background:none; }
+.crm-sheet-sidebar .crm-sheet-summary dd { text-align:right; margin:0; }
+.crm-sheet-sidebar .crm-sheet-summary > [data-key=true] { background:#f3e6da; }
+.crm-sheet-sidebar .crm-sheet-summary > div:last-child { background:#432b1c; color:#fff5ea; padding:11px 8px; }
+.crm-sheet-sidebar .crm-sheet-summary > [data-negative=true]:last-child { background:#902b23; }
+.crm-sheet-save { margin-top:12px; }
+.crm-sheet-save .button { width:100%; background:#ff8b3d; color:#23150d; font-weight:750; }
+@media(min-width:901px) { .crm-sheet-journal :is(td,th):nth-child(n+3):nth-child(-n+5) { text-align:right; } }
+@media(max-width:980px) { .crm-sheet-layout { grid-template-columns:1fr; } .crm-sheet-sidebar { position:static; } }
+@media(max-width:600px) {
+  .crm-sheet-row { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .crm-sheet-row > label:first-child,.crm-sheet-line-total { grid-column:1/-1; }
+  .crm-sheet-settings summary span { display:block; margin-inline-start:0; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .crm-sheet-row,.crm-sheet-settings[open] .crm-fields { animation:crm-sheet-enter 180ms ease-out; }
+  .crm-sheet-save .button { transition:background-color 180ms ease,opacity 180ms ease; }
+}
+@keyframes crm-sheet-enter { from { opacity:.5; transform:translateY(4px); } to { opacity:1; transform:translateY(0); } }

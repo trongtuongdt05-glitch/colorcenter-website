@@ -401,3 +401,7 @@
 .crm-expense-history li strong{white-space:nowrap;font-variant-numeric:tabular-nums}
 .crm-v2 .workspace-top button{border-radius:9px;min-height:38px;border:1px solid #e4cdbb;padding:6px 12px}
 .crm-v2 .workspace-top button:focus-visible{outline:2px solid #9a401b;outline-offset:3px}
+.crm .crm-time-filter{align-items:end;gap:10px}
+.crm .crm-time-filter .crm-date-field{flex:0 1 175px;min-width:136px}
+.crm-filter-note{font-size:.86rem;color:#695344;margin:5px 0 12px}
+#phieu-da-luu{scroll-margin-top:9rem}

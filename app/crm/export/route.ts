@@ -1,4 +1,5 @@
 import { currentCrmUser } from '../../../lib/crm-auth';
+import { crmDateRange } from '../date-range';
 import { allRows } from '../data';
 import { expenseProjectTotals } from '../expense-projects';
 import { materialAmount, overtimeRate, sheetTotals, wage, type ExpenseSheet } from '../expense-sheet-model';
@@ -15,6 +16,8 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const type = params.get('type');
   const id = params.get('order');
+  const range = crmDateRange(params.get('from'),params.get('to'));
+  if (range.error) return new Response(range.error, {status:400, headers});
   if (id !== null && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))
     return new Response('Mã dự án không hợp lệ.', {status:400, headers});
   try {
@@ -25,11 +28,13 @@ export async function GET(request: Request) {
     let filename = 'KhachHang';
     if (type === 'projects' || type === 'expenses') {
       const related: Record<string,string> = id ? {order_id:'eq.' + id} : {};
-      const [sheets,expenses,payments] = await Promise.all([
+      const [allSheets,allExpenses,payments] = await Promise.all([
         allRows<ExpenseSheet>('crm_expense_sheets', related),
         allRows<Expense>('crm_expenses', related),
         type === 'projects' ? allRows<Payment>('crm_payments', related) : [],
       ]);
+      const sheets = type === 'expenses' ? allSheets.filter(sheet=>range.includes(sheet.expense_day)) : allSheets;
+      const expenses = type === 'expenses' ? allExpenses.filter(expense=>range.includes(expense.expense_day)) : allExpenses;
       const totals = expenseProjectTotals(sheets, expenses);
       const names = new Map(orders.map(order => [order.id,order.title]));
       const name = (orderId:string) => names.get(orderId) ?? orderId;
@@ -51,7 +56,7 @@ export async function GET(request: Request) {
       if (type === 'expenses') {
         filename = 'SoChi';
         file = workbookSheets([{name:'Tổng hợp sổ chi',rows:[['Mã dự án','Dự án','Đã chi','Đã tạm ứng','Tồn quỹ','Số chứng từ chi'],
-          ...orders.map(order=>{
+          ...orders.filter(order=>!range.active || id || totals.has(order.id)).map(order=>{
             const value = totals.get(order.id);
             return [order.order_code ?? '',order.title,value?.spent ?? 0,value?.advance ?? 0,value?.balance ?? 0,value?.count ?? 0];
           })]}, ...expenseTabs]);
@@ -59,7 +64,7 @@ export async function GET(request: Request) {
         filename = 'DuAn';
         const term = (params.get('q') ?? '').trim().toLocaleLowerCase('vi');
         const status = params.get('status');
-        const matching = orders.filter(order => (!status || status === order.status) &&
+        const matching = orders.filter(order => (id || range.includes(order.closed_day)) && (!status || status === order.status) &&
           (!term || [order.customer,order.title,order.phone,order.order_code ?? ''].some(value=>value.toLocaleLowerCase('vi').includes(term))))
           .sort((a,b)=>b.closed_day.localeCompare(a.closed_day));
         const paid = new Map<string,number>();

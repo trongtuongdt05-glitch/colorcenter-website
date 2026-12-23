@@ -42,9 +42,9 @@ function SaveSheet() {
   return <button className="button" disabled={pending}>{pending ? 'Đang lưu…' : 'Lưu phiếu chi'}</button>;
 }
 
-export function ExpenseSheetForm({id,today,orders,sheet,projectTotals,projectEntries,legacyUnavailable}: {id:string;today:string;orders:ProjectOption[];sheet?:ExpenseSheet;projectTotals:Record<string,{spent:number;advance:number;balance:number;count:number}>;projectEntries:Record<string,{id:string;day:string;label:string;amount:number}[]>;legacyUnavailable:boolean}) {
+export function ExpenseSheetForm({id,today,orders,sheet,initialProjectId,dateSuffix,projectTotals,projectEntries,legacyUnavailable}: {id:string;today:string;orders:ProjectOption[];sheet?:ExpenseSheet;initialProjectId?:string;dateSuffix:string;projectTotals:Record<string,{spent:number;advance:number;balance:number;count:number}>;projectEntries:Record<string,{id:string;day:string;label:string;amount:number}[]>;legacyUnavailable:boolean}) {
   const [state, action] = useActionState(saveExpenseSheet,{});
-  const [orderId,setOrderId] = useState(sheet?.order_id ?? '');
+  const [orderId,setOrderId] = useState(sheet?.order_id ?? initialProjectId ?? '');
   const saved = projectTotals[orderId] ?? {spent:0,advance:0,balance:0,count:0};
   const entries = projectEntries[orderId] ?? [];
   const errorAt = (path:string) => state.fields?.[path];
@@ -77,17 +77,17 @@ export function ExpenseSheetForm({id,today,orders,sheet,projectTotals,projectEnt
       <div><DateField name="expense_day" label="Ngày lập phiếu" initial={sheet?.expense_day ?? today} required/>{errorAt('expense_day') && <small className="crm-sheet-error">{errorAt('expense_day')}</small>}</div>
     </div>
     {orderId && <section className="crm-expense-snapshot" aria-live="polite">
-      <div className="crm-toolbar"><h3>Số liệu dự án đã ghi nhận</h3><ExcelLink href={`/crm/export?type=expenses&order=${encodeURIComponent(orderId)}`}/></div>
+      <div className="crm-toolbar"><h3>{dateSuffix ? 'Số liệu dự án trong khoảng đã lọc' : 'Số liệu dự án đã ghi nhận'}</h3><ExcelLink href={`/crm/export?type=expenses&order=${encodeURIComponent(orderId)}${dateSuffix}`}/></div>
       {legacyUnavailable ? <p role="status">Chưa tải đủ dữ liệu chi phí dự án.</p> : <dl>
         <div><dt>Đã chi</dt><dd>{currency(saved.spent)}</dd></div>
         <div><dt>Đã tạm ứng</dt><dd>{currency(saved.advance)}</dd></div>
         <div><dt>Tồn quỹ</dt><dd data-negative={saved.balance < 0}>{currency(saved.balance)}</dd></div>
         <div><dt>Số chứng từ chi</dt><dd>{saved.count}</dd></div>
       </dl>}
-      <details className="crm-expense-history">
+      <details key={orderId} className="crm-expense-history" open>
         <summary>Các khoản đã chi ({entries.length})</summary>
         {entries.length ? <ul>{entries.map(entry=><li key={entry.id}><span>{entry.label} · {dateLabel(entry.day)}</span><strong>{currency(entry.amount)}</strong></li>)}</ul>
-          : <p>Chưa có khoản chi được ghi nhận.</p>}
+          : <p> {dateSuffix ? 'Không có khoản chi trong khoảng ngày này.' : 'Chưa có khoản chi được ghi nhận cho dự án đã chọn.'}</p>}
       </details>
     </section>}
     <details className="crm-sheet-settings"><summary>Cấu hình phiếu <span>{details.vat}% VAT · {details.pit}% TNCN · ×{details.overtimeFactor} tăng ca</span></summary>

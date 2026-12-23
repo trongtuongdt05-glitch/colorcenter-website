@@ -4,6 +4,8 @@ import { AdminBar } from '../_components/admin-bar';
 import { crmRoleNames, currentCrmUser } from '../../lib/crm-auth';
 import { Accounts } from './accounts';
 import { expenseLocked } from './expense-lock';
+import { crmDateRange } from './date-range';
+import { DateRangeFields } from './date-range-fields';
 import { ExcelLink } from './action-icon';
 import { ExpenseSheets } from './expense-sheets';
 import { sheetTotals, type ExpenseSheet } from './expense-sheet-model';
@@ -107,15 +109,22 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
   const balances = summary.paidByOrder;
   const selected = tab === 'orders' ? orders.find(order => order.id === requestedOrder) : undefined;
   const selectedPayments = selected ? payments.filter(payment => payment.order_id === selected.id).sort((a, b) => b.paid_day.localeCompare(a.paid_day)) : [];
+  const dateFilter = crmDateRange(query.from, query.to);
+  const projectList = new URLSearchParams({tab:'orders'});
+  if (query.q) projectList.set('q', query.q);
+  if (query.status) projectList.set('status', query.status);
+  const projectListUrl = '/crm?' + projectList;
+  const dateSuffix = dateFilter.active ? '&' + dateFilter.query : '';
   const projectExport = new URLSearchParams({type:'projects'});
   if (selected) projectExport.set('order', selected.id);
   else {
     if (query.q) projectExport.set('q', query.q);
     if (query.status) projectExport.set('status', query.status);
   }
+  if (!selected && dateFilter.active) for (const [key,value] of new URLSearchParams(dateFilter.query)) projectExport.set(key,value);
   const periodOrders = tab === 'overview' ? orders.filter(order=>summary.inPeriod(order.closed_day)) : [];
   const term = typeof query.q === 'string' ? query.q.trim().toLocaleLowerCase('vi') : '';
-  const filtered = orders.filter(order => (!query.status || order.status === query.status) &&
+  const filtered = orders.filter(order => dateFilter.includes(order.closed_day) && (!query.status || order.status === query.status) &&
     (!term || [order.customer, order.title, order.phone, order.order_code ?? ''].some(value => value.toLocaleLowerCase('vi').includes(term))))
     .sort((a, b) => b.closed_day.localeCompare(a.closed_day));
   const projectRows = tab === 'orders' ? filtered.map(order => {
@@ -158,7 +167,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
       <WorkDashboard orders={orders} today={today}/>
     </>}
     {tab === 'orders' && <>
-      <div className="crm-toolbar workspace-title"><h1>Dự án</h1><div className="crm-action-group"><ExcelLink href={`/crm/export?${projectExport}`}/>{selected ? <Link className="button compact outline" href="/crm?tab=orders">Quay lại danh sách</Link> : <Link className="button compact" href="/crm?tab=orders&new=1#don-hang">Thêm đơn</Link>}</div></div>
+      <div className="crm-toolbar workspace-title"><h1>Dự án</h1><div className="crm-action-group"><ExcelLink href={`/crm/export?${projectExport}`}/>{selected ? <><Link className="button compact outline" href={`/crm?tab=expenses&project=${selected.id}#phieu-chi`}>Xem sổ chi dự án</Link><Link className="button compact outline" href={projectListUrl + dateSuffix}>Quay lại danh sách</Link></> : <Link className="button compact" href="/crm?tab=orders&new=1#don-hang">Thêm đơn</Link>}</div></div>
       {(selected || query.new === '1') && <OrderForm key={selected?.id ?? 'new'} order={selected} payments={selectedPayments} today={today} feedback={alerts} paymentId={query.payment}/>}
       {selected && orderExpensesUnavailable && <p role="alert" className="crm-alert">Chưa tải được chi phí dự án. Bạn vẫn có thể xem và lưu đơn hàng.</p>}
       {selected && <section className="crm-card crm-project-finance">
@@ -186,12 +195,15 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
         </form>
       </section>}
       {!selected && <section className="crm-card">
-        <form className="crm-filter" action="/crm">
+        <form className="crm-filter crm-time-filter" action="/crm" aria-label="Lọc dự án theo ngày chốt đơn">
           <input type="hidden" name="tab" value="orders"/>
           <input name="q" aria-label="Tìm đơn" placeholder="Tìm theo đơn, khách hàng, SĐT" defaultValue={query.q}/>
           <select name="status" aria-label="Trạng thái" defaultValue={query.status}><option value="">Tất cả trạng thái</option>{stages.map(stage => <option key={stage}>{stage}</option>)}</select>
+          <DateRangeFields range={dateFilter}/>
           <button className="button compact">Lọc</button>
+          {(dateFilter.active || dateFilter.error) && <Link className="button compact outline" href={projectListUrl}>Bỏ lọc ngày</Link>}
         </form>
+        {dateFilter.error ? <p className="crm-alert" role="alert">{dateFilter.error}</p> : <p className="crm-filter-note">Lọc theo ngày chốt đơn. Số thu chi là lũy kế của các dự án hiển thị.</p>}
         <div className="crm-project-totals" aria-label="Tổng theo bộ lọc">
           {[
             ['Tổng giá trị', currency(projectTotals.amount)],
@@ -205,7 +217,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
         {projectRows.length ? <div className="crm-table crm-project-table"><table><thead><tr>{['Dự án', 'Tiến độ', 'Lịch thi công', 'Giá trị', 'Đã thu', 'Đã chi', 'Còn phải thu'].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead><tbody>
           {projectRows.map(({order, paid, due, overdue, spent}) => <tr key={order.id}>
             <td data-label="Dự án" className="crm-project-name">
-              <Link href={orderUrl(order.id)}>{order.title}</Link>
+              <Link href={orderUrl(order.id) + dateSuffix + (query.q ? `&q=${encodeURIComponent(query.q)}` : '') + (query.status ? `&status=${encodeURIComponent(query.status)}` : '')}>{order.title}</Link>
               {order.order_code && <small>{order.order_code}</small>}
               <small>{[order.source, order.assignee].filter(Boolean).join(' · ')}</small>
             </td>
@@ -226,7 +238,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
     </>}
     {tab === 'expenses' && <>
       {orderExpensesUnavailable ? <p role="alert" className="crm-alert">Chưa tải được phiếu chi. Kiểm tra migration crm-expense-sheets.sql trên Supabase.</p>
-        : <ExpenseSheets orders={orders} sheets={sheets} expenses={expenses} legacyUnavailable={legacyExpensesUnavailable} today={today} selectedId={query.sheet} lockedProjects={lockedProjects}/>}
+        : <ExpenseSheets orders={orders} sheets={sheets} expenses={expenses} legacyUnavailable={legacyExpensesUnavailable} today={today} selectedId={query.sheet} projectId={query.project} range={dateFilter} lockedProjects={lockedProjects}/>}
     </>}
     {tab === 'customers' && <CustomerTable orders={orders}/>}
     {tab === 'calendar' && <MonthCalendar orders={orders} today={today} requestedMonth={query.month}/>}

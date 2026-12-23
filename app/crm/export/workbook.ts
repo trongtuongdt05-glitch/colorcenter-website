@@ -46,15 +46,38 @@ function xmlText(value: string) {
     .replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 }
 
-export function workbook(rows: string[][]) {
-  // Inline strings preserve leading zeroes in phone numbers and keep notes as text.
-  const sheet = rows.map((row, index) => `<row r="${index + 1}">${row.map((value, col) =>
-    `<c r="${String.fromCharCode(65 + col)}${index + 1}" t="inlineStr"><is><t xml:space="preserve">${xmlText(value)}</t></is></c>`).join('')}</row>`).join('');
+type Cell = string | number;
+type Worksheet = {name:string; rows:Cell[][]};
+
+export function workbook(rows: Cell[][]) {
+  return workbookSheets([{name:'Lead - Khách hàng',rows}]);
+}
+
+function columnName(index: number): string {
+  const letter = String.fromCharCode(65 + index % 26);
+  return index < 26 ? letter : columnName(Math.floor(index / 26) - 1) + letter;
+}
+
+export function workbookSheets(sheets: Worksheet[]) {
+  const files: Record<string,string> = {};
+  const entries = sheets.map(({name,rows},i) => {
+    const id = i + 1;
+    const path = `worksheets/sheet${id}.xml`;
+    const width = Math.max(1, rows[0]?.length ?? 1);
+    const data = rows.map((row,index) => `<row r="${index + 1}">${row.map((value,col) => {
+      const ref = columnName(col) + (index + 1);
+      return typeof value === 'number'
+        ? `<c r="${ref}"><v>${value}</v></c>`
+        : `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xmlText(value)}</t></is></c>`;
+    }).join('')}</row>`).join('');
+    files['xl/' + path] = `<worksheet xmlns="${spreadsheet}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="${width}" width="24" customWidth="1"/></cols><sheetData>${data}</sheetData><autoFilter ref="A1:${columnName(width - 1)}${Math.max(1,rows.length)}"/></worksheet>`;
+    return {id,path,name:xmlText(name).replaceAll('"','&quot;')};
+  });
   return zip({
-    '[Content_Types].xml': '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+    ...files,
+    '[Content_Types].xml': `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${entries.map(({path})=>`<Override PartName="/xl/${path}" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`,
     '_rels/.rels': `<Relationships xmlns="${packageRelationships}"><Relationship Id="rId1" Type="${relationships}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
-    'xl/workbook.xml': `<workbook xmlns="${spreadsheet}" xmlns:r="${relationships}"><sheets><sheet name="Lead - Khách hàng" sheetId="1" r:id="rId1"/></sheets></workbook>`,
-    'xl/_rels/workbook.xml.rels': `<Relationships xmlns="${packageRelationships}"><Relationship Id="rId1" Type="${relationships}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`,
-    'xl/worksheets/sheet1.xml': `<worksheet xmlns="${spreadsheet}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="32" customWidth="1"/><col min="2" max="2" width="17" customWidth="1"/><col min="3" max="3" width="27" customWidth="1"/><col min="4" max="4" width="48" customWidth="1"/><col min="5" max="5" width="19" customWidth="1"/></cols><sheetData>${sheet}</sheetData><autoFilter ref="A1:E${rows.length}"/></worksheet>`,
+    'xl/workbook.xml': `<workbook xmlns="${spreadsheet}" xmlns:r="${relationships}"><sheets>${entries.map(({id,name})=>`<sheet name="${name}" sheetId="${id}" r:id="rId${id}"/>`).join('')}</sheets></workbook>`,
+    'xl/_rels/workbook.xml.rels': `<Relationships xmlns="${packageRelationships}">${entries.map(({id,path})=>`<Relationship Id="rId${id}" Type="${relationships}/worksheet" Target="${path}"/>`).join('')}</Relationships>`,
   });
 }

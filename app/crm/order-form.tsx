@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import Link from 'next/link';
 import { savePayment, deletePayment, saveOrder } from './actions';
 import { DateField, MoneyField, ScheduleFields, OrderSubmit, CrewFields, DeletePaymentButton } from './fields';
@@ -45,7 +46,7 @@ export function OrderForm({order, payments, today, feedback, paymentId}: {order?
       {payments.length > 0 && <ul className="crm-payment-list">{payments.map(payment=><li key={payment.id}>
         <span>{dateLabel(payment.paid_day)} · <strong>{currency(payment.amount)}</strong>{payment.note && ' · ' + payment.note}</span>
         <div className="crm-expense-actions">
-          <Link href={`${orderUrl(order.id)}&payment=${payment.id}#khoan-thu`}>Sửa</Link>
+          <Link className="crm-expense-icon" href={`${orderUrl(order.id)}&payment=${payment.id}#khoan-thu`} title="Sửa khoản thu" aria-label="Sửa khoản thu"><ActionIcon kind="edit"/></Link>
           <form action={deletePayment}>
             <input type="hidden" name="id" value={payment.id}/>
             <input type="hidden" name="order_id" value={order.id}/>

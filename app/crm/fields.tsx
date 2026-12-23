@@ -1,4 +1,5 @@
 'use client';
+import { ActionIcon } from './action-icon';
 
 import { useRef, useState } from 'react';
 import { useFormStatus } from 'react-dom';
@@ -114,7 +115,7 @@ export function CrewFields({initial}: {initial?:string}) {
 
 export function DeletePaymentButton() {
   const {pending} = useFormStatus();
-  return <button type="submit" className="crm-danger" disabled={pending} onClick={event=>{
+  return <button type="submit" className="crm-expense-icon crm-expense-delete" title="Xóa khoản thu" disabled={pending} onClick={event=>{
     if (!window.confirm('Xóa khoản thu này? Công nợ dự án sẽ được tính lại.')) event.preventDefault();
-  }}>{pending ? 'Đang xóa…' : 'Xóa'}</button>;
+  }}><ActionIcon kind="delete"/><span className="crm-sr-only">{pending ? 'Đang xóa…' : 'Xóa khoản thu'}</span></button>;
 }

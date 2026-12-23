@@ -4,6 +4,7 @@ import { AdminBar } from '../_components/admin-bar';
 import { crmRoleNames, currentCrmUser } from '../../lib/crm-auth';
 import { Accounts } from './accounts';
 import { expenseLocked } from './expense-lock';
+import { ExcelLink } from './action-icon';
 import { ExpenseSheets } from './expense-sheets';
 import { sheetTotals, type ExpenseSheet } from './expense-sheet-model';
 import { TeamWork } from './team-work';
@@ -71,14 +72,15 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
     /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(query.order) ? query.order : null;
   let orders: Order[], payments: Payment[], expenses: Expense[], sheets: ExpenseSheet[];
   let orderExpensesUnavailable = false;
+  let legacyExpensesUnavailable = false;
   try {
     [orders, payments, expenses, sheets] = await Promise.all([
       allRows<Order>('crm_orders'),
       tab === 'orders' ? allRows<Payment>('crm_payments')
         : tab === 'overview' ? allRows<Payment>('crm_payments', {paid_day:'lte.' + end}) : [],
       tab === 'overview' ? allRows<Expense>('crm_expenses', {and:`(expense_day.gte.${start},expense_day.lte.${end})`})
-        : tab === 'orders' ? allRows<Expense>('crm_expenses').catch(() => {
-          orderExpensesUnavailable = true;
+        : tab === 'orders' || tab === 'expenses' ? allRows<Expense>('crm_expenses').catch(() => {
+          legacyExpensesUnavailable = true;
           return [];
         }) : [],
       tab === 'expenses' || tab === 'orders' ? allRows<ExpenseSheet>('crm_expense_sheets').catch(() => {
@@ -92,6 +94,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
   } catch {
     return <main className="workspace-shell">{header}<div className="crm workspace-content"><p role="alert" className="crm-alert">Không tải được dữ liệu CRM. Kiểm tra kết nối Supabase và cấu hình bảng CRM.</p></div></main>;
   }
+  if (tab === 'orders' && legacyExpensesUnavailable) orderExpensesUnavailable = true;
   const spent = new Map<string, number>();
   for (const expense of expenses) spent.set(expense.order_id, (spent.get(expense.order_id) ?? 0) + expenseAmounts(expense).net);
   let sheetSpending = 0;
@@ -104,6 +107,12 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
   const balances = summary.paidByOrder;
   const selected = tab === 'orders' ? orders.find(order => order.id === requestedOrder) : undefined;
   const selectedPayments = selected ? payments.filter(payment => payment.order_id === selected.id).sort((a, b) => b.paid_day.localeCompare(a.paid_day)) : [];
+  const projectExport = new URLSearchParams({type:'projects'});
+  if (selected) projectExport.set('order', selected.id);
+  else {
+    if (query.q) projectExport.set('q', query.q);
+    if (query.status) projectExport.set('status', query.status);
+  }
   const periodOrders = tab === 'overview' ? orders.filter(order=>summary.inPeriod(order.closed_day)) : [];
   const term = typeof query.q === 'string' ? query.q.trim().toLocaleLowerCase('vi') : '';
   const filtered = orders.filter(order => (!query.status || order.status === query.status) &&
@@ -149,7 +158,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
       <WorkDashboard orders={orders} today={today}/>
     </>}
     {tab === 'orders' && <>
-      <div className="crm-toolbar workspace-title"><h1>Dự án</h1>{selected ? <Link className="button compact outline" href="/crm?tab=orders">Quay lại danh sách</Link> : <Link className="button compact" href="/crm?tab=orders&new=1#don-hang">Thêm đơn</Link>}</div>
+      <div className="crm-toolbar workspace-title"><h1>Dự án</h1><div className="crm-action-group"><ExcelLink href={`/crm/export?${projectExport}`}/>{selected ? <Link className="button compact outline" href="/crm?tab=orders">Quay lại danh sách</Link> : <Link className="button compact" href="/crm?tab=orders&new=1#don-hang">Thêm đơn</Link>}</div></div>
       {(selected || query.new === '1') && <OrderForm key={selected?.id ?? 'new'} order={selected} payments={selectedPayments} today={today} feedback={alerts} paymentId={query.payment}/>}
       {selected && orderExpensesUnavailable && <p role="alert" className="crm-alert">Chưa tải được chi phí dự án. Bạn vẫn có thể xem và lưu đơn hàng.</p>}
       {selected && <section className="crm-card crm-project-finance">
@@ -217,7 +226,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
     </>}
     {tab === 'expenses' && <>
       {orderExpensesUnavailable ? <p role="alert" className="crm-alert">Chưa tải được phiếu chi. Kiểm tra migration crm-expense-sheets.sql trên Supabase.</p>
-        : <ExpenseSheets orders={orders} sheets={sheets} today={today} selectedId={query.sheet} lockedProjects={lockedProjects}/>}
+        : <ExpenseSheets orders={orders} sheets={sheets} expenses={expenses} legacyUnavailable={legacyExpensesUnavailable} today={today} selectedId={query.sheet} lockedProjects={lockedProjects}/>}
     </>}
     {tab === 'customers' && <CustomerTable orders={orders}/>}
     {tab === 'calendar' && <MonthCalendar orders={orders} today={today} requestedMonth={query.month}/>}

@@ -1,23 +1,88 @@
 import { currentCrmUser } from '../../../lib/crm-auth';
 import { allRows } from '../data';
-import { customerColumns, customerRows, vietnamDay, type Order } from '../model';
-import { workbook } from './workbook';
+import { expenseProjectTotals } from '../expense-projects';
+import { materialAmount, overtimeRate, sheetTotals, wage, type ExpenseSheet } from '../expense-sheet-model';
+import { customerColumns, customerRows, dateLabel, expenseAmounts, vietnamDay, type Expense, type Order, type Payment } from '../model';
+import { workbook, workbookSheets } from './workbook';
 
-export async function GET() {
-  const headers = {'Cache-Control':'private, no-store'};
+const headers = {'Cache-Control':'private, no-store'};
+const date = (day?: string | null) => day ? dateLabel(day) : '';
+
+export async function GET(request: Request) {
   const actor = await currentCrmUser();
   if (!actor) return new Response('Vui lòng đăng nhập CRM.', {status:401, headers});
   if (actor.role === 'staff') return new Response('Bạn không có quyền xuất dữ liệu.', {status:403, headers});
+  const params = new URL(request.url).searchParams;
+  const type = params.get('type');
+  const id = params.get('order');
+  if (id !== null && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))
+    return new Response('Mã dự án không hợp lệ.', {status:400, headers});
   try {
-    const orders = await allRows<Order>('crm_orders');
-    const file = workbook([[customerColumns[0], 'Địa chỉ', ...customerColumns.slice(1)],
-      ...customerRows(orders).map(({cells, address}) => [cells[0], address ?? '', ...cells.slice(1)])]);
-    return new Response(new Uint8Array(file), {headers:{
-      ...headers,
+    const filters: Record<string,string> = id ? {id:'eq.' + id} : {};
+    const orders = await allRows<Order>('crm_orders', filters);
+    if (id && !orders.length) return new Response('Không tìm thấy dự án.', {status:404, headers});
+    let file: Buffer;
+    let filename = 'KhachHang';
+    if (type === 'projects' || type === 'expenses') {
+      const related: Record<string,string> = id ? {order_id:'eq.' + id} : {};
+      const [sheets,expenses,payments] = await Promise.all([
+        allRows<ExpenseSheet>('crm_expense_sheets', related),
+        allRows<Expense>('crm_expenses', related),
+        type === 'projects' ? allRows<Payment>('crm_payments', related) : [],
+      ]);
+      const totals = expenseProjectTotals(sheets, expenses);
+      const names = new Map(orders.map(order => [order.id,order.title]));
+      const name = (orderId:string) => names.get(orderId) ?? orderId;
+      const expenseTabs = [
+        {name:'Phiếu chi', rows:[['Mã phiếu','Dự án','Ngày','Vật tư','VAT','Nhân công','TNCN','Tổng chi','Tạm ứng','Tồn quỹ'],
+          ...sheets.map(sheet => {
+            const value = sheetTotals(sheet.details);
+            return [sheet.id,name(sheet.order_id),date(sheet.expense_day),value.material,value.vat,value.labor,value.pit,value.spent,value.advance,value.balance];
+          })]},
+        {name:'Vật tư', rows:[['Mã phiếu','Dự án','Ngày','Vật tư','Số lượng','Đơn giá','Thành tiền','Ghi chú'],
+          ...sheets.flatMap(sheet => sheet.details.materials.map(row=>[sheet.id,name(sheet.order_id),date(sheet.expense_day),row.item,row.quantity,row.unitPrice,materialAmount(row),row.note]))]},
+        {name:'Nhân công', rows:[['Mã phiếu','Dự án','Ngày','Nhân viên','Ngày công','Đơn giá công','Công tăng ca','Đơn giá tăng ca','Tổng lương'],
+          ...sheets.flatMap(sheet=>sheet.details.labor.map(row=>[sheet.id,name(sheet.order_id),date(sheet.expense_day),row.name,row.days,row.dailyRate,row.overtime,overtimeRate(row,sheet.details.overtimeFactor),wage(row,sheet.details.overtimeFactor).gross]))]},
+        {name:'Tạm ứng', rows:[['Mã phiếu','Dự án','Ngày tạm ứng','Số tiền','Ghi chú'],
+          ...sheets.flatMap(sheet=>sheet.details.advances.map(row=>[sheet.id,name(sheet.order_id),date(row.day),row.amount,row.note]))]},
+        {name:'Chi phí lịch sử', rows:[['Dự án','Ngày','Ghi chú','Chi phí'],
+          ...expenses.map(expense=>[name(expense.order_id),date(expense.expense_day),expense.note ?? '',expenseAmounts(expense).net])]},
+      ];
+      if (type === 'expenses') {
+        filename = 'SoChi';
+        file = workbookSheets([{name:'Tổng hợp sổ chi',rows:[['Mã dự án','Dự án','Đã chi','Đã tạm ứng','Tồn quỹ','Số chứng từ chi'],
+          ...orders.map(order=>{
+            const value = totals.get(order.id);
+            return [order.order_code ?? '',order.title,value?.spent ?? 0,value?.advance ?? 0,value?.balance ?? 0,value?.count ?? 0];
+          })]}, ...expenseTabs]);
+      } else {
+        filename = 'DuAn';
+        const term = (params.get('q') ?? '').trim().toLocaleLowerCase('vi');
+        const status = params.get('status');
+        const matching = orders.filter(order => (!status || status === order.status) &&
+          (!term || [order.customer,order.title,order.phone,order.order_code ?? ''].some(value=>value.toLocaleLowerCase('vi').includes(term))))
+          .sort((a,b)=>b.closed_day.localeCompare(a.closed_day));
+        const paid = new Map<string,number>();
+        for (const payment of payments) paid.set(payment.order_id,(paid.get(payment.order_id) ?? 0) + payment.amount);
+        file = workbookSheets([{name:'Dự án', rows:[['Mã dự án','Tên dự án','Khách hàng','SĐT','Địa chỉ','Tiến độ','Bắt đầu thi công','Kết thúc thi công','Hạn bảo hành','Giá trị trước thuế','Đã thu','Đã chi','Còn phải thu','Lợi nhuận trước thuế','Thuế TNDN dự tính','Lợi nhuận sau thuế'],
+          ...matching.map(order=>{
+            const received = paid.get(order.id) ?? 0;
+            const spent = totals.get(order.id)?.spent ?? 0;
+            const profit = received - spent;
+            const tax = Math.round(Math.max(0,profit) * 27 / 100);
+            return [order.order_code ?? '',order.title,order.customer,order.phone,order.address,order.status,date(order.install_day),date(order.install_end_day),date(order.warranty_until),order.amount,received,spent,Math.max(0,order.amount-received),profit,tax,profit-tax];
+          })]}, ...(id ? [{name:'Khoản thu', rows:[['Ngày','Ghi chú','Số tiền'],
+            ...payments.map(payment=>[date(payment.paid_day),payment.note ?? '',payment.amount])]}, ...expenseTabs] : [])]);
+      }
+    } else {
+      file = workbook([[customerColumns[0], 'Địa chỉ', ...customerColumns.slice(1)],
+        ...customerRows(orders).map(({cells,address}) => [cells[0],address ?? '',...cells.slice(1)])]);
+    }
+    return new Response(new Uint8Array(file), {headers:{...headers,
       'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'Content-Disposition':`attachment; filename="ColorCenter-KhachHang-${vietnamDay(new Date())}.xlsx"`,
+      'Content-Disposition':`attachment; filename="ColorCenter-${filename}-${vietnamDay(new Date())}.xlsx"`,
     }});
   } catch {
-    return new Response('Chưa xuất được danh sách. Vui lòng thử lại.', {status:500, headers});
+    return new Response('Chưa xuất được dữ liệu. Vui lòng thử lại.', {status:500, headers});
   }
 }

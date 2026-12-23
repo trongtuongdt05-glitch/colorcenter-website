@@ -146,19 +146,21 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
     </>}
     {tab === 'orders' && <>
       <div className="crm-toolbar workspace-title"><h1>Dự án</h1><Link className="button compact" href="/crm?tab=orders&new=1#don-hang">Thêm đơn</Link></div>
-      {(selected || query.new === '1') && <OrderForm key={selected?.id ?? 'new'} order={selected} payments={payments.filter(payment => payment.order_id === selected?.id).sort((a, b) => b.paid_day.localeCompare(a.paid_day))} today={today} feedback={alerts}/>}
+      {(selected || query.new === '1') && <OrderForm key={selected?.id ?? 'new'} order={selected} payments={payments.filter(payment => payment.order_id === selected?.id).sort((a, b) => b.paid_day.localeCompare(a.paid_day))} today={today} feedback={alerts} paymentId={query.payment}/>}
       {selected && orderExpensesUnavailable && <p role="alert" className="crm-alert">Chưa tải được chi phí dự án. Bạn vẫn có thể xem và lưu đơn hàng.</p>}
-      {selected && !orderExpensesUnavailable && <section className="crm-card crm-project-finance">
+      {selected && <section className="crm-card crm-project-finance">
         <h2>Tài chính dự án</h2>
         <dl>{Object.entries({
-          'Tạm ứng KH':selected.advance ?? 0,
-          'Còn lại sau tạm ứng':Math.max(0,selected.amount - (selected.advance ?? 0)),
+          'Tổng tiền dự án (trước thuế)':selected.amount,
+          'Đã thu':balances.get(selected.id) ?? 0,
+          'Còn phải thu':Math.max(0,selected.amount - (balances.get(selected.id) ?? 0)),
+          ...(orderExpensesUnavailable ? {} : {
           'Đã chi':spent.get(selected.id) ?? 0,
           'Doanh thu thực tế':projectAmounts(selected,spent.get(selected.id) ?? 0).net,
           'Hoa hồng nhân viên':projectAmounts(selected,spent.get(selected.id) ?? 0).commission,
           'Phần doanh nghiệp':projectAmounts(selected,spent.get(selected.id) ?? 0).company,
+          }),
         }).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{currency(value)}</dd></div>)}</dl>
-        <p>Tạm ứng là thông tin hợp đồng. Ghi khoản tiền thực nhận ở mục Các khoản đã thu để cập nhật công nợ.</p>
       </section>}
       {selected && user.role === 'senior' && <section className="crm-card crm-order-delete">
         <form action={deleteOrder}>

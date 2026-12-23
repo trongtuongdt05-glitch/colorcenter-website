@@ -23,7 +23,7 @@ export async function TeamWork() {
       {item.install_day && <p>Thi công {dateLabel(item.install_day)}{item.install_end_day && item.install_end_day !== item.install_day && ' – ' + dateLabel(item.install_end_day)}</p>}
       {item.assignee && <p>Phụ trách {item.assignee}</p>}
       {item.designer && <p>Thiết kế {item.designer}</p>}
-      {item.crew && <p>Thi công {item.crew}</p>}
+      {item.crew && <p>Thi công {item.crew.split(/\r?\n/).join(', ')}</p>}
       {item.notes && <p className="crm-job-notes">{item.notes}</p>}
       <QuickProgress order={item}/>
     </section>)}

@@ -16,8 +16,8 @@ const money = text.regex(/^(?:\d{1,13}|\d{1,3}(?:\.\d{3}){1,4})$/)
 const percentage = text.regex(/^\d{1,3}(?:[.,]\d{1,2})?$/)
   .transform(value => Number(value.replace(',', '.'))).pipe(z.number().max(100));
 const order = z.object({
-  designer:text.max(100), crew:text.max(160), acceptance_day:optionalDate, warranty_until:optionalDate,
-  advance:money, commission_pct:percentage,
+  designer:text.max(100), crew:text.max(3000), acceptance_day:optionalDate, warranty_until:optionalDate,
+  commission_pct:percentage,
   id, title:text.min(1).max(200), phone:text.max(32),
   address:text.max(300), assignee:text.max(100), notes:text.max(3000), source:z.enum(sources).or(z.literal('')).transform(value => value || null),
   survey_day:optionalDate, install_day:optionalDate, payment_due:optionalDate,
@@ -59,18 +59,52 @@ export async function saveOrder(form: FormData) {
   redirect(`/crm?tab=orders&order=${orderId}&saved=1#don-hang`);
 }
 
-export async function addPayment(form: FormData) {
+const paymentSchema = z.object({
+  id, order_id:id, paid_day:date, amount:money.pipe(z.number().min(1)), note:text.max(300),
+});
+
+export async function savePayment(form: FormData) {
   const actor = await currentCrmUser();
   if (!actor || actor.role === 'staff') redirect('/crm');
-  const parsed = z.object({id,order_id:id,paid_day:date,amount:money.pipe(z.number().min(1)),note:text.max(300)}).safeParse(Object.fromEntries(form));
+  const orderId = id.safeParse(form.get('order_id'));
+  if (!orderId.success) redirect('/crm?tab=orders&error=input');
+  const target = `/crm?tab=orders&order=${orderId.data}`;
+  const editing = form.get('edit') === '1';
+  const paymentId = id.safeParse(form.get('id'));
+  const retry = editing && paymentId.success ? target + '&payment=' + paymentId.data : target;
+  const parsed = paymentSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) redirect(retry + '&error=input#don-hang');
+  const {id:payment, order_id, ...values} = parsed.data;
+  try {
+    if (editing) {
+      const rows = await records(`crm_payments?id=eq.${payment}&order_id=eq.${order_id}`, mutation('PATCH',values,'return=representation'));
+      if (!rows.length) throw new Error('Payment missing');
+    } else {
+      await records('crm_payments?on_conflict=id', mutation('POST',parsed.data,'resolution=ignore-duplicates,return=minimal'));
+    }
+  } catch {
+    redirect(retry + '&error=save#don-hang');
+  }
+  revalidatePath('/crm');
+  redirect(target + '&saved=1#don-hang');
+}
+
+export async function deletePayment(form: FormData) {
+  const actor = await currentCrmUser();
+  if (!actor || actor.role === 'staff') redirect('/crm');
+  const parsed = z.object({id,order_id:id}).safeParse(Object.fromEntries(form));
   if (!parsed.success) redirect('/crm?tab=orders&error=input');
   const target = `/crm?tab=orders&order=${parsed.data.order_id}`;
   try {
-    await records('crm_payments?on_conflict=id',mutation('POST',parsed.data,'resolution=ignore-duplicates,return=minimal'));
+    const rows = await records(`crm_payments?id=eq.${parsed.data.id}&order_id=eq.${parsed.data.order_id}`,{
+      method:'DELETE', headers:{Prefer:'return=representation'},
+    });
+    if (!rows.length) throw new Error('Payment missing');
   } catch {
-    redirect(target + '&error=save');
+    redirect(target + '&error=save#don-hang');
   }
-  redirect(target + '&saved=1');
+  revalidatePath('/crm');
+  redirect(target + '&saved=1#don-hang');
 }
 
 export async function updateProgress(form: FormData) {

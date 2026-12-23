@@ -1,9 +1,10 @@
 import Link from 'next/link';
-import { addPayment, saveOrder } from './actions';
-import { DateField, MoneyField, ScheduleFields, OrderSubmit } from './fields';
-import { currency, dateLabel, installDuration, sources, stages, type Order, type Payment } from './model';
+import { savePayment, deletePayment, saveOrder } from './actions';
+import { DateField, MoneyField, ScheduleFields, OrderSubmit, CrewFields, DeletePaymentButton } from './fields';
+import { currency, dateLabel, installDuration, orderUrl, sources, stages, type Order, type Payment } from './model';
 
-export function OrderForm({order, payments, today, feedback}: {order?:Order;payments:Payment[];today:string;feedback?:React.ReactNode}) {
+export function OrderForm({order, payments, today, feedback, paymentId}: {order?:Order;payments:Payment[];today:string;feedback?:React.ReactNode;paymentId?:string}) {
+  const paymentToEdit = payments.find(payment => payment.id === paymentId);
   return <section className="crm-card crm-order-editor" id="don-hang">
     <div className="crm-toolbar">
       <h2>{order ? 'Chi tiết đơn hàng' : 'Tạo đơn hàng'}</h2>
@@ -21,10 +22,9 @@ export function OrderForm({order, payments, today, feedback}: {order?:Order;paym
       <label>Trạng thái<select name="status" defaultValue={order?.status}>{stages.map(stage=><option key={stage}>{stage}</option>)}</select></label>
       <label>Nguồn<select name="source" defaultValue={order?.source ?? ''}><option value="">Chưa xác định</option>{sources.map(source => <option key={source}>{source}</option>)}</select></label>
       <label>Thiết kế<input name="designer" maxLength={100} defaultValue={order?.designer}/></label>
-      <label>Thợ thi công<input name="crew" maxLength={160} defaultValue={order?.crew}/></label>
-      <MoneyField label="Tạm ứng khách hàng (₫)" name="advance" initial={order?.advance ?? 0}/>
+      <CrewFields initial={order?.crew}/>
       <label>Hoa hồng (%)<input name="commission_pct" type="number" min="0" max="100" step=".01" required defaultValue={order?.commission_pct ?? 0}/></label>
-      <MoneyField label="Giá trị đã chốt (₫)" initial={order?.amount ?? 0}/>
+      <MoneyField label="Tổng tiền dự án trước thuế (₫)" initial={order?.amount ?? 0}/>
       <h3 className="crm-full">Lịch thi công và thanh toán</h3>
       <ScheduleFields start={order?.install_day} duration={order ? installDuration(order) : ''}/>
       <DateField name="payment_due" initial={order?.payment_due} label="Ngày hẹn thanh toán"/>
@@ -42,13 +42,28 @@ export function OrderForm({order, payments, today, feedback}: {order?:Order;paym
     </form>
     {order && <div className="crm-payments">
       <h3>Các khoản đã thu</h3>
-      {payments.length>0 && <ul>{payments.map(payment=><li key={payment.id}>{dateLabel(payment.paid_day)} · {currency(payment.amount)} {payment.note && `· ${payment.note}`}</li>)}</ul>}
-      <form className="crm-fields" action={addPayment}>
-        <input type="hidden" name="id" value={crypto.randomUUID()}/><input type="hidden" name="order_id" value={order.id}/>
-        <DateField name="paid_day" initial={today} label="Ngày nhận tiền" required/>
-        <MoneyField label="Số tiền (₫)"/>
-        <label className="crm-full">Ghi chú khoản thu<input name="note" maxLength={300}/></label>
-        <div className="crm-full"><button className="button outline">Ghi nhận khoản thu</button></div>
+      {payments.length > 0 && <ul className="crm-payment-list">{payments.map(payment=><li key={payment.id}>
+        <span>{dateLabel(payment.paid_day)} · <strong>{currency(payment.amount)}</strong>{payment.note && ' · ' + payment.note}</span>
+        <div className="crm-expense-actions">
+          <Link href={`${orderUrl(order.id)}&payment=${payment.id}#khoan-thu`}>Sửa</Link>
+          <form action={deletePayment}>
+            <input type="hidden" name="id" value={payment.id}/>
+            <input type="hidden" name="order_id" value={order.id}/>
+            <DeletePaymentButton/>
+          </form>
+        </div>
+      </li>)}</ul>}
+      <form id="khoan-thu" className="crm-fields" action={savePayment} key={paymentToEdit?.id ?? 'new-payment'}>
+        <input type="hidden" name="id" value={paymentToEdit?.id ?? crypto.randomUUID()}/>
+        <input type="hidden" name="order_id" value={order.id}/>
+        <input type="hidden" name="edit" value={paymentToEdit ? '1' : '0'}/>
+        <DateField name="paid_day" initial={paymentToEdit?.paid_day ?? today} label="Ngày nhận tiền" required/>
+        <MoneyField label="Số tiền (₫)" initial={paymentToEdit?.amount}/>
+        <label className="crm-full">Ghi chú khoản thu<input name="note" maxLength={300} defaultValue={paymentToEdit?.note}/></label>
+        <div className="crm-full crm-expense-actions">
+          <button className="button outline">{paymentToEdit ? 'Lưu khoản thu' : 'Ghi nhận khoản thu'}</button>
+          {paymentToEdit && <Link href={orderUrl(order.id) + '#khoan-thu'}>Hủy sửa</Link>}
+        </div>
       </form>
     </div>}
   </section>;

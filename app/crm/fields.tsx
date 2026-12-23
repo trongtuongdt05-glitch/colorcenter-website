@@ -97,3 +97,24 @@ export function OrderSubmit({editing}: {editing:boolean}) {
     {pending ? 'Đang lưu đơn…' : editing ? 'Lưu thay đổi' : 'Tạo đơn'}
   </button>;
 }
+
+export function CrewFields({initial}: {initial?:string}) {
+  const [names, setNames] = useState(initial ? initial.split(/\r?\n/) : ['']);
+  return <fieldset className="crm-full crm-crew-fields">
+    <legend>Thợ thi công</legend>
+    <input type="hidden" name="crew" value={names.map(name=>name.trim()).filter(Boolean).join('\n')}/>
+    {names.map((name,index)=><div className="crm-crew-row" key={index}>
+      <input aria-label={`Tên thợ ${index + 1}`} placeholder="Tên thợ thi công" maxLength={160} value={name}
+        onChange={event=>{const value=event.currentTarget.value;setNames(previous=>previous.map((item,i)=>i===index ? value:item));}}/>
+      <button type="button" className="plain" onClick={()=>setNames(previous=>previous.filter((_,i)=>i!==index))}>Bỏ</button>
+    </div>)}
+    <button type="button" className="button outline compact" disabled={names.length>=18} onClick={()=>setNames(previous=>[...previous,''])}>+ Thêm thợ</button>
+  </fieldset>;
+}
+
+export function DeletePaymentButton() {
+  const {pending} = useFormStatus();
+  return <button type="submit" className="crm-danger" disabled={pending} onClick={event=>{
+    if (!window.confirm('Xóa khoản thu này? Công nợ dự án sẽ được tính lại.')) event.preventDefault();
+  }}>{pending ? 'Đang xóa…' : 'Xóa'}</button>;
+}

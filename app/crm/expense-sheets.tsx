@@ -22,6 +22,8 @@ export function ExpenseSheets({orders,sheets,expenses,legacyUnavailable,today,se
   const listedSheets = showAll ? visibleSheets : visibleSheets.slice(0,5);
   const journalUrl = `/crm?tab=expenses${initialProjectId ? '&project=' + initialProjectId : ''}${selected ? '&sheet=' + selected.id : ''}`;
   const allSuffix = showAll ? '&allSheets=1' : '';
+  const allDates = showAll && !range.active && !range.error;
+  const journalToggle = allDates ? journalUrl : journalUrl + '&allSheets=1';
   const visibleExpenses = expenses.filter(expense => range.includes(expense.expense_day));
   const projectTotals = Object.fromEntries(expenseProjectTotals(visibleSheets, visibleExpenses));
   const projectEntries: Record<string, {id:string;day:string;label:string;amount:number}[]> = {};
@@ -67,10 +69,10 @@ export function ExpenseSheets({orders,sheets,expenses,legacyUnavailable,today,se
           </tr>;
         })}
       </tbody></table></div> : <p>{range.active ? 'Không có phiếu chi trong khoảng ngày này.' : 'Chưa có phiếu chi.'}</p>}
-      {visibleSheets.length > 0 && <div className="crm-toolbar crm-sheet-journal-footer">
-        <p>Hiển thị {listedSheets.length}/{visibleSheets.length} phiếu chi{range.active ? ' trong khoảng đã lọc' : ''}</p>
-        <Link className="button compact outline" href={`${journalUrl}${dateSuffix}${showAll ? '' : '&allSheets=1'}#phieu-da-luu`}>
-          {showAll ? 'Thu gọn danh sách' : 'Xem tất cả phiếu chi'}
+      {sheets.length > 0 && <div className="crm-toolbar crm-sheet-journal-footer">
+        <p>Hiển thị {listedSheets.length}/{visibleSheets.length} phiếu chi{range.active ? ' trong khoảng đã lọc' : ' của tất cả dự án'}</p>
+        <Link className="button compact outline" href={`${journalToggle}#phieu-da-luu`}>
+          {allDates ? 'Thu gọn danh sách' : 'Xem tất cả phiếu chi'}
         </Link>
       </div>}
     </section>

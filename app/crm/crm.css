@@ -407,3 +407,16 @@
 #phieu-da-luu{scroll-margin-top:9rem}
 .crm-sheet-journal-footer{justify-content:space-between;margin-top:14px;gap:8px}
 .crm-sheet-journal-footer p{margin:0;font-size:.85rem;color:#695344}
+
+.crm-ledger-heading{padding-bottom:12px;border-bottom:1px solid #eaded3}
+.crm-ledger-heading h2{margin:0}
+.crm-ledger-heading p{margin:4px 0 0;color:#695344;font-size:.9rem}
+.crm-ledger-journal .crm-time-filter{margin-top:12px}
+.crm-ledger-item{display:flex;flex-direction:column;align-items:flex-start;gap:4px;overflow-wrap:anywhere}
+.crm-ledger-item>span{padding:3px 8px;border-radius:999px;font-size:.73rem;font-weight:700;color:#386046;background:#edf5ed}
+.crm-ledger-item>span[data-legacy="true"]{color:#784621;background:#faecdc}
+.crm-ledger-item>small{color:#695344}
+.crm-ledger-journal [data-negative="true"]{color:#a32b25}
+.crm-ledger-empty{border:1px dashed #ddc9b9;border-radius:12px;background:#fffaf5;padding:20px;text-align:center}
+.crm-ledger-empty p{margin:4px 0 0;color:#695344}
+@media(max-width:740px){.crm-ledger-heading{align-items:flex-start}.crm-ledger-journal .crm-sheet-journal td:last-child{grid-column:1/-1}}

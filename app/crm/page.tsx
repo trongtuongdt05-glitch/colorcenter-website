@@ -238,7 +238,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
     </>}
     {tab === 'expenses' && <>
       {orderExpensesUnavailable ? <p role="alert" className="crm-alert">Chưa tải được phiếu chi. Kiểm tra migration crm-expense-sheets.sql trên Supabase.</p>
-        : <ExpenseSheets orders={orders} sheets={sheets} expenses={expenses} legacyUnavailable={legacyExpensesUnavailable} today={today} selectedId={query.sheet} projectId={query.project} range={dateFilter} showAll={query.allSheets === '1'} lockedProjects={lockedProjects}/>}
+        : <ExpenseSheets key={JSON.stringify([query.sheet,query.project,query.from,query.to,query.allSheets])} newId={crypto.randomUUID()} orders={orders} sheets={sheets} expenses={expenses} legacyUnavailable={legacyExpensesUnavailable} today={today} selectedId={query.sheet} projectId={query.project} from={query.from} to={query.to} showAll={query.allSheets === '1'} lockedProjects={lockedProjects}/>}
     </>}
     {tab === 'customers' && <CustomerTable orders={orders}/>}
     {tab === 'calendar' && <MonthCalendar orders={orders} today={today} requestedMonth={query.month}/>}

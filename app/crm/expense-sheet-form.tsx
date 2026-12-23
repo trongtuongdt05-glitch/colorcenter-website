@@ -43,7 +43,7 @@ function SaveSheet() {
   return <button className="button" disabled={pending}>{pending ? 'Đang lưu…' : 'Lưu phiếu chi'}</button>;
 }
 
-export function ExpenseSheetForm({id,today,orders,sheet,initialProjectId,dateSuffix,projectTotals,projectEntries,legacyUnavailable}: {id:string;today:string;orders:ProjectOption[];sheet?:ExpenseSheet;initialProjectId?:string;dateSuffix:string;projectTotals:Record<string,{spent:number;advance:number;balance:number;count:number}>;projectEntries:Record<string,{id:string;day:string;label:string;amount:number;legacy?:boolean;locked?:boolean}[]>;legacyUnavailable:boolean}) {
+export function ExpenseSheetForm({id,today,orders,sheet,initialProjectId,onProjectChange,dateSuffix,projectTotals,projectEntries,legacyUnavailable}: {id:string;today:string;orders:ProjectOption[];sheet?:ExpenseSheet;initialProjectId?:string;onProjectChange:(id:string)=>void;dateSuffix:string;projectTotals:Record<string,{spent:number;advance:number;balance:number;count:number}>;projectEntries:Record<string,{id:string;day:string;label:string;amount:number;legacy?:boolean;locked?:boolean}[]>;legacyUnavailable:boolean}) {
   const [state, action] = useActionState(saveExpenseSheet,{});
   const [orderId,setOrderId] = useState(sheet?.order_id ?? initialProjectId ?? '');
   const saved = projectTotals[orderId] ?? {spent:0,advance:0,balance:0,count:0};
@@ -76,14 +76,14 @@ export function ExpenseSheetForm({id,today,orders,sheet,initialProjectId,dateSuf
     <div className="crm-sheet-layout">
     <div className="crm-stack crm-sheet-editor">
     <div className="crm-fields crm-sheet-meta">
-      <label>Dự án<select name="order_id" required aria-invalid={Boolean(errorAt('order_id'))} value={orderId} onChange={event=>setOrderId(event.currentTarget.value)}>
+      <label>Dự án<select name="order_id" required aria-invalid={Boolean(errorAt('order_id'))} value={orderId} onChange={event=>{setOrderId(event.currentTarget.value);onProjectChange(event.currentTarget.value);}}>
         <option value="" disabled>Chọn dự án</option>
         {orders.map(order=><option value={order.id} key={order.id}>{order.order_code ? order.order_code + ' · ' : ''}{order.title}</option>)}
       </select>{errorAt('order_id') && <small className="crm-sheet-error">{errorAt('order_id')}</small>}</label>
       <div><DateField name="expense_day" label="Ngày lập phiếu" initial={sheet?.expense_day ?? today} required/>{errorAt('expense_day') && <small className="crm-sheet-error">{errorAt('expense_day')}</small>}</div>
     </div>
     {orderId && <section className="crm-expense-snapshot" aria-live="polite">
-      <div className="crm-toolbar"><h3>{dateSuffix ? 'Số liệu dự án trong khoảng đã lọc' : 'Số liệu dự án đã ghi nhận'}</h3><ExcelLink href={`/crm/export?type=expenses&order=${encodeURIComponent(orderId)}${dateSuffix}`}/></div>
+      <div className="crm-toolbar"><h3>{dateSuffix ? 'Số liệu dự án trong khoảng đã lọc' : 'Số liệu dự án đã ghi nhận'}</h3><div className="crm-action-group"><a className="button compact outline" href="#phieu-da-luu">Xem chứng từ</a><ExcelLink href={`/crm/export?type=expenses&order=${encodeURIComponent(orderId)}${dateSuffix}`}/></div></div>
       {legacyUnavailable ? <p role="status">Chưa tải đủ dữ liệu chi phí dự án.</p> : <dl>
         <div><dt>Đã chi</dt><dd>{currency(saved.spent)}</dd></div>
         <div><dt>Đã tạm ứng</dt><dd>{currency(saved.advance)}</dd></div>

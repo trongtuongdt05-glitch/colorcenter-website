@@ -26,12 +26,12 @@ export function ExpenseSheets({orders,sheets,expenses,legacyUnavailable,today,se
   const journalToggle = allDates ? journalUrl : journalUrl + '&allSheets=1';
   const visibleExpenses = expenses.filter(expense => range.includes(expense.expense_day));
   const projectTotals = Object.fromEntries(expenseProjectTotals(visibleSheets, visibleExpenses));
-  const projectEntries: Record<string, {id:string;day:string;label:string;amount:number}[]> = {};
+  const projectEntries: Record<string, {id:string;day:string;label:string;amount:number;legacy?:boolean;locked?:boolean}[]> = {};
   for (const sheet of visibleSheets) (projectEntries[sheet.order_id] ??= []).push({
     id:sheet.id, day:sheet.expense_day, label:expenseSheetTitle(names.get(sheet.order_id)), amount:sheetTotals(sheet.details).spent,
   });
   for (const expense of visibleExpenses) (projectEntries[expense.order_id] ??= []).push({
-    id:expense.id, day:expense.expense_day, label:expense.note || 'Chi phí lịch sử', amount:expenseAmounts(expense).net,
+    id:expense.id, day:expense.expense_day, legacy:true, locked:lockedProjects.has(expense.order_id), label:expense.note || 'Chi phí lịch sử', amount:expenseAmounts(expense).net,
   });
   for (const entries of Object.values(projectEntries)) entries.sort((a,b)=>b.day.localeCompare(a.day));
   return <>

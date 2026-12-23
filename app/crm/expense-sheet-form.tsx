@@ -3,6 +3,7 @@
 import { ActionIcon, ExcelLink } from './action-icon';
 import { useActionState, useState } from 'react';
 import { useFormStatus } from 'react-dom';
+import { deleteExpense } from './actions';
 import { saveExpenseSheet } from './expense-sheet-actions';
 import { DateField } from './fields';
 import { dateLabel } from './model';
@@ -42,7 +43,7 @@ function SaveSheet() {
   return <button className="button" disabled={pending}>{pending ? 'Đang lưu…' : 'Lưu phiếu chi'}</button>;
 }
 
-export function ExpenseSheetForm({id,today,orders,sheet,initialProjectId,dateSuffix,projectTotals,projectEntries,legacyUnavailable}: {id:string;today:string;orders:ProjectOption[];sheet?:ExpenseSheet;initialProjectId?:string;dateSuffix:string;projectTotals:Record<string,{spent:number;advance:number;balance:number;count:number}>;projectEntries:Record<string,{id:string;day:string;label:string;amount:number}[]>;legacyUnavailable:boolean}) {
+export function ExpenseSheetForm({id,today,orders,sheet,initialProjectId,dateSuffix,projectTotals,projectEntries,legacyUnavailable}: {id:string;today:string;orders:ProjectOption[];sheet?:ExpenseSheet;initialProjectId?:string;dateSuffix:string;projectTotals:Record<string,{spent:number;advance:number;balance:number;count:number}>;projectEntries:Record<string,{id:string;day:string;label:string;amount:number;legacy?:boolean;locked?:boolean}[]>;legacyUnavailable:boolean}) {
   const [state, action] = useActionState(saveExpenseSheet,{});
   const [orderId,setOrderId] = useState(sheet?.order_id ?? initialProjectId ?? '');
   const saved = projectTotals[orderId] ?? {spent:0,advance:0,balance:0,count:0};
@@ -63,7 +64,12 @@ export function ExpenseSheetForm({id,today,orders,sheet,initialProjectId,dateSuf
     setDetails(previous=>({...previous,[key]:previous[key].filter((_,i)=>i!==index)}));
   }
 
-  return <form action={action} className="crm-sheet-form">
+  return <>
+    {entries.filter(entry=>entry.legacy && !entry.locked).map(entry=><form key={entry.id}
+      id={`crm-delete-legacy-${id}-${entry.id}`} action={deleteExpense} hidden>
+      <input type="hidden" name="id" value={entry.id}/>
+    </form>)}
+    <form action={action} className="crm-sheet-form">
     <input type="hidden" name="id" value={id}/>
     <input type="hidden" name="revision" value={sheet?.revision ?? ''}/>
     <input type="hidden" name="details" value={JSON.stringify(details)}/>
@@ -86,7 +92,15 @@ export function ExpenseSheetForm({id,today,orders,sheet,initialProjectId,dateSuf
       </dl>}
       <details key={orderId} className="crm-expense-history" open>
         <summary>Các khoản đã chi ({entries.length})</summary>
-        {entries.length ? <ul>{entries.map(entry=><li key={entry.id}><span>{entry.label} · {dateLabel(entry.day)}</span><strong>{currency(entry.amount)}</strong></li>)}</ul>
+        {entries.length ? <ul>{entries.map(entry=><li key={entry.id}><span>{entry.label} · {dateLabel(entry.day)}</span><div className="crm-action-group">
+          <strong>{currency(entry.amount)}</strong>
+          {entry.legacy && (entry.locked ? <small>Khóa chỉnh sửa</small> : <button type="submit"
+            className="crm-expense-icon crm-expense-delete" form={`crm-delete-legacy-${id}-${entry.id}`}
+            aria-label={`Xóa chi phí ngày ${dateLabel(entry.day)}`} title="Xóa chi phí lịch sử"
+            onClick={event=>{
+              if (!window.confirm(`Xóa khoản chi ${currency(entry.amount)} ngày ${dateLabel(entry.day)}?`)) event.preventDefault();
+            }}><ActionIcon kind="delete"/></button>)}
+        </div></li>)}</ul>
           : <p> {dateSuffix ? 'Không có khoản chi trong khoảng ngày này.' : 'Chưa có khoản chi được ghi nhận cho dự án đã chọn.'}</p>}
       </details>
     </section>}
@@ -156,5 +170,6 @@ export function ExpenseSheetForm({id,today,orders,sheet,initialProjectId,dateSuf
     <div className="crm-sheet-save"><SaveSheet/></div>
     </aside>
     </div>
-  </form>;
+    </form>
+  </>;
 }

@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { saveExpenseSheet } from './expense-sheet-actions';
-import { currency } from './model';
+import { DateField } from './fields';
+import { currency, dateLabel } from './model';
 import { defaultSheet, materialAmount, overtimeRate, sheetTotals, wage, type ExpenseSheet, type SheetDetails } from './expense-sheet-model';
 
 type ProjectOption = {id:string; title:string; order_code?:string};
@@ -25,7 +26,10 @@ function SaveSheet() {
 }
 
 export function ExpenseSheetForm({id,today,orders,sheet}: {id:string;today:string;orders:ProjectOption[];sheet?:ExpenseSheet}) {
-  const [details, setDetails] = useState(sheet?.details ?? defaultSheet);
+  const [details, setDetails] = useState(() => sheet ? {
+    ...sheet.details,
+    advances:sheet.details.advances.map(row=>({...row,day:dateLabel(row.day)})),
+  } : defaultSheet);
   const totals = sheetTotals(details);
   function set<K extends keyof SheetDetails>(key:K,value:SheetDetails[K]) {
     setDetails(previous=>({...previous,[key]:value}));
@@ -46,7 +50,7 @@ export function ExpenseSheetForm({id,today,orders,sheet}: {id:string;today:strin
         <option value="" disabled>Chọn dự án</option>
         {orders.map(order=><option value={order.id} key={order.id}>{order.order_code ? order.order_code + ' · ' : ''}{order.title}</option>)}
       </select></label>
-      <label>Ngày lập phiếu<input type="date" name="expense_day" required defaultValue={sheet?.expense_day ?? today}/></label>
+      <DateField name="expense_day" label="Ngày lập phiếu" initial={sheet?.expense_day ?? today} required/>
     </div>
     <details className="crm-sheet-settings"><summary>Cấu hình phiếu</summary>
       <div className="crm-fields">
@@ -88,12 +92,17 @@ export function ExpenseSheetForm({id,today,orders,sheet}: {id:string;today:strin
 
     <section className="crm-sheet-block"><h3>Tạm ứng</h3>
       {details.advances.map((row,i)=><div className="crm-sheet-row" key={i}>
-        <label>Ngày<input type="date" required value={row.day} onChange={e=>setRow('advances',i,{day:e.currentTarget.value})}/></label>
+        <label>Ngày<input type="text" inputMode="numeric" placeholder="dd/mm/yyyy" maxLength={10} required value={row.day}
+          onChange={event=>{
+            const digits = event.currentTarget.value.replace(/\D/g,'').slice(0,8);
+            const day = [digits.slice(0,2),digits.slice(2,4),digits.slice(4)].filter(Boolean).join('/');
+            setRow('advances',i,{day});
+          }}/></label>
         <label>Số tiền (₫)<Num label="Số tiền tạm ứng" value={row.amount} change={value=>setRow('advances',i,{amount:value??0})}/></label>
         <label>Ghi chú<input maxLength={500} value={row.note} onChange={e=>setRow('advances',i,{note:e.currentTarget.value})}/></label>
         <div className="crm-sheet-line-total"><button type="button" onClick={()=>remove('advances',i)}>Bỏ dòng</button></div>
       </div>)}
-      <AddRow label="Thêm tạm ứng" disabled={details.advances.length>=50} onClick={()=>set('advances',[...details.advances,{day:today,amount:0,note:''}])}/>
+      <AddRow label="Thêm tạm ứng" disabled={details.advances.length>=50} onClick={()=>set('advances',[...details.advances,{day:dateLabel(today),amount:0,note:''}])}/>
     </section>
 
     <dl className="crm-sheet-summary">

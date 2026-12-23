@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { expenseAccess } from './expense-lock';
 import { currentCrmUser } from '../../lib/crm-auth';
 import { mutation, records, SupabaseRecordsError } from '../../lib/supabase';
 import { expenseAmounts, parseDimension, installationEnd, parseDisplayDate, sources, stages, type Order } from './model';
@@ -162,16 +163,23 @@ export async function saveExpense(form: FormData) {
   const expense = {...values, ...size};
   const {total, net} = expenseAmounts(expense);
   if (total < 1 || total > 1_000_000_000_000 || net < 0) redirect(target + '&error=input');
+  let locked = false;
   try {
     if (editing) {
-      const rows = await records(`crm_expenses?id=eq.${expenseId}`, mutation('PATCH', expense, 'return=representation'));
-      if (!rows.length) throw new Error('Expense missing');
+      const access = actor.role === 'manager' ? await expenseAccess('crm_expenses',expenseId,values.order_id) : null;
+      locked = access?.locked ?? false;
+      if (!locked) {
+        const scope = access ? '&order_id=eq.' + access.orderId : '';
+        const rows = await records(`crm_expenses?id=eq.${expenseId}${scope}`, mutation('PATCH', expense, 'return=representation'));
+        if (!rows.length) throw new Error('Expense missing');
+      }
     } else {
       await records('crm_expenses?on_conflict=id', mutation('POST', {...expense,id:expenseId},'resolution=ignore-duplicates,return=minimal'));
     }
   } catch {
     redirect(target + '&error=save');
   }
+  if (locked) redirect(expensesUrl + '&error=expense-locked');
   revalidatePath('/crm');
   redirect(expensesUrl + '&saved=1');
 }
@@ -182,11 +190,19 @@ export async function deleteExpense(form: FormData) {
   const expenseId = id.safeParse(form.get('id'));
   if (!expenseId.success) redirect(expensesUrl + '&error=input');
 
+  let locked = false;
   try {
-    await records(`crm_expenses?id=eq.${expenseId.data}`, {method:'DELETE', headers:{Prefer:'return=minimal'}});
+    const access = actor.role === 'manager' ? await expenseAccess('crm_expenses',expenseId.data) : null;
+    locked = access?.locked ?? false;
+    if (!locked) {
+      const scope = access ? '&order_id=eq.' + access.orderId : '';
+      const rows = await records(`crm_expenses?id=eq.${expenseId.data}${scope}`, {method:'DELETE', headers:{Prefer:'return=representation'}});
+      if (!rows.length) throw new Error('Expense missing');
+    }
   } catch {
     redirect(expensesUrl + '&error=save');
   }
+  if (locked) redirect(expensesUrl + '&error=expense-locked');
   revalidatePath('/crm');
   redirect(expensesUrl + '&saved=1');
 }

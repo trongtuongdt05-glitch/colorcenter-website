@@ -4,6 +4,7 @@ import { AdminBar } from '../_components/admin-bar';
 import { crmRoleNames, currentCrmUser } from '../../lib/crm-auth';
 import { Accounts } from './accounts';
 import { Expenses } from './expenses';
+import { expenseLocked } from './expense-lock';
 import { ExpenseSheets } from './expense-sheets';
 import { sheetTotals, type ExpenseSheet } from './expense-sheet-model';
 import { TeamWork } from './team-work';
@@ -40,7 +41,8 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
   const staff = user.role === 'staff';
   const availableTabs = staff ? {orders:'Công việc'} : user.role === 'senior' ? {...tabs, accounts:'Tài khoản'} : tabs;
   const activeTab = Object.keys(availableTabs).find(key => key === query.tab) ?? (staff ? 'orders' : 'overview');
-  const error = query.error === 'sheet-input' ? 'Kiểm tra dự án, ngày và dữ liệu các dòng trước khi lưu phiếu.'
+  const error = query.error === 'expense-locked' ? 'Quản lý không thể sửa hoặc xóa khoản chi trong thời gian thi công dự án.'
+    : query.error === 'sheet-input' ? 'Kiểm tra dự án, ngày và dữ liệu các dòng trước khi lưu phiếu.'
     : query.error === 'sheet-stale' ? 'Phiếu vừa được thay đổi ở phiên khác. Kiểm tra lại dữ liệu mới trước khi lưu.'
     : query.error === 'order-linked' ? 'Dự án có khoản thu hoặc khoản chi liên kết nên chưa thể xóa.'
     : query.error === 'order-delete' ? 'Chưa xóa được dự án. Kiểm tra quyền xóa trong Supabase và thử lại.'
@@ -118,6 +120,8 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
     spent:totals.spent + row.spent, due:totals.due + row.due,
     overdue:totals.overdue + (row.overdue ? row.due : 0),
   }), {amount:0, paid:0, spent:0, due:0, overdue:0});
+  const lockedProjects = new Set(tab === 'expenses' && user.role === 'manager'
+    ? orders.filter(order=>expenseLocked(order,today)).map(order=>order.id) : []);
   const sectionTitle = tabs[tab as keyof typeof tabs];
   return <main className="workspace-shell crm-v2">
     {header}
@@ -209,10 +213,10 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
     </>}
     {tab === 'expenses' && <>
       {orderExpensesUnavailable ? <p role="alert" className="crm-alert">Chưa tải được phiếu chi. Kiểm tra migration crm-expense-sheets.sql trên Supabase.</p>
-        : <ExpenseSheets orders={orders} sheets={sheets} today={today} selectedId={query.sheet}/>}
+        : <ExpenseSheets orders={orders} sheets={sheets} today={today} selectedId={query.sheet} lockedProjects={lockedProjects}/>}
       <details className="crm-card" open={query.expense ? true : undefined}>
         <summary>Khoản chi lẻ · Ghi theo kích thước</summary>
-        <Expenses orders={orders} expenses={expenses} today={today} editId={query.expense}/>
+        <Expenses orders={orders} expenses={expenses} today={today} editId={query.expense} lockedProjects={lockedProjects}/>
       </details>
     </>}
     {tab === 'customers' && <CustomerTable orders={orders}/>}

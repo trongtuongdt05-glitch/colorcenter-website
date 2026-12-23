@@ -16,7 +16,7 @@ export default async function CompanyLayout({children}: {children: ReactNode}) {
   const en = await isEnglish();
   const services = publicEntries(data.services);
   return <div className="company-site" lang={en ? "en" : "vi"} style={{'--accent':data.accent} as CSSProperties}>
-    <AtelierMotion english={en}/>
+    <AtelierMotion/>
     <a className="skip-link" href="#noi-dung">{en ? 'Skip to content' : 'Đến nội dung chính'}</a>
     <header className="masthead company-header">
       <div className="contact-bar"><div className="wrap contact-bar-inner">

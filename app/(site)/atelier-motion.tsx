@@ -1,14 +1,10 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {useEffect} from 'react';
 import {usePathname} from 'next/navigation';
 import './atelier.css';
 
-export function AtelierMotion({english}:{english:boolean}){
+export function AtelierMotion(){
  const path=usePathname();
- const [paused,setPaused]=useState(false);
- useEffect(()=>{
-  try{setPaused(localStorage.getItem('cc-atelier')==='off')}catch{}
- },[]);
  useEffect(()=>{
   const site=document.querySelector<HTMLElement>('.company-site');
   const art=document.querySelector<HTMLElement>('.atmosphere');
@@ -26,7 +22,7 @@ export function AtelierMotion({english}:{english:boolean}){
   };
   const tick=()=>{if(!id)id=requestAnimationFrame(render)};
   const sync=()=>{
-   const run=!paused&&!reduced.matches;
+   const run=!reduced.matches;
    site.classList.toggle('atelier-on',run);
    site.classList.toggle('atelier-off',!run);
    window.removeEventListener('scroll',tick);
@@ -43,8 +39,7 @@ export function AtelierMotion({english}:{english:boolean}){
    el.classList.add('at-ready');io.observe(el)
   });
   return ()=>{io.disconnect();ro.disconnect();cancelAnimationFrame(id);window.removeEventListener('scroll',tick);window.removeEventListener('resize',tick);reduced.removeEventListener('change',sync);site.classList.remove('atelier-on','atelier-off');targets.forEach(el=>el.classList.remove('at-ready','at-show'))};
- },[path,paused]);
- const label=english?(paused?'Enable scroll effects':'Disable scroll effects'):(paused?'Bật hiệu ứng cuộn':'Tắt hiệu ứng cuộn');
+ },[path]);
  return <>
  <div className="atmosphere" aria-hidden="true">
  {[0,1].map(k=><div key={k} className={'cc-print cc-side'+k}>
@@ -56,7 +51,5 @@ export function AtelierMotion({english}:{english:boolean}){
  </svg></div>)}
  <div className="cc-ray"/>
  <div className="at-progress"/></div>
- <button className="at-toggle" aria-label={label} title={label} type="button" onClick={()=>{setPaused(!paused);try{localStorage.setItem('cc-atelier',paused?'on':'off')}catch{}}}>
- <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">{paused?<path d="M7 4l12 8-12 8Z"/>:<path d="M3 8q4-4 9 0t9 0M3 14q4-4 9 0t9 0"/>}</svg></button>
  </>
 }

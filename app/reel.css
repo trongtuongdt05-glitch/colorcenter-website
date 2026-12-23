@@ -12,15 +12,7 @@
 .cc-caption small:before{content:"";width:24px;height:2px;background:#ff883d}
 .cc-reel .cc-shot h3{font-size:clamp(22px,2vw,31px);line-height:1.2;color:white;margin:10px 0 18px;letter-spacing:-.025em}
 .cc-reel .cc-caption a{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-size:14px;color:white;padding:7px 0;border-bottom:1px solid #ffa75e}
-.cc-deck{display:flex;align-items:center;gap:10px;margin-top:22px;color:#655349;font-size:14px}
-.cc-deck>span{margin-right:auto;display:flex;align-items:center;gap:12px}
-.cc-deck>span:before{content:'';width:32px;height:8px;background:repeating-linear-gradient(115deg,#cc5e1e 0 3px,transparent 3px 6px)}
-.cc-deck button{cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid #d5c8ba;background:#fff9;color:#35241b;border-radius:48px;height:44px;width:44px;font:26px Arial}
-.cc-deck [data-play]{font:600 14px system-ui;width:138px;background:#271b15;color:#fff;border:0}
-.cc-deck i{width:10px;height:14px;border-inline:3px solid #ff9b53}
-[data-paused=true] .cc-deck i{border:7px solid transparent;border-left:11px solid #ff9b53;border-right:0}
-.cc-deck button:hover{background:#fe893d;color:#23160f}.cc-deck [data-play]:hover i{border-inline-color:#23160f}
 .cc-reel :focus-visible{outline:3px solid #eb7528;outline-offset:-3px}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){.cc-shot:hover img{transform:scale(1.065)}.cc-shot:hover:before{transform:translateX(110%);transition:transform 1.1s}}
 @media(max-width:960px){.cc-reel .cc-shot{flex-basis:calc((100% - 18px)/2)}}
-@media(max-width:640px){.cc-film{gap:12px}.cc-reel .cc-shot{flex-basis:85%;height:345px}.cc-deck{justify-content:center;flex-wrap:wrap}.cc-deck>span{flex-basis:100%;justify-content:center;font-size:12px}}
+@media(max-width:640px){.cc-film{gap:12px}.cc-reel .cc-shot{flex-basis:85%;height:345px}}

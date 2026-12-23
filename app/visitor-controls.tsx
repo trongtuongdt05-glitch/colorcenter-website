@@ -14,7 +14,7 @@ import './reel.css';
 export function ProjectCarousel({projects,english=false}:{projects:Project[];english?:boolean}){
  const ref=useRef<HTMLDivElement>(null);
  const n=projects.length;
- useEffect(()=>{if(ref.current&&n>1)return mountReel(ref.current,english)},[projects,english,n]);
+ useEffect(()=>{if(ref.current&&n>1)return mountReel(ref.current)},[projects,n]);
  if(!n)return null;
  return <div className="cc-reel" data-count={n} ref={ref}>
  <div className="cc-window" role="region" aria-label={english?'Projects':'Dự án thi công'} tabIndex={0}>
@@ -24,12 +24,6 @@ export function ProjectCarousel({projects,english=false}:{projects:Project[];eng
  <div className="cc-caption"><small>{item.category}</small><h3>{item.title}</h3>
  <a draggable={false} tabIndex={loop?-1:0} href={'/du-an/'+item.slug} aria-label={(english?'View project: ':'Xem dự án ')+item.title}>{english?'View project':'Xem dự án'} <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 17L17 3M4 3H17V16"/></svg></a></div>
  </article>))}</div></div>
- {n>1&&<div className="cc-deck">
- <span>{english?'Click to pause · Drag to browse':'Bấm để dừng · Kéo để xem'}</span>
- <button type="button" data-prev="" aria-label={english?'Previous':'Dự án trước'}>‹</button>
- <button type="button" data-play=""><i aria-hidden="true"/><span>{english?'Pause':'Tạm dừng'}</span></button>
- <button type="button" data-next="" aria-label={english?'Next':'Dự án sau'}>›</button>
- </div>}
  </div>
 }
 export function Showcase({projects, showFilters = true}: {projects: Project[]; showFilters?: boolean}) {

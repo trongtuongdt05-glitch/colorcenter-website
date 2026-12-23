@@ -71,14 +71,14 @@ export function installationEnd(start: string, days: number) {
   return /^\d{4}-\d{2}-\d{2}$/.test(end) ? end : null;
 }
 
-export const customerColumns = ['Tên KH/Công trình', 'SĐT', 'Hạn bảo hành', 'Hạng mục / Ghi chú', 'Nguồn'];
+export const customerColumns = ['Tên KH/Công trình', 'SĐT', 'Ngày ký nghiệm thu', 'Hạn bảo hành', 'Hạng mục / Ghi chú', 'Nguồn'];
 
 export function customerRows(orders: Order[]) {
   return [...orders].sort((a, b) => b.closed_day.localeCompare(a.closed_day)).map(order => {
     return {
       id: order.id,
       address: order.address,
-      cells: [order.title || order.customer, order.phone, order.warranty_until ? dateLabel(order.warranty_until) : '', order.notes, order.source ?? (order.lead_id ? 'Website' : 'Chưa xác định')],
+      cells: [order.title || order.customer, order.phone, order.acceptance_day ? dateLabel(order.acceptance_day) : '', order.warranty_until ? dateLabel(order.warranty_until) : '', order.notes, order.source ?? (order.lead_id ? 'Website' : 'Chưa xác định')],
     };
   });
 }

@@ -159,8 +159,8 @@
 
 .crm-customer-table table{min-width:0}
 .crm-customer-table td{overflow-wrap:anywhere}
-.crm-customer-table td:nth-child(4){white-space:pre-wrap;min-width:0}
-@media(max-width:900px){.crm-customer-table td:nth-child(4){grid-column:1/-1}.crm-customer-table td:last-child{grid-column:1/-1}}
+.crm-customer-table td:nth-child(5){white-space:pre-wrap;min-width:0}
+@media(max-width:900px){.crm-customer-table td:nth-child(5){grid-column:1/-1}.crm-customer-table td:last-child{grid-column:1/-1}}
 
 .crm-v2.workspace-shell {
   background: radial-gradient(ellipse at top right, #f2dfd0, transparent 40rem), #f7f3ee;

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { downloadReportPng, type ReportLine } from './report-png';
 import { dateLabel } from './model';
-import { materialAmount, wage, sheetTotals, sheetMoney, type ExpenseSheet } from './expense-sheet-model';
+import { materialAmount, overtimeHours, wage, sheetTotals, sheetMoney, type ExpenseSheet } from './expense-sheet-model';
 
 export function ExpenseSheetPng({sheet,project}: {sheet:ExpenseSheet;project:string}) {
   const [error,setError] = useState('');
@@ -16,11 +16,11 @@ export function ExpenseSheetPng({sheet,project}: {sheet:ExpenseSheet;project:str
         {kind:'meta',text:project || sheet.order_id},
         {kind:'meta',text:'Ngày lập: ' + dateLabel(sheet.expense_day)},
         {kind:'section',text:'VẬT TƯ · VAT ' + sheet.details.vat + '%'},
-        ...sheet.details.materials.map(row=>({kind:'row' as const,text:`${row.item} · ${row.quantity} × ${sheetMoney(row.unitPrice)} = ${sheetMoney(materialAmount(row))}${row.note ? ' · ' + row.note : ''}`})),
+        ...sheet.details.materials.map(row=>({kind:'row' as const,text:`${row.item} · ${row.quantity} × ${sheetMoney(row.unitPrice)} = ${sheetMoney(materialAmount(row))}`})),
         {kind:'section',text:'NHÂN CÔNG · TNCN ' + sheet.details.pit + '%'},
         ...sheet.details.labor.map(row=>{
           const pay=wage(row,sheet.details.overtimeFactor);
-          return {kind:'row' as const,text:`${row.name} · ${row.days} công: ${sheetMoney(pay.base)} · tăng ca ${row.overtime} công: ${sheetMoney(pay.extra)} · tổng ${sheetMoney(pay.gross)}`};
+          return {kind:'row' as const,text:`${row.name} · ${row.days} công: ${sheetMoney(pay.base)} · tăng ca ${overtimeHours(row)} giờ: ${sheetMoney(pay.extra)} · tổng ${sheetMoney(pay.gross)}`};
         }),
         {kind:'section',text:'TẠM ỨNG'},
         ...sheet.details.advances.map(row=>({kind:'row' as const,text:`${dateLabel(row.day)} · ${sheetMoney(row.amount)}${row.note ? ' · ' + row.note : ''}`})),

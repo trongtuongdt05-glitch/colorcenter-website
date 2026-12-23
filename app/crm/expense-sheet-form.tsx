@@ -7,7 +7,7 @@ import { deleteExpense } from './actions';
 import { saveExpenseSheet } from './expense-sheet-actions';
 import { DateField } from './fields';
 import { dateLabel } from './model';
-import { defaultSheet, sheetMoney as currency, materialAmount, overtimeRate, sheetTotals, wage, type ExpenseSheet, type SheetDetails } from './expense-sheet-model';
+import { defaultSheet, sheetMoney as currency, materialAmount, hoursPerWorkday, overtimeHours, sheetTotals, wage, type ExpenseSheet, type SheetDetails } from './expense-sheet-model';
 
 type ProjectOption = {id:string; title:string; order_code?:string};
 
@@ -117,7 +117,6 @@ export function ExpenseSheetForm({id,today,orders,sheet,initialProjectId,onProje
         <label>Hạng mục<input required value={row.item} maxLength={160} onChange={e=>setRow('materials',i,{item:e.currentTarget.value})}/>{errorAt(`materials.${i}.item`) && <small className="crm-sheet-error">{errorAt(`materials.${i}.item`)}</small>}</label>
         <label>Số lượng<Num label="Số lượng" error={errorAt(`materials.${i}.quantity`)} value={row.quantity} step={.001} max={10000} change={value=>setRow('materials',i,{quantity:value??0})}/></label>
         <label>Đơn giá<Num money label="Đơn giá vật tư" value={row.unitPrice} change={value=>setRow('materials',i,{unitPrice:value??0})}/></label>
-        <label>Ghi chú<input value={row.note} maxLength={500} onChange={e=>setRow('materials',i,{note:e.currentTarget.value})}/></label>
         <div className="crm-sheet-line-total"><span>Thành tiền</span><strong>{currency(materialAmount(row))}</strong><button type="button" className="crm-expense-icon crm-expense-delete" aria-label="Bỏ dòng" title="Bỏ dòng" onClick={()=>remove('materials',i)}><ActionIcon kind="delete"/></button></div>
       </div>)}
       <div className="crm-sheet-subtotal"><AddRow label="Thêm vật tư" disabled={details.materials.length>=50} onClick={()=>set('materials',[...details.materials,{item:'',quantity:1,unitPrice:0,note:''}])}/>
@@ -132,8 +131,7 @@ export function ExpenseSheetForm({id,today,orders,sheet,initialProjectId,onProje
           <label>Nhân viên<input required value={row.name} maxLength={160} onChange={e=>setRow('labor',i,{name:e.currentTarget.value})}/>{errorAt(`labor.${i}.name`) && <small className="crm-sheet-error">{errorAt(`labor.${i}.name`)}</small>}</label>
           <label>Ngày công<Num label="Ngày công" value={row.days} step={.01} max={10000} change={value=>setRow('labor',i,{days:value??0})}/></label>
           <label>Đơn giá công<Num money label="Đơn giá công" value={row.dailyRate} change={value=>setRow('labor',i,{dailyRate:value??0})}/></label>
-          <label>Tăng ca (công)<Num label="Số công tăng ca" value={row.overtime} step={.01} max={10000} change={value=>setRow('labor',i,{overtime:value??0})}/></label>
-          <label>Đơn giá tăng ca<Num money label="Đơn giá tăng ca" value={row.overtimeRate} placeholder={currency(overtimeRate(row,details.overtimeFactor)).replace(/ đ$/,"")} error={errorAt(`labor.${i}.overtimeRate`)} change={value=>setRow('labor',i,{overtimeRate:value})}/></label>
+          <label>Tăng ca (giờ)<Num label="Số giờ tăng ca" value={overtimeHours(row)} step={.01} max={10000 * hoursPerWorkday} change={value=>setRow('labor',i,{overtime:(value ?? 0) / hoursPerWorkday})}/></label>
           <div className="crm-sheet-line-total"><span>Công {currency(pay.base)} · Tăng ca {currency(pay.extra)}</span><strong>Tổng lương {currency(pay.gross)}</strong><button type="button" className="crm-expense-icon crm-expense-delete" aria-label="Bỏ dòng" title="Bỏ dòng" onClick={()=>remove('labor',i)}><ActionIcon kind="delete"/></button></div>
         </div>;
       })}

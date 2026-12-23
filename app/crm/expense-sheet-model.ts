@@ -9,6 +9,9 @@ export type ExpenseSheet = {id:string; order_id:string; expense_day:string; revi
 export const defaultSheet:SheetDetails = {vat:8, pit:10, overtimeFactor:1.5, materials:[], labor:[], advances:[]};
 
 export const materialAmount = (row:Material) => Math.round(row.quantity * row.unitPrice);
+// Existing sheets store overtime and any override rate per workday.
+export const hoursPerWorkday = 8;
+export const overtimeHours = (row:Labor) => Math.round(row.overtime * hoursPerWorkday * 100) / 100;
 export const overtimeRate = (row:Labor, factor:number) => row.overtimeRate ?? Math.round(row.dailyRate * factor);
 export function wage(row:Labor, factor:number) {
   const base = Math.round(row.days * row.dailyRate);

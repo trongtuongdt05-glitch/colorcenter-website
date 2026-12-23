@@ -2,7 +2,7 @@ import { currentCrmUser } from '../../../lib/crm-auth';
 import { crmDateRange } from '../date-range';
 import { allRows } from '../data';
 import { expenseProjectTotals } from '../expense-projects';
-import { materialAmount, overtimeRate, sheetTotals, wage, type ExpenseSheet } from '../expense-sheet-model';
+import { materialAmount, overtimeHours, sheetTotals, wage, type ExpenseSheet } from '../expense-sheet-model';
 import { customerColumns, customerRows, dateLabel, expenseAmounts, vietnamDay, type Expense, type Order, type Payment } from '../model';
 import { workbook, workbookSheets } from './workbook';
 
@@ -44,10 +44,10 @@ export async function GET(request: Request) {
             const value = sheetTotals(sheet.details);
             return [sheet.id,name(sheet.order_id),date(sheet.expense_day),value.material,value.vat,value.labor,value.pit,value.spent,value.advance,value.balance];
           })]},
-        {name:'Vật tư', rows:[['Mã phiếu','Dự án','Ngày','Vật tư','Số lượng','Đơn giá','Thành tiền','Ghi chú'],
-          ...sheets.flatMap(sheet => sheet.details.materials.map(row=>[sheet.id,name(sheet.order_id),date(sheet.expense_day),row.item,row.quantity,row.unitPrice,materialAmount(row),row.note]))]},
-        {name:'Nhân công', rows:[['Mã phiếu','Dự án','Ngày','Nhân viên','Ngày công','Đơn giá công','Công tăng ca','Đơn giá tăng ca','Tổng lương'],
-          ...sheets.flatMap(sheet=>sheet.details.labor.map(row=>[sheet.id,name(sheet.order_id),date(sheet.expense_day),row.name,row.days,row.dailyRate,row.overtime,overtimeRate(row,sheet.details.overtimeFactor),wage(row,sheet.details.overtimeFactor).gross]))]},
+        {name:'Vật tư', rows:[['Mã phiếu','Dự án','Ngày','Vật tư','Số lượng','Đơn giá','Thành tiền'],
+          ...sheets.flatMap(sheet => sheet.details.materials.map(row=>[sheet.id,name(sheet.order_id),date(sheet.expense_day),row.item,row.quantity,row.unitPrice,materialAmount(row)]))]},
+        {name:'Nhân công', rows:[['Mã phiếu','Dự án','Ngày','Nhân viên','Ngày công','Đơn giá công','Giờ tăng ca','Tiền tăng ca','Tổng lương'],
+          ...sheets.flatMap(sheet=>sheet.details.labor.map(row=>[sheet.id,name(sheet.order_id),date(sheet.expense_day),row.name,row.days,row.dailyRate,overtimeHours(row),wage(row,sheet.details.overtimeFactor).extra,wage(row,sheet.details.overtimeFactor).gross]))]},
         {name:'Tạm ứng', rows:[['Mã phiếu','Dự án','Ngày tạm ứng','Số tiền','Ghi chú'],
           ...sheets.flatMap(sheet=>sheet.details.advances.map(row=>[sheet.id,name(sheet.order_id),date(row.day),row.amount,row.note]))]},
         {name:'Chi phí lịch sử', rows:[['Dự án','Ngày','Ghi chú','Chi phí'],

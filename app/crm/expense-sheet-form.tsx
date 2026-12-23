@@ -1,0 +1,107 @@
+'use client';
+
+import { useState } from 'react';
+import { useFormStatus } from 'react-dom';
+import { saveExpenseSheet } from './expense-sheet-actions';
+import { currency } from './model';
+import { defaultSheet, materialAmount, overtimeRate, sheetTotals, wage, type ExpenseSheet, type SheetDetails } from './expense-sheet-model';
+
+type ProjectOption = {id:string; title:string; order_code?:string};
+
+function Num({label,value,change,step=1,max=1_000_000_000_000,placeholder}: {
+  label:string;value:number|null;change:(value:number|null)=>void;step?:number;max?:number;placeholder?:string;
+}) {
+  return <input aria-label={label} type="number" min={0} max={max} step={step} value={value ?? ''} placeholder={placeholder}
+    onChange={event=>change(event.currentTarget.value === '' ? null : event.currentTarget.valueAsNumber)}/>;
+}
+
+function AddRow({label,disabled,onClick}: {label:string;disabled:boolean;onClick:()=>void}) {
+  return <button type="button" className="button compact outline" disabled={disabled} onClick={onClick}>+ {label}</button>;
+}
+
+function SaveSheet() {
+  const {pending} = useFormStatus();
+  return <button className="button" disabled={pending}>{pending ? 'Đang lưu…' : 'Lưu phiếu chi'}</button>;
+}
+
+export function ExpenseSheetForm({id,today,orders,sheet}: {id:string;today:string;orders:ProjectOption[];sheet?:ExpenseSheet}) {
+  const [details, setDetails] = useState(sheet?.details ?? defaultSheet);
+  const totals = sheetTotals(details);
+  function set<K extends keyof SheetDetails>(key:K,value:SheetDetails[K]) {
+    setDetails(previous=>({...previous,[key]:value}));
+  }
+  function setRow<K extends 'materials'|'labor'|'advances'>(key:K,index:number,patch:Partial<SheetDetails[K][number]>) {
+    setDetails(previous=>({...previous,[key]:previous[key].map((row,i)=>i===index ? {...row,...patch} : row)}));
+  }
+  function remove(key:'materials'|'labor'|'advances',index:number) {
+    setDetails(previous=>({...previous,[key]:previous[key].filter((_,i)=>i!==index)}));
+  }
+
+  return <form action={saveExpenseSheet} className="crm-stack crm-sheet-form">
+    <input type="hidden" name="id" value={id}/>
+    <input type="hidden" name="revision" value={sheet?.revision ?? ''}/>
+    <input type="hidden" name="details" value={JSON.stringify(details)}/>
+    <div className="crm-fields">
+      <label>Mã KH / Dự án<select name="order_id" required defaultValue={sheet?.order_id ?? ''}>
+        <option value="" disabled>Chọn dự án</option>
+        {orders.map(order=><option value={order.id} key={order.id}>{order.order_code ? order.order_code + ' · ' : ''}{order.title}</option>)}
+      </select></label>
+      <label>Ngày lập phiếu<input type="date" name="expense_day" required defaultValue={sheet?.expense_day ?? today}/></label>
+    </div>
+    <details className="crm-sheet-settings"><summary>Cấu hình phiếu</summary>
+      <div className="crm-fields">
+        <label>VAT vật tư (%)<Num label="VAT vật tư (%)" value={details.vat} step={.01} max={100} change={value=>set('vat',value??0)}/></label>
+        <label>TNCN (%)<Num label="TNCN (%)" value={details.pit} step={.01} max={100} change={value=>set('pit',value??0)}/></label>
+        <label>Hệ số tăng ca<Num label="Hệ số tăng ca" value={details.overtimeFactor} step={.01} max={10} change={value=>set('overtimeFactor',value??0)}/></label>
+      </div>
+    </details>
+
+    <section className="crm-sheet-block"><h3>Vật tư <span>VAT {details.vat}%</span></h3>
+      {details.materials.map((row,i)=><div className="crm-sheet-row" key={i}>
+        <label>Hạng mục<input required value={row.item} maxLength={160} onChange={e=>setRow('materials',i,{item:e.currentTarget.value})}/></label>
+        <label>Số lượng<Num label="Số lượng" value={row.quantity} step={.001} max={10000} change={value=>setRow('materials',i,{quantity:value??0})}/></label>
+        <label>Đơn giá (₫)<Num label="Đơn giá vật tư" value={row.unitPrice} change={value=>setRow('materials',i,{unitPrice:value??0})}/></label>
+        <label>Ghi chú<input value={row.note} maxLength={500} onChange={e=>setRow('materials',i,{note:e.currentTarget.value})}/></label>
+        <div className="crm-sheet-line-total"><span>Thành tiền</span><strong>{currency(materialAmount(row))}</strong><button type="button" onClick={()=>remove('materials',i)}>Bỏ dòng</button></div>
+      </div>)}
+      <div className="crm-sheet-subtotal"><AddRow label="Thêm vật tư" disabled={details.materials.length>=50} onClick={()=>set('materials',[...details.materials,{item:'',quantity:1,unitPrice:0,note:''}])}/>
+        <span>TT vật tư gồm VAT <strong>{currency(totals.material+totals.vat)}</strong></span>
+      </div>
+    </section>
+
+    <section className="crm-sheet-block"><h3>Nhân công <span>TNCN {details.pit}%</span></h3>
+      {details.labor.map((row,i)=>{
+        const pay = wage(row,details.overtimeFactor);
+        return <div className="crm-sheet-row" key={i}>
+          <label>Nhân viên<input required value={row.name} maxLength={160} onChange={e=>setRow('labor',i,{name:e.currentTarget.value})}/></label>
+          <label>Ngày công<Num label="Ngày công" value={row.days} step={.01} max={10000} change={value=>setRow('labor',i,{days:value??0})}/></label>
+          <label>Đơn giá công (₫)<Num label="Đơn giá công" value={row.dailyRate} change={value=>setRow('labor',i,{dailyRate:value??0})}/></label>
+          <label>Tăng ca (công)<Num label="Số công tăng ca" value={row.overtime} step={.01} max={10000} change={value=>setRow('labor',i,{overtime:value??0})}/></label>
+          <label>Đơn giá tăng ca (₫)<Num label="Đơn giá tăng ca" value={row.overtimeRate} placeholder={String(overtimeRate(row,details.overtimeFactor))} change={value=>setRow('labor',i,{overtimeRate:value})}/></label>
+          <div className="crm-sheet-line-total"><span>Công {currency(pay.base)} · Tăng ca {currency(pay.extra)}</span><strong>Tổng lương {currency(pay.gross)}</strong><button type="button" onClick={()=>remove('labor',i)}>Bỏ dòng</button></div>
+        </div>;
+      })}
+      <div className="crm-sheet-subtotal"><AddRow label="Thêm nhân công" disabled={details.labor.length>=50} onClick={()=>set('labor',[...details.labor,{name:'',days:1,dailyRate:0,overtime:0,overtimeRate:null}])}/>
+        <span>TT nhân công <strong>{currency(totals.labor)}</strong></span>
+      </div>
+    </section>
+
+    <section className="crm-sheet-block"><h3>Tạm ứng</h3>
+      {details.advances.map((row,i)=><div className="crm-sheet-row" key={i}>
+        <label>Ngày<input type="date" required value={row.day} onChange={e=>setRow('advances',i,{day:e.currentTarget.value})}/></label>
+        <label>Số tiền (₫)<Num label="Số tiền tạm ứng" value={row.amount} change={value=>setRow('advances',i,{amount:value??0})}/></label>
+        <label>Ghi chú<input maxLength={500} value={row.note} onChange={e=>setRow('advances',i,{note:e.currentTarget.value})}/></label>
+        <div className="crm-sheet-line-total"><button type="button" onClick={()=>remove('advances',i)}>Bỏ dòng</button></div>
+      </div>)}
+      <AddRow label="Thêm tạm ứng" disabled={details.advances.length>=50} onClick={()=>set('advances',[...details.advances,{day:today,amount:0,note:''}])}/>
+    </section>
+
+    <dl className="crm-sheet-summary">
+      {[
+        ['VAT vật tư',totals.vat], ['TNCN giữ lại',totals.pit], ['Lương sau TNCN',totals.labor-totals.pit],
+        ['Tổng chi',totals.spent], ['Tổng tạm ứng',totals.advance], ['Tồn quỹ',totals.balance],
+      ].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{currency(Number(value))}</dd></div>)}
+    </dl>
+    <div><SaveSheet/></div>
+  </form>;
+}

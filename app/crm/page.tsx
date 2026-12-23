@@ -4,6 +4,8 @@ import { AdminBar } from '../_components/admin-bar';
 import { crmRoleNames, currentCrmUser } from '../../lib/crm-auth';
 import { Accounts } from './accounts';
 import { Expenses } from './expenses';
+import { ExpenseSheets } from './expense-sheets';
+import { sheetTotals, type ExpenseSheet } from './expense-sheet-model';
 import { TeamWork } from './team-work';
 import { TabPending } from './tab-pending';
 import { allRows } from './data';
@@ -38,7 +40,9 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
   const staff = user.role === 'staff';
   const availableTabs = staff ? {orders:'Công việc'} : user.role === 'senior' ? {...tabs, accounts:'Tài khoản'} : tabs;
   const activeTab = Object.keys(availableTabs).find(key => key === query.tab) ?? (staff ? 'orders' : 'overview');
-  const error = query.error === 'order-linked' ? 'Dự án có khoản thu hoặc khoản chi liên kết nên chưa thể xóa.'
+  const error = query.error === 'sheet-input' ? 'Kiểm tra dự án, ngày và dữ liệu các dòng trước khi lưu phiếu.'
+    : query.error === 'sheet-stale' ? 'Phiếu vừa được thay đổi ở phiên khác. Kiểm tra lại dữ liệu mới trước khi lưu.'
+    : query.error === 'order-linked' ? 'Dự án có khoản thu hoặc khoản chi liên kết nên chưa thể xóa.'
     : query.error === 'order-delete' ? 'Chưa xóa được dự án. Kiểm tra quyền xóa trong Supabase và thử lại.'
     : query.error === 'order-schema' ? 'Supabase chưa có đủ cột của CRM V2. Kiểm tra các tệp SQL cập nhật CRM.'
     : query.error === 'order-permission' ? 'CRM chưa có quyền lưu đơn trong Supabase. Kiểm tra cấu hình khóa máy chủ và quyền bảng crm_orders.'
@@ -63,10 +67,10 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
   const end = range === 'day' ? today : range === 'week' ? vietnamDay(monday + 6 * 86400000) : range === 'year' ? today.slice(0, 4) + '-12-31' : vietnamDay(nextMonthEnd);
   const requestedOrder = typeof query.order === 'string' &&
     /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(query.order) ? query.order : null;
-  let orders: Order[], payments: Payment[], expenses: Expense[];
+  let orders: Order[], payments: Payment[], expenses: Expense[], sheets: ExpenseSheet[];
   let orderExpensesUnavailable = false;
   try {
-    [orders, payments, expenses] = await Promise.all([
+    [orders, payments, expenses, sheets] = await Promise.all([
       allRows<Order>('crm_orders'),
       tab === 'orders' ? allRows<Payment>('crm_payments')
         : tab === 'overview' ? allRows<Payment>('crm_payments', {paid_day:'lte.' + end}) : [],
@@ -76,12 +80,25 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
           orderExpensesUnavailable = true;
           return [];
         }) : [],
+      tab === 'expenses' || tab === 'orders' ? allRows<ExpenseSheet>('crm_expense_sheets').catch(() => {
+        orderExpensesUnavailable = true;
+        return [];
+      }) : tab === 'overview' ? allRows<ExpenseSheet>('crm_expense_sheets', {and:`(expense_day.gte.${start},expense_day.lte.${end})`}).catch(() => {
+        orderExpensesUnavailable = true;
+        return [];
+      }) : [],
     ]);
   } catch {
     return <main className="workspace-shell">{header}<div className="crm workspace-content"><p role="alert" className="crm-alert">Không tải được dữ liệu CRM. Kiểm tra kết nối Supabase và cấu hình bảng CRM.</p></div></main>;
   }
   const spent = new Map<string, number>();
   for (const expense of expenses) spent.set(expense.order_id, (spent.get(expense.order_id) ?? 0) + expenseAmounts(expense).net);
+  let sheetSpending = 0;
+  for (const sheet of sheets) {
+    const total = sheetTotals(sheet.details).spent;
+    spent.set(sheet.order_id, (spent.get(sheet.order_id) ?? 0) + total);
+    sheetSpending += total;
+  }
   const summary = summarize(orders, payments, start, tab === 'orders' ? '9999-12-31' : end);
   const balances = summary.paidByOrder;
   const selected = tab === 'orders' ? orders.find(order => order.id === requestedOrder) : undefined;
@@ -117,7 +134,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
       <div className="crm-metrics">{[
         ['Giá trị đơn chốt trong kỳ', currency(summary.booked)], ['Thực thu trong kỳ', currency(summary.collected)],
         ['Còn phải thu đến cuối kỳ', currency(summary.outstanding)],
-        ['Thực chi trong kỳ', currency(expenses.filter(expense=>summary.inPeriod(expense.expense_day)).reduce((sum,expense)=>sum+expenseAmounts(expense).net,0))],
+        ['Thực chi trong kỳ', orderExpensesUnavailable ? 'Chưa tải được' : currency(sheetSpending + expenses.filter(expense=>summary.inPeriod(expense.expense_day)).reduce((sum,expense)=>sum+expenseAmounts(expense).net,0))],
       ].map(([label, value]) => <section className="crm-card" key={label}><p>{label}</p><strong>{value}</strong></section>)}</div>
       <section className="crm-card crm-stage-chart"><h2>Tiến độ đơn chốt trong kỳ</h2>
         {stages.map(stage=>{
@@ -188,7 +205,14 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
         </tbody></table></div> : <p>Chưa có đơn hàng phù hợp.</p>}
       </section>
     </>}
-    {tab === 'expenses' && <Expenses orders={orders} expenses={expenses} today={today} editId={query.expense}/>}
+    {tab === 'expenses' && <>
+      {orderExpensesUnavailable ? <p role="alert" className="crm-alert">Chưa tải được phiếu chi. Kiểm tra migration crm-expense-sheets.sql trên Supabase.</p>
+        : <ExpenseSheets orders={orders} sheets={sheets} today={today} selectedId={query.sheet}/>}
+      <details className="crm-card" open={query.expense ? true : undefined}>
+        <summary>Khoản chi lẻ · Ghi theo kích thước</summary>
+        <Expenses orders={orders} expenses={expenses} today={today} editId={query.expense}/>
+      </details>
+    </>}
     {tab === 'customers' && <CustomerTable orders={orders}/>}
     {tab === 'calendar' && <MonthCalendar orders={orders} today={today} requestedMonth={query.month}/>}
     </div>

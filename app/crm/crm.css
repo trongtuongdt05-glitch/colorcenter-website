@@ -322,3 +322,51 @@
 .crm-project-journal li{display:flex;justify-content:space-between;align-items:start;gap:12px;padding:9px 0;border-bottom:1px solid #ebddd1}
 .crm-project-journal li strong{overflow-wrap:anywhere}
 .crm-project-journal li b{white-space:nowrap;text-align:right}
+
+.crm-project-overview{--report-muted:#695344;--report-line:#eaded3;color:#332319;padding:clamp(16px,3vw,32px)}
+.crm-project-overview :is(h2,h3,h4,dl,dd,p){margin:0}
+.crm-report-header,.crm-report-meta,.crm-report-journal-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.crm-report-header,.crm-report-journal-head{justify-content:space-between}
+.crm-report-header{align-items:flex-start;margin-bottom:20px}
+.crm-report-header>div{min-width:0}
+.crm-report-header .button{display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.crm-report-header h2,.crm-project-overview h4{font-size:18px;font-weight:700}
+.crm-report-header .crm-report-title{font-size:clamp(23px,2.25vw,32px);line-height:1.25;margin:6px 0 10px;overflow-wrap:anywhere}
+.crm-report-meta{font-size:13px;color:var(--report-muted)}
+.crm-report-stage{border-radius:999px;padding:4px 10px;font-weight:700;background:#f4e7d8;color:#633917}
+.crm-report-stage[data-tone="orange"]{background:#ffead4;color:#88390c}
+.crm-report-stage[data-tone="green"]{background:#e2f3e8;color:#205a39}
+.crm-report-stage[data-tone="violet"]{background:#eee7fa;color:#54307c}
+.crm-report-stage[data-tone="blue"]{background:#e4effe;color:#214f82}
+.crm-report-stage[data-tone="amber"]{background:#fdf0cd;color:#654909}
+.crm-report-stage[data-tone="slate"]{background:#e9edf0;color:#344452}
+.crm-report-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10.5rem),1fr));gap:10px}
+.crm-report-metrics>div{background:#fbf3ea;border-top:2px solid #ce6a35;border-radius:8px;padding:12px}
+.crm-report-secondary{display:flex;flex-wrap:wrap;gap:12px 32px;padding:14px 0;border-bottom:1px solid var(--report-line)}
+.crm-project-overview dt{font-size:13px;color:var(--report-muted)}
+.crm-project-overview dd{font-size:15px;overflow-wrap:anywhere}
+.crm-report-metrics dd{width:max-content;max-width:100%;font-size:clamp(18px,1.7vw,24px);font-weight:750;line-height:1.25;margin-top:4px}
+.crm-report-secondary dd,.crm-report-journal-head strong{font-weight:700;font-variant-numeric:tabular-nums}
+.crm-project-overview [data-negative="true"]{color:#a32b25}
+.crm-project-overview [data-empty="true"]{color:var(--report-muted);font-weight:400}
+.crm-report-details{display:grid;grid-template-columns:1fr .8fr 1.35fr;gap:20px;padding:20px 0}
+.crm-report-details section{min-width:0}
+.crm-report-details dl{display:grid;gap:9px;margin-top:10px}
+.crm-report-details dd{white-space:pre-wrap}
+.crm-report-details .crm-report-milestones{grid-template-columns:repeat(2,minmax(0,1fr))}
+.crm-report-milestones>div:nth-child(-n+4) dd{font-weight:700}
+.crm-report-notes{border-block:1px solid var(--report-line);padding:14px 0}
+.crm-report-notes p{margin-top:5px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.crm-report-journal-head{border-bottom:1px solid var(--report-line);padding-bottom:9px}
+.crm-report-journal-head strong{color:#833a1e}
+.crm-project-overview .crm-project-journal li{transition:background-color 160ms ease}
+@media(hover:hover){.crm-project-overview .crm-project-journal li:hover{background:#fcf5ed}}
+@media(max-width:740px){
+  .crm-report-details{grid-template-columns:1fr;gap:14px}
+  .crm-report-details>section+section{border-top:1px solid var(--report-line);padding-top:14px}
+  .crm-project-overview .crm-project-journals{grid-template-columns:1fr}
+  .crm-report-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))}
+  .crm-report-metrics>div:has(dd[data-wide="true"]){grid-column:1/-1}
+  .crm-project-overview .crm-project-journal li b{white-space:nowrap;flex-shrink:0}
+}
+@media(prefers-reduced-motion:reduce){.crm-project-overview .crm-project-journal li{transition:none}}

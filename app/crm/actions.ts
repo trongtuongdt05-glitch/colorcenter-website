@@ -17,7 +17,7 @@ const money = text.regex(/^(?:\d{1,13}|\d{1,3}(?:\.\d{3}){1,4})$/)
 const percentage = text.regex(/^\d{1,3}(?:[.,]\d{1,2})?$/)
   .transform(value => Number(value.replace(',', '.'))).pipe(z.number().max(100));
 const order = z.object({
-  designer:text.max(100), crew:text.max(3000), acceptance_day:optionalDate, warranty_until:optionalDate,
+  designer:text.max(100), crew:text.max(8192), acceptance_day:optionalDate, warranty_until:optionalDate,
   commission_pct:percentage,
   id, title:text.min(1).max(200), phone:text.max(32),
   address:text.max(300), assignee:text.max(100), notes:text.max(3000), source:z.enum(sources).or(z.literal('')).transform(value => value || null),

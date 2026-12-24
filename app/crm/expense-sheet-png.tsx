@@ -23,7 +23,7 @@ export function ExpenseSheetPng({sheet,project}: {sheet:ExpenseSheet;project:str
           return {kind:'row' as const,text:`${row.name} · ${row.days} công: ${sheetMoney(pay.base)} · tăng ca ${overtimeHours(row)} giờ: ${sheetMoney(pay.extra)} · tổng ${sheetMoney(pay.gross)}`};
         }),
         {kind:'section',text:'TẠM ỨNG'},
-        ...sheet.details.advances.map(row=>({kind:'row' as const,text:`${dateLabel(row.day)} · ${sheetMoney(row.amount)}${row.note ? ' · ' + row.note : ''}`})),
+        ...sheet.details.advances.map(row=>({kind:'row' as const,text:`${dateLabel(row.day)}${row.recipient ? ' · ' + row.recipient : ''} · ${sheetMoney(row.amount)}${row.note ? ' · ' + row.note : ''}`})),
         {kind:'section',text:'TỔNG HỢP'},
         ...([
           ['Vật tư trước VAT',totals.material],['VAT vật tư',totals.vat],['Nhân công',totals.labor],['TNCN giữ lại',totals.pit],['Lương sau TNCN',totals.labor-totals.pit],

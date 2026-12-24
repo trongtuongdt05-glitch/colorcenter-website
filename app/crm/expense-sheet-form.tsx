@@ -142,6 +142,7 @@ export function ExpenseSheetForm({id,today,orders,sheet,initialProjectId,onProje
 
     <section className="crm-sheet-block"><h3>Tạm ứng</h3>
       {details.advances.map((row,i)=><div className="crm-sheet-row" key={i}>
+        <label>Tên người tạm ứng<input maxLength={160} value={row.recipient ?? ''} onChange={e=>setRow('advances',i,{recipient:e.currentTarget.value})}/></label>
         <label>Ngày<input type="text" inputMode="numeric" placeholder="dd/mm/yyyy" maxLength={10} required value={row.day}
           onChange={event=>{
             const digits = event.currentTarget.value.replace(/\D/g,'').slice(0,8);

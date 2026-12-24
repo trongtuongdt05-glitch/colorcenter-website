@@ -1,4 +1,5 @@
 'use client';
+import { readCrew, writeCrew } from './crew';
 import { ActionIcon } from './action-icon';
 
 import { useRef, useState } from 'react';
@@ -100,16 +101,24 @@ export function OrderSubmit({editing}: {editing:boolean}) {
 }
 
 export function CrewFields({initial}: {initial?:string}) {
-  const [names, setNames] = useState(initial ? initial.split(/\r?\n/) : ['']);
+  const [rows, setRows] = useState(() => initial ? readCrew(initial).map(row=>({
+    name:row.name, commission:row.commission === null ? '' : String(row.commission),
+  })) : [{name:'',commission:''}]);
+  const update = (index:number, patch:Partial<(typeof rows)[number]>) =>
+    setRows(previous=>previous.map((row,i)=>i === index ? {...row,...patch} : row));
   return <fieldset className="crm-full crm-crew-fields">
     <legend>Thợ thi công</legend>
-    <input type="hidden" name="crew" value={names.map(name=>name.trim()).filter(Boolean).join('\n')}/>
-    {names.map((name,index)=><div className="crm-crew-row" key={index}>
-      <input aria-label={`Tên thợ ${index + 1}`} placeholder="Tên thợ thi công" maxLength={160} value={name}
-        onChange={event=>{const value=event.currentTarget.value;setNames(previous=>previous.map((item,i)=>i===index ? value:item));}}/>
-      <button type="button" className="plain" onClick={()=>setNames(previous=>previous.filter((_,i)=>i!==index))}>Bỏ</button>
+    <input type="hidden" name="crew" value={writeCrew(rows.map(row=>({
+      name:row.name, commission:row.commission === '' ? null : Number(row.commission),
+    })))}/>
+    {rows.map((row,index)=><div className="crm-crew-row" key={index}>
+      <label>Tên thợ<input aria-label={`Tên thợ ${index + 1}`} placeholder="Tên thợ thi công" maxLength={160} value={row.name}
+        required={row.commission !== ''} onChange={event=>update(index,{name:event.currentTarget.value})}/></label>
+      <label>Hoa hồng (%)<input aria-label={`Hoa hồng thợ ${index + 1} (%)`} type="number" min="0" max="100" step=".01"
+        value={row.commission} onChange={event=>update(index,{commission:event.currentTarget.value})}/></label>
+      <button type="button" className="plain" onClick={()=>setRows(previous=>previous.filter((_,i)=>i!==index))}>Bỏ</button>
     </div>)}
-    <button type="button" className="button outline compact" disabled={names.length>=18} onClick={()=>setNames(previous=>[...previous,''])}>+ Thêm thợ</button>
+    <button type="button" className="button outline compact" disabled={rows.length>=18} onClick={()=>setRows(previous=>[...previous,{name:'',commission:''}])}>+ Thêm thợ</button>
   </fieldset>;
 }
 

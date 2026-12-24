@@ -20,7 +20,7 @@ const sheetSchema = z.object({
   vat:z.number().min(0).max(100), pit:z.number().min(0).max(100), overtimeFactor:z.number().min(0).max(10),
   materials:z.array(z.object({item:name,quantity:count.positive(),unitPrice:amount,note})).max(50),
   labor:z.array(z.object({name,days:count,dailyRate:amount,overtime:count,overtimeRate:amount.nullable()})).max(50),
-  advances:z.array(z.object({day:displayDate,amount:amount.positive(),note})).max(50),
+  advances:z.array(z.object({day:displayDate,amount:amount.positive(),note,recipient:z.string().trim().max(160).optional()})).max(50),
 });
 
 export type ExpenseSheetState = {message?:string; fields?:Record<string,string>};

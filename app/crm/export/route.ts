@@ -48,8 +48,8 @@ export async function GET(request: Request) {
           ...sheets.flatMap(sheet => sheet.details.materials.map(row=>[sheet.id,name(sheet.order_id),date(sheet.expense_day),row.item,row.quantity,row.unitPrice,materialAmount(row)]))]},
         {name:'Nhân công', rows:[['Mã phiếu','Dự án','Ngày','Nhân viên','Ngày công','Đơn giá công','Giờ tăng ca','Tiền tăng ca','Tổng lương'],
           ...sheets.flatMap(sheet=>sheet.details.labor.map(row=>[sheet.id,name(sheet.order_id),date(sheet.expense_day),row.name,row.days,row.dailyRate,overtimeHours(row),wage(row,sheet.details.overtimeFactor).extra,wage(row,sheet.details.overtimeFactor).gross]))]},
-        {name:'Tạm ứng', rows:[['Mã phiếu','Dự án','Ngày tạm ứng','Số tiền','Ghi chú'],
-          ...sheets.flatMap(sheet=>sheet.details.advances.map(row=>[sheet.id,name(sheet.order_id),date(row.day),row.amount,row.note]))]},
+        {name:'Tạm ứng', rows:[['Mã phiếu','Dự án','Ngày tạm ứng','Tên người tạm ứng','Số tiền','Ghi chú'],
+          ...sheets.flatMap(sheet=>sheet.details.advances.map(row=>[sheet.id,name(sheet.order_id),date(row.day),row.recipient ?? '',row.amount,row.note]))]},
         {name:'Chi phí lịch sử', rows:[['Dự án','Ngày','Ghi chú','Chi phí'],
           ...expenses.map(expense=>[name(expense.order_id),date(expense.expense_day),expense.note ?? '',expenseAmounts(expense).net])]},
       ];

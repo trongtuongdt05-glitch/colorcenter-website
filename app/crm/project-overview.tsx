@@ -1,5 +1,6 @@
 'use client';
 
+import { readCrew } from './crew';
 import { useState } from 'react';
 import { dateLabel, expenseAmounts, stageTone, type Expense, type Order, type Payment } from './model';
 import { expenseSheetTitle, sheetMoney, sheetTotals, type ExpenseSheet } from './expense-sheet-model';
@@ -17,7 +18,7 @@ export function ProjectOverview({order, payments, expenses, sheets, spent}: {
   const profit = spent === null ? null : received - spent;
   const tax = profit === null ? null : Math.round(Math.max(0, profit) * 27 / 100);
   const site = [['Khách hàng', order.customer], ['Số điện thoại', order.phone], ['Địa chỉ', order.address], ['Nguồn', order.source]];
-  const team = [['Người phụ trách', order.assignee], ['Thiết kế', order.designer], ['Thợ thi công', order.crew]];
+  const team = [['Người phụ trách', order.assignee], ['Thiết kế', order.designer], ['Thợ thi công', readCrew(order.crew).map(row=>row.commission === null ? row.name : `${row.name} (${row.commission}%)`).join(', ')]];
   const milestones = [
     ['Lịch thi công', [...new Set([order.install_day, order.install_end_day])].filter(Boolean).map(date).join(' – ')],
     ['Ngày bàn giao', date(order.handover_day)], ['Hẹn thanh toán', date(order.payment_due)],

@@ -24,7 +24,7 @@ export function OrderForm({order, payments, today, feedback, paymentId}: {order?
       <label>Nguồn<select name="source" defaultValue={order?.source ?? ''}><option value="">Chưa xác định</option>{sources.map(source => <option key={source}>{source}</option>)}</select></label>
       <label>Thiết kế<input name="designer" maxLength={100} defaultValue={order?.designer}/></label>
       <CrewFields initial={order?.crew}/>
-      <label>Hoa hồng (%)<input name="commission_pct" type="number" min="0" max="100" step=".01" required defaultValue={order?.commission_pct ?? 0}/></label>
+      <label>Hoa hồng quản lý (%)<input name="commission_pct" type="number" min="0" max="100" step=".01" required defaultValue={order?.commission_pct ?? 0}/></label>
       <MoneyField label="Tổng tiền dự án trước thuế (₫)" initial={order?.amount ?? 0}/>
       <h3 className="crm-full">Lịch thi công và thanh toán</h3>
       <ScheduleFields start={order?.install_day} duration={order ? installDuration(order) : ''}/>

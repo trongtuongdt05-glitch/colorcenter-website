@@ -271,7 +271,7 @@
 
 .crm-crew-fields { min-width:0; margin:0; padding:10px 14px; border:1px solid #e7d9ce; border-radius:10px; }
 .crm-crew-fields legend { font-weight:700; padding-inline:4px; }
-.crm-crew-row { display:flex; gap:8px; margin-bottom:8px; }
+.crm-crew-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(100px,145px) auto; align-items:end; gap:8px; margin-bottom:8px; }
 .crm-crew-row input { min-width:0; }
 .crm-payment-list li { display:flex; justify-content:space-between; flex-wrap:wrap; align-items:center; gap:8px; border-bottom:1px solid #ece3dc; padding:8px 0; }
 #khoan-thu { scroll-margin-top:130px; }

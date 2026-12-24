@@ -179,7 +179,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
           ...(orderExpensesUnavailable ? {} : {
           'Đã chi':spent.get(selected.id) ?? 0,
           'Doanh thu thực tế':projectAmounts(selected,spent.get(selected.id) ?? 0).net,
-          'Hoa hồng nhân viên':projectAmounts(selected,spent.get(selected.id) ?? 0).commission,
+          'Hoa hồng quản lý':projectAmounts(selected,spent.get(selected.id) ?? 0).commission,
           'Phần doanh nghiệp':projectAmounts(selected,spent.get(selected.id) ?? 0).company,
           }),
         }).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{currency(value)}</dd></div>)}</dl>

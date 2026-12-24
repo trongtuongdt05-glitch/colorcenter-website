@@ -1,6 +1,6 @@
 export type Material = {item:string; quantity:number; unitPrice:number; note:string};
 export type Labor = {name:string; days:number; dailyRate:number; overtime:number; overtimeRate:number|null};
-export type Advance = {day:string; amount:number; note:string};
+export type Advance = {day:string; amount:number; note:string; recipient?:string};
 export type SheetDetails = {
   vat:number; pit:number; overtimeFactor:number;
   materials:Material[]; labor:Labor[]; advances:Advance[];

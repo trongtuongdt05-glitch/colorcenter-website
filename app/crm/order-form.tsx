@@ -1,4 +1,6 @@
 import { ActionIcon } from './action-icon';
+import { DesignLink } from './design-link';
+import { designUrl } from './design-url';
 import Link from 'next/link';
 import { savePayment, deletePayment, saveOrder } from './actions';
 import { DateField, MoneyField, ScheduleFields, OrderSubmit, CrewFields, DeletePaymentButton } from './fields';
@@ -22,7 +24,7 @@ export function OrderForm({order, payments, today, feedback, paymentId}: {order?
       <label>Người phụ trách<input name="assignee" maxLength={100} defaultValue={order?.assignee}/></label>
       <label>Trạng thái<select name="status" defaultValue={order?.status}>{stages.map(stage=><option key={stage}>{stage}</option>)}</select></label>
       <label>Nguồn<select name="source" defaultValue={order?.source ?? ''}><option value="">Chưa xác định</option>{sources.map(source => <option key={source}>{source}</option>)}</select></label>
-      <label>Thiết kế<input name="designer" maxLength={100} defaultValue={order?.designer}/></label>
+      <label className="crm-design-field">Link thiết kế<input name="designer" type="url" maxLength={2048} placeholder="https://drive.google.com/…" defaultValue={designUrl(order?.designer) ? order?.designer : ''}/><small>Dán đường dẫn Google Drive hoặc URL thiết kế.</small>{order?.designer && <DesignLink value={order.designer}/>}</label>
       <CrewFields initial={order?.crew}/>
       <label>Hoa hồng quản lý (%)<input name="commission_pct" type="number" min="0" max="100" step=".01" required defaultValue={order?.commission_pct ?? 0}/></label>
       <MoneyField label="Tổng tiền dự án trước thuế (₫)" initial={order?.amount ?? 0}/>

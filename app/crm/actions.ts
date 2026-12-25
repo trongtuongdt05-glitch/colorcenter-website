@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { designUrl } from './design-url';
 import { expenseAccess } from './expense-lock';
 import { currentCrmUser } from '../../lib/crm-auth';
 import { mutation, records, SupabaseRecordsError } from '../../lib/supabase';
@@ -17,7 +18,7 @@ const money = text.regex(/^(?:\d{1,13}|\d{1,3}(?:\.\d{3}){1,4})$/)
 const percentage = text.regex(/^\d{1,3}(?:[.,]\d{1,2})?$/)
   .transform(value => Number(value.replace(',', '.'))).pipe(z.number().max(100));
 const order = z.object({
-  designer:text.max(100), crew:text.max(8192), acceptance_day:optionalDate, warranty_until:optionalDate,
+  designer:text.max(2048).refine(value => !value || Boolean(designUrl(value))), crew:text.max(8192), acceptance_day:optionalDate, warranty_until:optionalDate,
   commission_pct:percentage,
   id, title:text.min(1).max(200), phone:text.max(32),
   address:text.max(300), assignee:text.max(100), notes:text.max(3000), source:z.enum(sources).or(z.literal('')).transform(value => value || null),
@@ -41,7 +42,8 @@ export async function saveOrder(form: FormData) {
   try {
     const schedule = {install_end_day:end, handover_day:end};
     if (editing) {
-      const [previous] = await records<Order>(`crm_orders?id=eq.${orderId}&select=install_day,handover_day`);
+      const [previous] = await records<Order>(`crm_orders?id=eq.${orderId}&select=install_day,handover_day,designer`);
+      if (previous?.designer && !designUrl(previous.designer) && !fields.designer) fields.designer = previous.designer;
       if (previous && !previous.install_day && !fields.install_day) schedule.handover_day = previous.handover_day;
       const rows = await records<Order>(`crm_orders?id=eq.${orderId}`,mutation('PATCH',{...fields,...schedule},'return=representation'));
       if (!rows.length) throw new Error('Order missing');

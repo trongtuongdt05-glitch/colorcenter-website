@@ -420,3 +420,49 @@
 .crm-ledger-empty{border:1px dashed #ddc9b9;border-radius:12px;background:#fffaf5;padding:20px;text-align:center}
 .crm-ledger-empty p{margin:4px 0 0;color:#695344}
 @media(max-width:740px){.crm-ledger-heading{align-items:flex-start}.crm-ledger-journal .crm-sheet-journal td:last-child{grid-column:1/-1}}
+
+/* CRM refresh: scoped to the CRM workspace, not the public website. */
+.crm-v2.workspace-shell{background:#f6f7f9;color:#242b36}
+.crm-v2 .crm{--crm-ink:#242b36;--crm-border:#e1e5eb;--crm-accent:#b64b16;max-width:1440px}
+.crm-v2 .crm-card{border-color:#e1e5eb;box-shadow:0 3px 14px #19283c08;border-radius:16px}
+.crm-v2 .crm h1{color:#202735;letter-spacing:-.035em}
+.crm-v2 .crm-identity{color:#596579}
+.crm-v2 .workspace-tabs a{border-radius:9px;transition:background .16s,color .16s}
+.crm-v2 .crm-fields label{color:#394454}
+.crm-v2 .crm-fields :is(input,select,textarea){border-radius:9px;border-color:#dce1e8}
+.crm-v2 .crm-fields :is(input,select,textarea):focus{border-color:#b64b16;box-shadow:0 0 0 3px #e8752518}
+.crm-v2 .crm-toolbar{gap:12px}
+.crm-team-intro{color:#596579;margin:0 0 22px;font-size:.95rem}
+.crm-team-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.crm-team-summary button{display:grid;gap:7px;text-align:left;padding:16px;border:1px solid #e1e5eb;background:#fff;border-radius:13px;color:#475569;cursor:pointer;font:inherit;min-width:0}
+.crm-team-summary button strong{font-size:1.75rem;line-height:1;color:#222b39;font-variant-numeric:tabular-nums}
+.crm-team-summary button[aria-pressed=true]{border-color:#d36a35;background:#fff6ef;box-shadow:0 0 0 1px #d36a35}
+.crm-team-filter{display:flex;align-items:end;gap:12px;flex-wrap:wrap;background:#fff;border:1px solid #e1e5eb;border-radius:13px;padding:14px}
+.crm-team-filter label{display:grid;gap:5px;font-size:.8rem;font-weight:700;color:#475569;flex:1 1 180px;min-width:0}
+.crm-team-filter label:first-child{flex:2 1 250px}
+.crm-team-filter>span{font-size:.82rem;color:#596579;padding:12px 4px}
+.crm-team-board .crm-team-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+.crm-team-board .crm-job{margin:0;min-width:0;display:flex;flex-direction:column;gap:16px;padding:20px;border-top:3px solid #d36a35}
+.crm-job-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px 12px}
+.crm-job-kicker{grid-column:1/-1;font-size:.7rem;letter-spacing:.1em;color:#667085;font-weight:750}
+.crm-v2 .crm-job-head h2{font-size:1.3rem;line-height:1.25;margin:0;overflow-wrap:anywhere;color:#202735}
+.crm-job-badge{font-size:.74rem;font-weight:700;border-radius:7px;padding:5px 9px;background:var(--tone-bg,#f1f4f8);color:var(--tone-fg,#475569);max-width:100%;overflow-wrap:anywhere}
+.crm-job-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.crm-job-details>div{background:#f6f8fb;border:1px solid #edf0f4;border-radius:9px;padding:11px 12px;min-width:0}
+.crm-job-wide{grid-column:1/-1}
+.crm-job-details dt,.crm-job-footer>span{font-size:.76rem;color:#596579;font-weight:650;margin:0 0 5px}
+.crm-job-details dd{margin:0;font-size:.94rem;font-weight:650;overflow-wrap:anywhere;line-height:1.5}
+.crm-job-scope{flex:1;min-width:0;border-top:1px solid #e8ecf1;padding-top:12px}
+.crm-job-scope h3{font-size:.82rem;color:#596579;margin:0 0 7px}
+.crm-job-scope p{margin:0;line-height:1.6;font-size:.92rem}
+.crm-job-footer{border-top:1px solid #e8ecf1;padding-top:12px}
+.crm-job-footer .crm-stage-select{margin:4px 0 0}
+.crm-job-footer select{border-radius:9px;min-height:44px;cursor:pointer}
+.crm .crm-design-link{display:inline-flex;align-items:center;gap:6px;color:#9b4219;background:#fff0e5;border:1px solid #f1d3bd;padding:5px 9px;border-radius:7px;font-size:.85rem;font-weight:700;text-decoration:none;max-width:100%;white-space:normal}
+.crm .crm-design-link:hover{background:#ffe2cc;text-decoration:underline}
+.crm-design-empty{color:#667085;font-weight:450;overflow-wrap:anywhere}
+.crm-design-field small{font-size:.75rem;font-weight:400;color:#667085}
+.crm-team-empty{grid-column:1/-1;text-align:center;padding:30px;color:#667085;background:#fff;border-radius:12px}
+@media(hover:hover){.crm-team-board .crm-job:hover{box-shadow:0 8px 24px #19283c12}.crm-team-summary button:hover{border-color:#d36a35}}
+@media(max-width:760px){.crm-team-board .crm-team-grid{grid-template-columns:1fr}.crm-team-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.crm-team-board .crm-job{padding:15px}.crm-job-head{grid-template-columns:minmax(0,1fr)}.crm-job-badge{justify-self:start}.crm-team-filter>span{padding:0}}
+@media(prefers-reduced-motion:reduce){.crm-v2 *{animation-duration:.01ms!important;transition-duration:.01ms!important}}

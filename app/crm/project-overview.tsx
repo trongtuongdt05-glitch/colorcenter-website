@@ -1,4 +1,5 @@
 'use client';
+import { DesignLink } from './design-link';
 
 import { readCrew } from './crew';
 import { useState } from 'react';
@@ -84,7 +85,7 @@ export function ProjectOverview({order, payments, expenses, sheets, spent}: {
   }
 
   function fields(values: (string | null | undefined)[][]) {
-    return values.map(([label,value]) => <div key={label}><dt>{label}</dt><dd data-empty={!value}>{value || 'Chưa cập nhật'}</dd></div>);
+    return values.map(([label,value]) => <div key={label}><dt>{label}</dt><dd data-empty={!value}>{label === 'Thiết kế' ? <DesignLink value={value ?? undefined}/> : value || 'Chưa cập nhật'}</dd></div>);
   }
 
   function metrics(values: [string, number | null][]) {

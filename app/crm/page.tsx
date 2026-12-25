@@ -94,7 +94,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
       }) : [],
     ]);
   } catch {
-    return <main className="workspace-shell">{header}<div className="crm workspace-content"><p role="alert" className="crm-alert">Không tải được dữ liệu CRM. Kiểm tra kết nối Supabase và cấu hình bảng CRM.</p></div></main>;
+    return <main className="workspace-shell crm-v2">{header}<div className="crm workspace-content"><p role="alert" className="crm-alert">Không tải được dữ liệu CRM. Kiểm tra kết nối Supabase và cấu hình bảng CRM.</p></div></main>;
   }
   if (tab === 'orders' && legacyExpensesUnavailable) orderExpensesUnavailable = true;
   const spent = new Map<string, number>();

@@ -27,7 +27,7 @@ export function TeamBoard({items}: {items: Work[]}) {
           <div className="crm-job-wide"><dt>Đội thi công</dt><dd>{readCrew(item.crew).map(row=>row.name).join(', ') || 'Chưa phân công'}</dd></div>
         </dl>
         <div className="crm-job-scope"><h3>Hạng mục & ghi chú</h3><p className="crm-job-notes">{item.notes || 'Chưa có ghi chú.'}</p></div>
-        <footer className="crm-job-footer"><span>Cập nhật tiến độ</span><QuickProgress order={item}/></footer>
+        <div className="crm-job-footer"><span>Cập nhật tiến độ</span><QuickProgress order={item}/></div>
       </section>)}
     </div>
   </div>;

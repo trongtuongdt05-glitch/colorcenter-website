@@ -3,9 +3,9 @@
 import Link from 'next/link';
 import type { Employee, StockMaterial } from './operations-model';
 import { ExpenseSheetPng } from './expense-sheet-png';
-import { LaborPrint, laborPrintStyles } from './labor-print';
+import { LaborPrintButton } from './labor-print-button';
 import { ActionIcon, ExcelLink } from './action-icon';
-import { useActionState, useRef, useState } from 'react';
+import { useActionState, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { deleteExpense } from './actions';
 import { saveExpenseSheet } from './expense-sheet-actions';
@@ -70,41 +70,7 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,walletBala
   const project = orders.find(order=>order.id===orderId);
   const projectName = project?.title ?? '';
   const employeeNames = new Set(employees.map(employee=>employee.name));
-  const printRef = useRef<HTMLDivElement>(null);
   const [printDay,setPrintDay] = useState<string|null>(sheet?.expense_day ?? today);
-  const [printing,setPrinting] = useState(false);
-  const [printError,setPrintError] = useState('');
-  async function printLabor() {
-    if (!printRef.current) return;
-    const frame = document.createElement('iframe');
-    frame.title = 'In phiếu chi nhân công';
-    frame.style.cssText = 'position:fixed;width:1px;height:1px;border:0';
-    document.body.append(frame);
-    const doc = frame.contentDocument;
-    const page = frame.contentWindow;
-    if (!doc || !page) { frame.remove(); return; }
-    setPrinting(true);
-    setPrintError('');
-    try {
-      const css = doc.createElement('style');
-      css.textContent = laborPrintStyles;
-      doc.title = 'Phiếu chi nhân công · Color Center';
-      doc.documentElement.lang = 'vi';
-      doc.head.append(css);
-      doc.body.append(doc.importNode(printRef.current,true));
-      doc.body.firstElementChild?.removeAttribute('hidden');
-      doc.body.querySelector('article')?.removeAttribute('hidden');
-      await Promise.all(Array.from(doc.images,image => image.decode()));
-      page.addEventListener('afterprint',()=>frame.remove(),{once:true});
-      page.focus();
-      page.print();
-    } catch {
-      frame.remove();
-      setPrintError('Không tải được bản in. Vui lòng thử lại.');
-    } finally {
-      setPrinting(false);
-    }
-  }
   function set<K extends keyof SheetDetails>(key:K,value:SheetDetails[K]) {
     setDetails(previous=>({...previous,[key]:value}));
   }
@@ -274,7 +240,9 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,walletBala
         <div><span>Tổng sau TNCN</span><strong>{currency(totals.labor-totals.pit)}</strong></div>
       </div>
       <div className="crm-action-group crm-labor-actions">
-        <button type="button" className="button compact outline" disabled={!details.labor.length || printing} onClick={printLabor}>{printing ? 'Đang chuẩn bị…' : 'In phiếu nhân công'}</button>
+        <LaborPrintButton project={projectName} day={printDay ? dateLabel(printDay) : ''}
+          code={sheet ? sheet.id.slice(0,8).toUpperCase() : 'Bản tổng hợp'} details={details} gross={totals.labor} tax={totals.pit}
+          shifts={syncedLabor.flatMap(item=>item.details.labor.map(row=>({row,factor:item.details.overtimeFactor,source:'Ca đã đồng bộ'})))}/>
         {sheet && <ExcelLink href={`/crm/export?type=labor&order=${sheet.order_id}&sheet=${sheet.id}`}/>}
       </div>
       {orderId && <details className="crm-attendance-expenses">
@@ -286,11 +254,6 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,walletBala
           <strong>{currency(sheetTotals(sheet.details).spent)}</strong>
         </li>)}</ul> : <p>Chưa có ca đồng bộ trong khoảng ngày đang xem.</p>}
       </details>}
-      {printError && <p role="alert">{printError}</p>}
-      <div ref={printRef} hidden>
-        <LaborPrint project={orders.find(order=>order.id===orderId)?.title ?? ''} day={printDay ? dateLabel(printDay) : ''}
-          code={sheet ? sheet.id.slice(0,8).toUpperCase() : 'Chưa lưu'} details={details} gross={totals.labor} tax={totals.pit}/>
-      </div>
     </section>
     </div>
     </div>

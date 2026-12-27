@@ -1,3 +1,7 @@
+import { crmDateRange } from './date-range';
+import { DateRangeFields } from './date-range-fields';
+import { LaborPrintButton } from './labor-print-button';
+import { defaultSheet } from './expense-sheet-model';
 import { ActionIcon } from './action-icon';
 import { attendancePay } from './operations-model';
 import { sheetMoney } from './expense-sheet-model';
@@ -67,8 +71,8 @@ export function MaterialList({materials,editing,archived=false}: {materials:Stoc
     {!materials.length && <p>Chưa có vật tư trong danh mục.</p>}
   </section></div>;
 }
-export async function AttendanceList({employees,orders,today,editing,day,staff,open}: {
-  employees:Employee[];orders:Pick<Order,'id'|'title'>[];today:string;editing?:string;day?:string;staff?:boolean;open?:boolean;
+export async function AttendanceList({employees,orders,today,editing,day,staff,open,period,from,to}: {
+  employees:Employee[];orders:Pick<Order,'id'|'title'>[];today:string;editing?:string;day?:string;period?:string;from?:string;to?:string;staff?:boolean;open?:boolean;
 }) {
   const own = staff ? employees[0] : undefined;
   if (staff && !own) return <p className="crm-alert">Tài khoản chưa liên kết hồ sơ nhân viên. Vui lòng liên hệ quản lý cấp cao.</p>;
@@ -84,7 +88,23 @@ export async function AttendanceList({employees,orders,today,editing,day,staff,o
   const days = new Date(Date.UTC(year,number,0)).getUTCDate();
   const offset = (first.getUTCDay()+6)%7;
   const href = (date:string)=>`/crm?tab=attendance&day=${date}`;
-  const filters:Record<string,string> = {and:`(work_day.gte.${month}-01,work_day.lt.${next})`};
+  const todayDate = new Date(today+'T00:00:00Z');
+  const weekStart = new Date(todayDate);
+  weekStart.setUTCDate(todayDate.getUTCDate() - (todayDate.getUTCDay()+6)%7);
+  const weekEnd = new Date(weekStart);
+  weekEnd.setUTCDate(weekStart.getUTCDate()+6);
+  const monthEnd = new Date(Date.UTC(todayDate.getUTCFullYear(),todayDate.getUTCMonth()+1,0));
+  const range = period === 'week' ? crmDateRange(dateLabel(iso(weekStart)),dateLabel(iso(weekEnd)))
+    : period === 'month' ? crmDateRange(dateLabel(today.slice(0,7)+'-01'),dateLabel(iso(monthEnd)))
+    : crmDateRange(from,to);
+  const calendarFilter = `and(work_day.gte.${month}-01,work_day.lt.${next})`;
+  const periodFilters = [
+    range.start && `work_day.gte.${range.start}`,
+    range.end && `work_day.lte.${range.end}`,
+  ].filter(Boolean).join(',');
+  const filters:Record<string,string> = range.active
+    ? {or:`(${calendarFilter},and(${periodFilters}))`}
+    : {and:`(work_day.gte.${month}-01,work_day.lt.${next})`};
   if (own) filters.employee_id = 'eq.' + own.id;
   const [attendance, wallet] = await Promise.all([
     allRows<Attendance>('crm_attendance',filters).catch(()=>null),
@@ -98,12 +118,25 @@ export async function AttendanceList({employees,orders,today,editing,day,staff,o
     day.extraMinutes += attendancePay(item).extraMinutes;
     counts.set(item.work_day,day);
   }
-  const rows = attendance.filter(item=>item.work_day===chosen).sort((a,b)=>a.start_time.localeCompare(b.start_time));
+  const rows = attendance.filter(item=>range.active ? range.includes(item.work_day) : item.work_day===chosen)
+    .sort((a,b)=>a.work_day.localeCompare(b.work_day) || a.start_time.localeCompare(b.start_time));
   const employeeNames = new Map(employees.map(item=>[item.id,item.name]));
   const orderNames = new Map(orders.map(item=>[item.id,item.title]));
   const decimal = new Intl.NumberFormat('vi-VN',{maximumFractionDigits:3});
   const hours = (minutes:number)=>decimal.format(minutes/60);
-  const chosenTotal = counts.get(chosen);
+  const reportPeriod = period === 'week' ? 'Tuần này' : period === 'month' ? 'Tháng này'
+    : range.active ? [range.start && 'Từ '+dateLabel(range.start),range.end && 'đến '+dateLabel(range.end)].filter(Boolean).join(' ')
+    : dateLabel(chosen);
+  const reportShifts = staff ? [] : rows.map(item=>{
+    const pay = attendancePay(item);
+    return {
+      row:{name:employeeNames.get(item.employee_id) ?? 'Nhân viên',workDay:item.work_day,days:pay.regularMinutes/480,
+        dailyRate:item.daily_rate,overtime:0,overtimeRate:null,
+        overtimeEntries:pay.extraMinutes ? [{day:item.work_day,hours:pay.extraMinutes/60,rate:null,note:item.note}] : []},
+      factor:item.overtime_factor,
+      source:orderNames.get(item.order_id) ?? 'Ca chấm công',
+    };
+  });
   return <div className="crm-stack">
     {own && <section className="crm-card crm-toolbar crm-personal-fund" aria-label="Tồn quỹ của tôi">
       <div>
@@ -147,26 +180,42 @@ export async function AttendanceList({employees,orders,today,editing,day,staff,o
           <div className="crm-full crm-action-group"><button className="button">Lưu chấm công</button>{row && <Link href={href(chosen)+'&open=1'}>Thêm ca mới</Link>}</div>
         </form>}
     </section></AttendanceDialog>}
-    <section className="crm-card crm-att-journal">
-      <div className="crm-toolbar"><div><h2>Các ca ngày {dateLabel(chosen)}</h2>
-        {!!chosenTotal && <p>{chosenTotal.count} ca · Tăng ca {hours(chosenTotal.extraMinutes)} giờ</p>}
-      </div><Link className="button compact outline" href={href(chosen)+'&open=1'} aria-haspopup="dialog"><ActionIcon kind="clock"/> Ghi ca</Link></div>
+    <section className="crm-card crm-att-journal" id="ca-lam">
+      <div className="crm-toolbar"><div><h2>Ca làm · {reportPeriod}</h2>
+        <p>{rows.length} ca · Tăng ca {hours(rows.reduce((sum,item)=>sum+attendancePay(item).extraMinutes,0))} giờ</p>
+      </div><div className="crm-action-group">
+        {!staff && <LaborPrintButton project="Các dự án trong danh sách" day={range.active ? [range.start && dateLabel(range.start),range.end && dateLabel(range.end)].filter(Boolean).join(' – ') : dateLabel(chosen)}
+          code="Chấm công" details={defaultSheet} gross={0} tax={0} shifts={reportShifts}/>}
+        <Link className="button compact outline" href={href(chosen)+'&open=1'} aria-haspopup="dialog"><ActionIcon kind="clock"/> Ghi ca</Link>
+      </div></div>
+      <div className="crm-action-group">
+        <Link className="button compact outline" href={href(today)+'&period=week#ca-lam'} aria-current={period==='week' ? 'true' : undefined}>Tuần này</Link>
+        <Link className="button compact outline" href={href(today)+'&period=month#ca-lam'} aria-current={period==='month' ? 'true' : undefined}>Tháng này</Link>
+        {range.active && <Link href={href(chosen)+'#ca-lam'}>Xem ngày đã chọn</Link>}
+      </div>
+      <form className="crm-filter crm-time-filter" action="/crm#ca-lam">
+        <input type="hidden" name="tab" value="attendance"/>
+        <input type="hidden" name="day" value={chosen}/>
+        <DateRangeFields range={range}/>
+        <button className="button compact">Lọc thời gian</button>
+      </form>
+      {range.error && <p className="crm-alert" role="alert">{range.error}</p>}
       {rows.length ? <div className="crm-table"><table><thead><tr><th>Nhân viên</th><th>Dự án</th><th>Ca làm</th><th>Công thường</th><th>Tăng ca</th>{!staff && <><th>Tổng tiền</th><th>Thao tác</th></>}</tr></thead><tbody>
         {rows.map(item=>{
           const pay = attendancePay(item);
           return <tr key={item.id}>
             <td data-label="Nhân viên"><strong>{employeeNames.get(item.employee_id)}</strong></td>
             <td data-label="Dự án">{orderNames.get(item.order_id)}</td>
-            <td data-label="Ca làm"><span className="crm-att-value">{item.start_time.slice(0,5)}–{item.end_time.slice(0,5)}</span><small>{hours(item.work_minutes)} giờ thực làm</small></td>
+            <td data-label="Ca làm"><span className="crm-att-value">{item.start_time.slice(0,5)}–{item.end_time.slice(0,5)}</span><small>{range.active && dateLabel(item.work_day)+' · '}{hours(item.work_minutes)} giờ thực làm</small></td>
             <td data-label="Công thường" className="crm-att-numeric"><span className="crm-att-value">{hours(pay.regularMinutes)} giờ · {decimal.format(pay.regularMinutes/480)} công</span>{!staff && <small>{sheetMoney(pay.base)}</small>}</td>
             <td data-label="Tăng ca" className="crm-att-numeric"><span className="crm-att-value">{hours(pay.extraMinutes)} giờ</span>{!staff && <small>{sheetMoney(pay.extra)}</small>}</td>
             {!staff && <>
               <td data-label="Tổng tiền" className="crm-att-numeric"><strong className="crm-att-value">{sheetMoney(pay.total)}</strong></td>
-              <td data-label="Thao tác"><Link className="crm-expense-icon" aria-label="Sửa ca làm" title="Sửa ca làm" href={`${href(chosen)}&edit=${item.id}`}><ActionIcon kind="edit"/></Link></td>
+              <td data-label="Thao tác"><Link className="crm-expense-icon" aria-label="Sửa ca làm" title="Sửa ca làm" href={`${href(item.work_day)}&edit=${item.id}`}><ActionIcon kind="edit"/></Link></td>
             </>}
           </tr>;
         })}
-      </tbody></table></div> : <p>Chưa có ca làm trong ngày này.</p>}
+      </tbody></table></div> : <p>Chưa có ca làm trong thời gian đã chọn.</p>}
     </section>
   </div>;
 }

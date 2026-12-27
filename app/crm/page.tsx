@@ -29,7 +29,7 @@ import './crm.css';
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: 'CRM | Color Center', robots: { index: false, follow: false } };
-const tabs = { overview: 'Tổng quan', orders: 'Dự án', expenses: 'Sổ chi', calendar: 'Lịch triển khai', customers: 'Lead/Khách hàng', employees:'Nhân viên', attendance:'Chấm công', materials:'Kho vật tư' };
+const tabs = { overview: 'Tổng quan', orders: 'Dự án', expenses: 'Sổ chi', calendar: 'Lịch triển khai', customers: 'Khách hàng', employees:'Nhân viên', attendance:'Chấm công', materials:'Kho vật tư' };
 const navIcons:Record<string,ActionIconKind> = {overview:'dashboard',orders:'project',expenses:'wallet',calendar:'calendar',customers:'people',attendance:'clock',employees:'account',materials:'stock',fund:'wallet'};
 export default async function Crm({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const user = await currentCrmUser();
@@ -64,9 +64,9 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
   const alerts = <>{query.error && <p role="alert" className="crm-alert">{error}</p>}{(query.saved === '1' || query.deleted === '1') && <p role="status" className="crm-status">{query.deleted === '1' ? 'Đã xóa dự án.' : 'Đã lưu thay đổi.'}</p>}</>;
   const header = <AdminBar area="crm" actions={user.role === 'senior' && <Link className="button compact outline" href="/crm?tab=accounts"><ActionIcon kind="account"/> Tài khoản</Link>}>
     <nav className="workspace-tabs crm-nav-groups" aria-label="Mục CRM">
-      <div className="crm-nav-main">{Object.entries(availableTabs).filter(([key])=>!['accounts','employees','materials'].includes(key)).map(([key,label]) =>
+      <div className="crm-nav-main">{Object.entries(availableTabs).filter(([key])=>!['accounts','customers','employees','materials'].includes(key)).map(([key,label]) =>
         <Link key={key} href={`/crm?tab=${key}`} aria-current={activeTab === key ? 'page' : undefined}><ActionIcon kind={navIcons[key]}/><span>{label}</span><TabPending/></Link>)}</div>
-      {!staff && <div className="crm-nav-catalog" aria-label="Danh mục">{(['employees','materials'] as const).map(key=>
+      {!staff && <div className="crm-nav-catalog" aria-label="Danh mục">{(['customers','employees','materials'] as const).map(key=>
         <Link key={key} href={`/crm?tab=${key}`} aria-current={activeTab === key ? 'page' : undefined}><ActionIcon kind={navIcons[key]}/><span>{tabs[key]}</span><TabPending/></Link>)}</div>}
     </nav>
   </AdminBar>;
@@ -103,7 +103,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
       {unavailable ? <p className="crm-alert">Chưa tải được danh mục. Kiểm tra cấu hình cơ sở dữ liệu CRM.</p>
         : tab === 'employees' ? <EmployeeList employees={(employees ?? []).filter(item=>Boolean(item.archived_at)===(query.archived==='1'))} editing={query.edit} archived={query.archived==='1'}/>
         : tab === 'materials' ? <MaterialList materials={(materials ?? []).filter(item=>Boolean(item.archived_at)===(query.archived==='1'))} editing={query.edit} archived={query.archived==='1'}/>
-        : <AttendanceList employees={employees ?? []} orders={operationOrders} today={today} editing={query.edit} day={query.day} staff={staff} open={query.open === '1' || Boolean(query.error && query.day)}/>}
+        : <AttendanceList employees={employees ?? []} orders={operationOrders} today={today} editing={query.edit} day={query.day} period={query.period} from={query.from} to={query.to} staff={staff} open={query.open === '1' || Boolean(query.error && query.day)}/>}
     </div></main>;
   }
   const range = query.range === 'day' || query.range === 'week' || query.range === 'year' ? query.range : 'month';

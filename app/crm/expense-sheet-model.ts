@@ -1,7 +1,8 @@
 export type Material = {materialId?:string; item:string; quantity:number; unitPrice:number; note:string};
-export type OvertimeEntry = {day:string; hours:number; rate:number|null; note:string};
-export type Labor = {name:string; days:number; dailyRate:number; overtime:number; overtimeRate:number|null; workDay?:string; overtimeEntries?:OvertimeEntry[]};
-export type Advance = {day:string; amount:number; note:string; recipient?:string};
+export type OvertimeEntry = {day:string; hours:number; rate:number|null; note:string; start?:string; end?:string};
+export type LaborAllowance = {description:string;amount:number};
+export type Labor = {name:string; days:number; dailyRate:number; overtime:number; overtimeRate:number|null; workDay?:string; overtimeEntries?:OvertimeEntry[]; allowances?:LaborAllowance[]};
+export type Advance = {day:string; amount:number; note:string; recipient?:string; scope?:'material'; fundCode?:string};
 export type SheetDetails = {
   attendanceId?:string;
   vat:number; pit:number; overtimeFactor:number;
@@ -13,6 +14,12 @@ export const defaultSheet:SheetDetails = {vat:8, pit:10, overtimeFactor:1.5, mat
 export const materialAmount = (row:Material) => Math.round(row.quantity * row.unitPrice);
 // Existing sheets store overtime and any override rate per workday.
 export const hoursPerWorkday = 8;
+export function hoursBetween(start?:string,end?:string) {
+  const valid = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+  if (!start || !end || !valid.test(start) || !valid.test(end) || start === end) return null;
+  const minutes = (time:string)=>Number(time.slice(0,2))*60 + Number(time.slice(3));
+  return ((minutes(end)-minutes(start)+1440)%1440)/60;
+}
 export const overtimeHours = (row:Labor) => Math.round((row.overtimeEntries
   ? row.overtimeEntries.reduce((sum,entry)=>sum + entry.hours,0)
   : row.overtime * hoursPerWorkday) * 100) / 100;
@@ -25,8 +32,15 @@ export function wage(row:Labor, factor:number) {
   const extra = row.overtimeEntries
     ? row.overtimeEntries.reduce((sum,entry)=>sum + overtimeEntryAmount(entry,row,factor),0)
     : Math.round(row.overtime * overtimeRate(row,factor));
-  return {base, extra, gross:base + extra};
+  const allowance = (row.allowances ?? []).reduce((sum,item)=>sum+item.amount,0);
+  return {base, extra, allowance, gross:base + extra + allowance};
 }
+export function materialAdvanceTotals(sheet:SheetDetails) {
+  const advance = sheet.advances.filter(row=>row.scope === 'material').reduce((sum,row)=>sum+row.amount,0);
+  const base = sheet.materials.reduce((sum,row)=>sum+materialAmount(row),0);
+  return {advance,balance:advance-base-Math.round(base*sheet.vat/100)};
+}
+
 export function sheetTotals(sheet:SheetDetails) {
   const material = sheet.materials.reduce((sum,row)=>sum + materialAmount(row),0);
   const vat = Math.round(material * sheet.vat / 100);

@@ -54,11 +54,12 @@ export async function saveAttendance(form:FormData) {
   if (!parsed.success) redirect(url + '&error=input');
   const {id:key,employee_id,...values} = parsed.data;
   const target = url + '&day=' + values.work_day;
-  if (actor.role === 'staff' && key) redirect(target + '&error=attendance-own');
-  if (actor.role !== 'staff' && !employee_id) redirect(target + '&error=input');
+  const retry = target + '&open=1' + (key && actor.role !== 'staff' ? '&edit=' + key : '');
+  if (actor.role === 'staff' && key) redirect(retry + '&error=attendance-own');
+  if (actor.role !== 'staff' && !employee_id) redirect(retry + '&error=input');
   const minutes = (value:string) => Number(value.slice(0,2))*60 + Number(value.slice(3));
   const elapsed = (minutes(values.end_time)-minutes(values.start_time)+1440)%1440;
-  if (!elapsed) redirect(target + '&error=attendance-hours');
+  if (!elapsed) redirect(retry + '&error=attendance-hours');
   if (key && actor.role === 'manager') {
     const access = await expenseAccess('crm_expense_sheets',key,values.order_id).catch(()=>null);
     if (!access) redirect(url + '&error=attendance-save');
@@ -72,7 +73,7 @@ export async function saveAttendance(form:FormData) {
     const daily_rate = previous?.employee_id === worker.id ? previous.daily_rate : worker.daily_rate;
     await store('crm_attendance',key,{...values,employee_id:worker.id,daily_rate,
       break_minutes:previous?.break_minutes ?? 0,overtime_factor:previous?.overtime_factor ?? 1.5});
-  } catch { redirect(target + '&error=attendance-save'); }
+  } catch { redirect(retry + '&error=attendance-save'); }
   revalidatePath('/crm');
   redirect(target + '&saved=1');
 }

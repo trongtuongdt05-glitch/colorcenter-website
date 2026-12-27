@@ -87,3 +87,5 @@
   .workspace-shell .admin-panel :is(input,textarea,select) {font-size:16px}
 }
 @media(prefers-reduced-motion:reduce) {.workspace-bar :is(a,button) {transition:none}}
+
+.workspace-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto;flex-shrink:0}

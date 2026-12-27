@@ -9,7 +9,7 @@ export function AdminBar({area, children, actions}: {area:'cpanel'|'crm';childre
         <img src="/media/crm-color-c.webp" alt="" width={48} height={48}/>
         <strong>Color C <span className="workspace-area">{area === 'crm' ? 'CRM' : 'CPanel'}</span></strong>
       </Link>
-      <div style={{display:'flex',alignItems:'center',gap:10}}>{actions}<form action="/api/admin-session" method="post">
+      <div className="workspace-actions">{actions}<form action="/api/admin-session" method="post">
         <input type="hidden" name="area" value={area}/>
         <button name="action" value="logout">Đăng xuất</button>
       </form></div>

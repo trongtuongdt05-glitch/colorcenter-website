@@ -52,6 +52,7 @@ export function LaborPrint({project,day,code,details,gross,tax}: {
           <thead><tr>{['Ngày tăng ca','Số giờ','Đơn giá/giờ','Thành tiền','Ghi chú'].map(label=><th key={label}>{label}</th>)}</tr></thead>
           <tbody>{row.overtimeEntries.map((entry,i)=><tr key={i}><td>{entry.day}</td><td className="num">{entry.hours}</td><td className="num">{sheetMoney(entry.rate ?? overtimeHourlyRate(row,details.overtimeFactor))}</td><td className="num">{sheetMoney(overtimeEntryAmount(entry,row,details.overtimeFactor))}</td><td>{entry.note || '—'}</td></tr>)}</tbody>
         </table>}
+        {!!row.allowances?.length && <p>Phụ cấp: {row.allowances.map(item=>item.description + ' · ' + sheetMoney(item.amount)).join('; ')}</p>}
         {!row.overtimeEntries && row.overtime > 0 && <p>Tăng ca: {overtimeHours(row)} giờ · {sheetMoney(pay.extra)}</p>}
       </section>;
     })}

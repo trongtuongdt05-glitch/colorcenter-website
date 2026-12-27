@@ -60,8 +60,12 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
     : query.error === 'dates' ? 'Nhập ngày bắt đầu và số ngày thi công hợp lệ.' : query.error === 'input' ? 'Vui lòng kiểm tra các trường và thử lại.' : 'Chưa lưu được. Vui lòng thử lại.';
   const alerts = <>{query.error && <p role="alert" className="crm-alert">{error}</p>}{(query.saved === '1' || query.deleted === '1') && <p role="status" className="crm-status">{query.deleted === '1' ? 'Đã xóa dự án.' : 'Đã lưu thay đổi.'}</p>}</>;
   const header = <AdminBar area="crm" actions={user.role === 'senior' && <Link className="button compact outline" href="/crm?tab=accounts">Tài khoản</Link>}>
-    <nav className="workspace-tabs" aria-label="Mục CRM">{Object.entries(availableTabs).filter(([key])=>key !== 'accounts').map(([key,label]) =>
-      <Link key={key} href={`/crm?tab=${key}`} aria-current={activeTab === key ? 'page' : undefined}>{label}<TabPending/></Link>)}</nav>
+    <nav className="workspace-tabs crm-nav-groups" aria-label="Mục CRM">
+      <div className="crm-nav-main">{Object.entries(availableTabs).filter(([key])=>!['accounts','employees','materials'].includes(key)).map(([key,label]) =>
+        <Link key={key} href={`/crm?tab=${key}`} aria-current={activeTab === key ? 'page' : undefined}>{label}<TabPending/></Link>)}</div>
+      {!staff && <div className="crm-nav-catalog" aria-label="Danh mục">{(['employees','materials'] as const).map(key=>
+        <Link key={key} href={`/crm?tab=${key}`} aria-current={activeTab === key ? 'page' : undefined}>{tabs[key]}<TabPending/></Link>)}</div>}
+    </nav>
   </AdminBar>;
   const identity = <div className="crm-identity"><span className="crm-eyebrow">CRM COLOR C</span><span>{user.name} · {crmRoleNames[user.role]}</span></div>;
   if ((staff && activeTab !== 'attendance') || activeTab === 'accounts') return <main className="workspace-shell crm-v2">{header}
@@ -84,7 +88,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
       {unavailable ? <p className="crm-alert">Chưa tải được danh mục. Kiểm tra cấu hình cơ sở dữ liệu CRM.</p>
         : tab === 'employees' ? <EmployeeList employees={employees ?? []} editing={query.edit}/>
         : tab === 'materials' ? <MaterialList materials={materials ?? []} editing={query.edit}/>
-        : <AttendanceList employees={employees ?? []} orders={operationOrders} today={today} editing={query.edit} day={query.day} staff={staff}/>}
+        : <AttendanceList employees={employees ?? []} orders={operationOrders} today={today} editing={query.edit} day={query.day} staff={staff} open={query.open === '1' || Boolean(query.error && query.day)}/>}
     </div></main>;
   }
   const range = query.range === 'day' || query.range === 'week' || query.range === 'year' ? query.range : 'month';

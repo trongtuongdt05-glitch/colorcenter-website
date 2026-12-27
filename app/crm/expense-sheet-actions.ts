@@ -7,7 +7,7 @@ import { expenseAccess } from './expense-lock';
 import { currentCrmUser } from '../../lib/crm-auth';
 import { mutation, records } from '../../lib/supabase';
 import { parseDisplayDate } from './model';
-import { sheetTotals } from './expense-sheet-model';
+import { hoursBetween, sheetTotals } from './expense-sheet-model';
 
 const url = '/crm?tab=expenses';
 const uuid = z.string().uuid();
@@ -16,12 +16,22 @@ const amount = z.number().int().min(0).max(1_000_000_000_000);
 const count = z.number().min(0).max(10000);
 const name = z.string().trim().min(1).max(160);
 const note = z.string().trim().max(500);
+const shift = z.object({
+  day:displayDate,hours:count,rate:amount.nullable(),note,start:z.string().max(5).optional(),end:z.string().max(5).optional(),
+}).transform((entry,context)=>{
+  const hours = entry.start || entry.end ? hoursBetween(entry.start,entry.end) : entry.hours;
+  if (!hours) {
+    context.addIssue({code:'custom',path:['hours'],message:'Giờ tăng ca không hợp lệ.'});
+    return z.NEVER;
+  }
+  return {...entry,hours};
+});
 const sheetSchema = z.object({
   vat:z.number().min(0).max(100), pit:z.number().min(0).max(100), overtimeFactor:z.number().min(0).max(10),
   materials:z.array(z.object({materialId:uuid.optional(),item:name,quantity:count.positive(),unitPrice:amount,note})).max(50),
   labor:z.array(z.object({name,days:count,dailyRate:amount,overtime:count,overtimeRate:amount.nullable(),workDay:displayDate.optional(),
-    overtimeEntries:z.array(z.object({day:displayDate,hours:count.positive(),rate:amount.nullable(),note})).max(50).optional()})).max(50),
-  advances:z.array(z.object({day:displayDate,amount:amount.positive(),note,recipient:z.string().trim().max(160).optional()})).max(50),
+    overtimeEntries:z.array(shift).max(50).optional(), allowances:z.array(z.object({description:name,amount})).max(50).optional()})).max(50),
+  advances:z.array(z.object({day:displayDate,amount:amount.positive(),note,recipient:z.string().trim().max(160).optional(),scope:z.literal('material').optional(),fundCode:z.string().trim().max(60).optional()})).max(50),
 });
 
 export type ExpenseSheetState = {message?:string; fields?:Record<string,string>};

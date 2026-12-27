@@ -1,6 +1,7 @@
 'use client';
 
 import type { StockMaterial } from './operations-model';
+import { ExpenseSheetPng } from './expense-sheet-png';
 import { LaborPrint, laborPrintStyles } from './labor-print';
 import { ActionIcon, ExcelLink } from './action-icon';
 import { useActionState, useRef, useState } from 'react';
@@ -9,7 +10,7 @@ import { deleteExpense } from './actions';
 import { saveExpenseSheet } from './expense-sheet-actions';
 import { DateField } from './fields';
 import { dateLabel } from './model';
-import { defaultSheet, sheetMoney as currency, materialAmount, overtimeEntryAmount, overtimeHourlyRate, overtimeHours, sheetTotals, wage, type ExpenseSheet, type OvertimeEntry, type SheetDetails } from './expense-sheet-model';
+import { defaultSheet, sheetMoney as currency, materialAmount, materialAdvanceTotals, hoursBetween, overtimeEntryAmount, overtimeHourlyRate, overtimeHours, sheetTotals, wage, type ExpenseSheet, type OvertimeEntry, type SheetDetails } from './expense-sheet-model';
 
 type ProjectOption = {id:string; title:string; order_code?:string; crewNames?:string[]};
 
@@ -59,6 +60,11 @@ export function ExpenseSheetForm({id,today,orders,materials,sheet,initialProject
     advances:sheet.details.advances.map(row=>({...row,day:dateLabel(row.day)})),
   } : defaultSheet);
   const totals = sheetTotals(details);
+  const materialFund = materialAdvanceTotals(details);
+  const projectName = orders.find(order=>order.id===orderId)?.title ?? '';
+  const attendanceUrl = `/crm?tab=attendance&day=${sheet?.expense_day ?? today}`;
+  const attendanceDialog = useRef<HTMLDialogElement>(null);
+  const [attendanceOpen,setAttendanceOpen] = useState(false);
   const printRef = useRef<HTMLDivElement>(null);
   const [printDay,setPrintDay] = useState<string|null>(sheet?.expense_day ?? today);
   const [printing,setPrinting] = useState(false);
@@ -109,6 +115,12 @@ export function ExpenseSheetForm({id,today,orders,materials,sheet,initialProject
       id={`crm-delete-legacy-${id}-${entry.id}`} action={deleteExpense} hidden>
       <input type="hidden" name="id" value={entry.id}/>
     </form>)}
+    <dialog ref={attendanceDialog} className="crm-att-dialog crm-att-embedded" aria-labelledby={`attendance-window-${id}`} onClose={()=>setAttendanceOpen(false)}>
+      <div className="crm-toolbar crm-att-dialog-actions"><strong id={`attendance-window-${id}`}>Lịch chấm công</strong>
+        <button type="button" className="button compact outline" onClick={()=>attendanceDialog.current?.close()}>Đóng</button>
+      </div>
+      {attendanceOpen && <iframe src={attendanceUrl} title="Lịch chấm công CRM"/>}
+    </dialog>
     <form action={action} className="crm-sheet-form">
     <input type="hidden" name="id" value={id}/>
     <input type="hidden" name="revision" value={sheet?.revision ?? ''}/>
@@ -146,12 +158,15 @@ export function ExpenseSheetForm({id,today,orders,materials,sheet,initialProject
     </section>}
     <details className="crm-sheet-settings"><summary>Cấu hình phiếu <span>{details.vat}% VAT · {details.pit}% TNCN · ×{details.overtimeFactor} tăng ca</span></summary>
       <div className="crm-fields">
-        <label>VAT vật tư (%)<Num label="VAT vật tư (%)" value={details.vat} step={.01} max={100} change={value=>set('vat',value??0)}/></label>
         <label>Hệ số tăng ca<Num label="Hệ số tăng ca" value={details.overtimeFactor} step={.01} max={10} change={value=>set('overtimeFactor',value??0)}/></label>
       </div>
     </details>
 
-    <section className="crm-sheet-block"><h3>Vật tư <span>VAT {details.vat}%</span></h3>
+    <section className="crm-sheet-block crm-material-voucher">
+      <div className="crm-toolbar"><h3>Phiếu chi vật tư</h3>{sheet && <div className="crm-action-group">
+        <ExpenseSheetPng sheet={sheet} project={projectName} scope="materials"/>
+        <ExcelLink href={`/crm/export?type=materials&order=${sheet.order_id}&sheet=${sheet.id}`}/>
+      </div>}</div>
       {details.materials.map((row,i)=><div className="crm-sheet-row" key={i}>
         {!!materials.length && <label>Chọn mã vật tư<select value={row.materialId ?? ''} onChange={event=>{
           const material = materials.find(item=>item.id === event.currentTarget.value);
@@ -165,13 +180,44 @@ export function ExpenseSheetForm({id,today,orders,materials,sheet,initialProject
         <div className="crm-sheet-line-total"><span>Thành tiền</span><strong>{currency(materialAmount(row))}</strong><button type="button" className="crm-expense-icon crm-expense-delete" aria-label="Bỏ dòng" title="Bỏ dòng" onClick={()=>remove('materials',i)}><ActionIcon kind="delete"/></button></div>
       </div>)}
       <div className="crm-sheet-subtotal"><AddRow label="Thêm vật tư" disabled={details.materials.length>=50} onClick={()=>set('materials',[...details.materials,{item:'',quantity:1,unitPrice:0,note:''}])}/>
-        <span>TT vật tư gồm VAT <strong>{currency(totals.material+totals.vat)}</strong></span>
+
+      </div>
+      <div className="crm-labor-income crm-material-totals">
+        <div><span>Trước VAT</span><strong>{currency(totals.material)}</strong></div>
+        <label>VAT (%)<Num label="VAT vật tư (%)" value={details.vat} step={.01} max={100} change={value=>set('vat',value??0)}/></label>
+        <div><span>Sau VAT</span><strong>{currency(totals.material+totals.vat)}</strong></div>
       </div>
     </section>
+
+    <section className="crm-sheet-block crm-material-voucher"><h3>Tạm ứng và quỹ vật tư</h3>
+      <div className="crm-labor-income crm-material-totals">
+        <div><span>Tạm ứng vật tư</span><strong>{currency(materialFund.advance)}</strong></div>
+        <div><span>Tồn quỹ vật tư</span><strong>{currency(materialFund.balance)}</strong></div>
+      </div>
+      {details.advances.map((row,i)=><div className="crm-sheet-row" key={i}>
+        <label>Tên người tạm ứng<input maxLength={160} value={row.recipient ?? ''} onChange={e=>setRow('advances',i,{recipient:e.currentTarget.value})}/></label>
+        <div><DateField label="Ngày tạm ứng" required displayValue={row.day} onDisplayChange={day=>setRow('advances',i,{day})}/>
+          {errorAt(`advances.${i}.day`) && <small className="crm-sheet-error">{errorAt(`advances.${i}.day`)}</small>}</div>
+        <label>Số tiền<Num money label="Số tiền tạm ứng" error={errorAt(`advances.${i}.amount`)} value={row.amount} change={value=>setRow('advances',i,{amount:value??0})}/></label>
+        <label>Loại tạm ứng<select value={row.scope ?? ''} onChange={event=>setRow('advances',i,{scope:event.currentTarget.value === 'material' ? 'material' : undefined})}>
+          <option value="">Tạm ứng chung</option><option value="material">Tạm ứng vật tư</option>
+        </select></label>
+        {row.scope === 'material' && <label>Mã quỹ tồn<input maxLength={60} value={row.fundCode ?? ''} onChange={event=>setRow('advances',i,{fundCode:event.currentTarget.value})}/></label>}
+        <label>Ghi chú<input maxLength={500} value={row.note} onChange={e=>setRow('advances',i,{note:e.currentTarget.value})}/></label>
+        <div className="crm-sheet-line-total"><button type="button" className="crm-expense-icon crm-expense-delete" aria-label="Bỏ dòng" title="Bỏ dòng" onClick={()=>remove('advances',i)}><ActionIcon kind="delete"/></button></div>
+      </div>)}
+      <AddRow label="Thêm tạm ứng" disabled={details.advances.length>=50} onClick={()=>set('advances',[...details.advances,{day:dateLabel(today),amount:0,note:'',scope:'material'}])}/>
+    </section>
+
 
     <section className="crm-sheet-block crm-labor-voucher">
       <datalist id={`labor-crew-${id}`}>{orders.find(order=>order.id===orderId)?.crewNames?.map(name=><option key={name} value={name}/>)}</datalist>
       <div className="crm-labor-header"><h3>Phiếu chi nhân công</h3>
+        <div className="crm-action-group"><button type="button" aria-haspopup="dialog" className="button compact outline" onClick={()=>{
+          setAttendanceOpen(true);
+          if (!attendanceDialog.current?.open) attendanceDialog.current?.showModal();
+        }}>Mở lịch chấm công</button>
+        {sheet && <ExpenseSheetPng sheet={sheet} project={projectName} scope="labor"/>}</div>
         <AddRow label="Thêm nhân công" disabled={details.labor.length>=50} onClick={()=>set('labor',[...details.labor,{name:'',days:1,dailyRate:0,overtime:0,overtimeRate:null,workDay:dateLabel(today),overtimeEntries:[]}])}/>
       </div>
       {!details.labor.length && <p>Thêm nhân công để nhập ngày công và các ca tăng ca.</p>}
@@ -193,10 +239,19 @@ export function ExpenseSheetForm({id,today,orders,materials,sheet,initialProject
           </div>
           <div className="crm-labor-shifts">
             {shifts.map((shift,j)=>{
-              const change=(patch:Partial<OvertimeEntry>)=>updateShifts(shifts.map((entry,k)=>j===k?{...entry,...patch}:entry));
+              const change=(patch:Partial<OvertimeEntry>)=>updateShifts(shifts.map((entry,k)=>{
+                if (j!==k) return entry;
+                const updated = {...entry,...patch};
+                const calculated = hoursBetween(updated.start,updated.end);
+                return calculated === null ? updated : {...updated,hours:calculated};
+              }));
+              const usesClock = Boolean(shift.start || shift.end);
               return <div className="crm-labor-shift" key={j}>
                 <DateField label="Ngày tăng ca" required displayValue={shift.day} onDisplayChange={day=>change({day})}/>
-                <label>Số giờ<Num label="Số giờ tăng ca" value={shift.hours} max={10000} step={.01} change={value=>change({hours:value??0})} error={errorAt(`labor.${i}.overtimeEntries.${j}.hours`)}/></label>
+                <label>Bắt đầu<input type="time" value={shift.start ?? ''} required={Boolean(shift.end)} onChange={event=>change({start:event.currentTarget.value})}/></label>
+                <label>Kết thúc<input type="time" value={shift.end ?? ''} required={Boolean(shift.start)} onChange={event=>change({end:event.currentTarget.value})}/></label>
+                {usesClock ? <div><span>Số giờ</span><strong>{hoursBetween(shift.start,shift.end)?.toFixed(2) ?? '—'}</strong>
+                  {errorAt(`labor.${i}.overtimeEntries.${j}.hours`) && <small className="crm-sheet-error">Kiểm tra giờ tăng ca.</small>}</div> : <label>Số giờ<Num label="Số giờ tăng ca" value={shift.hours} max={10000} step={.01} change={value=>change({hours:value??0})} error={errorAt(`labor.${i}.overtimeEntries.${j}.hours`)}/></label>}
                 <label>Đơn giá/giờ<Num money label="Đơn giá tăng ca mỗi giờ" value={shift.rate} placeholder={String(overtimeHourlyRate(row,details.overtimeFactor))} change={value=>change({rate:value})}/></label>
                 <div><span>Thành tiền</span><strong>{currency(row.overtimeEntries ? overtimeEntryAmount(shift,row,details.overtimeFactor) : pay.extra)}</strong></div>
                 <label>Ghi chú<input maxLength={500} value={shift.note} onChange={e=>change({note:e.currentTarget.value})}/></label>
@@ -204,7 +259,18 @@ export function ExpenseSheetForm({id,today,orders,materials,sheet,initialProject
               </div>;
             })}
           </div>
-          <div className="crm-labor-subtotal"><span>Tăng ca <strong>{overtimeHours(row)} giờ · {currency(pay.extra)}</strong></span><span>Thu nhập <strong>{currency(pay.gross)}</strong></span></div>
+          <div className="crm-toolbar crm-labor-shift-head"><h4>Phụ cấp</h4>
+            <AddRow label="Thêm phụ cấp" disabled={(row.allowances?.length ?? 0)>=50} onClick={()=>setRow('labor',i,{allowances:[...(row.allowances ?? []),{description:'',amount:0}]})}/>
+          </div>
+          {(row.allowances ?? []).map((allowance,j)=>{
+            const update=(patch:Partial<typeof allowance>)=>setRow('labor',i,{allowances:row.allowances?.map((item,k)=>j===k ? {...item,...patch} : item)});
+            return <div className="crm-labor-shift" key={j}>
+              <label>Mô tả<input required maxLength={160} value={allowance.description} onChange={event=>update({description:event.currentTarget.value})}/></label>
+              <label>Số tiền<Num money label="Tiền phụ cấp" value={allowance.amount} change={amount=>update({amount:amount ?? 0})}/></label>
+              <button type="button" className="crm-expense-icon crm-expense-delete" aria-label="Xóa phụ cấp" onClick={()=>setRow('labor',i,{allowances:row.allowances?.filter((_,k)=>k!==j)})}><ActionIcon kind="delete"/></button>
+            </div>;
+          })}
+          <div className="crm-labor-subtotal"><span>Tăng ca <strong>{overtimeHours(row)} giờ · {currency(pay.extra)}</strong></span><span>Phụ cấp <strong>{currency(pay.allowance)}</strong></span><span>Thu nhập <strong>{currency(pay.gross)}</strong></span></div>
         </article>;
       })}
       <div className="crm-labor-income">
@@ -227,17 +293,6 @@ export function ExpenseSheetForm({id,today,orders,materials,sheet,initialProject
       </div>
     </section>
 
-    <section className="crm-sheet-block"><h3>Tạm ứng</h3>
-      {details.advances.map((row,i)=><div className="crm-sheet-row" key={i}>
-        <label>Tên người tạm ứng<input maxLength={160} value={row.recipient ?? ''} onChange={e=>setRow('advances',i,{recipient:e.currentTarget.value})}/></label>
-        <div><DateField label="Ngày tạm ứng" required displayValue={row.day} onDisplayChange={day=>setRow('advances',i,{day})}/>
-          {errorAt(`advances.${i}.day`) && <small className="crm-sheet-error">{errorAt(`advances.${i}.day`)}</small>}</div>
-        <label>Số tiền<Num money label="Số tiền tạm ứng" error={errorAt(`advances.${i}.amount`)} value={row.amount} change={value=>setRow('advances',i,{amount:value??0})}/></label>
-        <label>Ghi chú<input maxLength={500} value={row.note} onChange={e=>setRow('advances',i,{note:e.currentTarget.value})}/></label>
-        <div className="crm-sheet-line-total"><button type="button" className="crm-expense-icon crm-expense-delete" aria-label="Bỏ dòng" title="Bỏ dòng" onClick={()=>remove('advances',i)}><ActionIcon kind="delete"/></button></div>
-      </div>)}
-      <AddRow label="Thêm tạm ứng" disabled={details.advances.length>=50} onClick={()=>set('advances',[...details.advances,{day:dateLabel(today),amount:0,note:''}])}/>
-    </section>
 
     </div>
     <aside className="crm-sheet-sidebar" aria-labelledby="sheet-summary-title">

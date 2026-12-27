@@ -574,3 +574,30 @@
 .crm-att-days>a[aria-current=date]{background:#fce6d4;border-color:#ae5b29;color:#442514}
 .crm-att-days small{font-size:.74rem;white-space:nowrap}
 @media(max-width:560px){.crm-att-days{gap:3px}.crm-att-days>a{padding:4px;min-height:44px}}
+
+/* Shared CRM workspace and voucher surfaces */
+.crm-v2{--crm-surface:#fff;--crm-line:#e8dfd6;--crm-tint:#f9f4ee;--crm-accent:#9a4b2a}
+.crm-v2 .workspace-bar{background:#fffdfb}
+.crm-v2 .crm-card{background:var(--crm-surface);border-color:var(--crm-line)}
+.crm-v2 .workspace-top{justify-content:space-between}
+.crm-v2 .workspace-actions{margin-left:auto}
+.crm-v2 .crm-nav-groups{justify-content:space-between;gap:12px;align-items:center}
+.crm-nav-main,.crm-nav-catalog{display:flex;gap:6px;align-items:center}
+.crm-nav-catalog{margin-left:auto;padding-left:10px;border-left:1px solid #e1d9d2}
+.crm-v2 .crm-nav-catalog a{background:#e8f4ed;color:#235642;border:1px solid #cce6d7}
+.crm-v2 .crm-nav-catalog a[aria-current=page]{background:#245742;color:white}
+.crm-att-dialog{width:min(660px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:0;border:1px solid #decfc2;border-radius:14px;color:#282421;box-shadow:0 20px 65px #2d1b1450}
+.crm-att-dialog::backdrop{background:#2824218a}
+.crm-att-dialog-actions{display:flex;justify-content:flex-end;padding:12px 14px 0}
+.crm-att-dialog .crm-card{border:0;box-shadow:none}
+.crm-material-voucher{border-color:var(--crm-line);background:var(--crm-surface)}
+.crm-material-totals{margin-inline:0}
+.crm-v2 .crm-labor-voucher{border-color:var(--crm-line);background:var(--crm-tint)}
+.crm-v2 .crm-labor-header{background:#7d3e26}
+.crm-v2 .crm-labor-person{border-color:var(--crm-line)}
+.crm-v2 .crm-labor-shift-head,.crm-v2 .crm-labor-income>div,.crm-v2 .crm-labor-income>label{background:#f6ede4}
+.crm-v2 .crm-labor-income>div:last-child{background:#f8e6e0}
+@media(max-width:760px){.crm-v2 .crm-nav-groups{flex-wrap:wrap;gap:5px}.crm-nav-main,.crm-nav-catalog{max-width:100%;overflow-x:auto;white-space:nowrap}.crm-nav-catalog{margin-left:0;padding-left:0;border-left:0}}
+.crm-att-embedded{width:min(1100px,calc(100% - 24px))}
+.crm-att-embedded .crm-att-dialog-actions{justify-content:space-between;padding:10px 12px;margin:0}
+.crm-att-embedded iframe{display:block;width:100%;height:min(76dvh,740px);border:0}

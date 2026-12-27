@@ -1,3 +1,4 @@
+import { AttendanceDialog } from './attendance-dialog';
 import Link from 'next/link';
 import { allRows } from './data';
 import { MoneyField } from './fields';
@@ -42,8 +43,8 @@ export function MaterialList({materials,editing}: {materials:StockMaterial[];edi
     {!materials.length && <p>Chưa có vật tư trong danh mục.</p>}
   </section>;
 }
-export async function AttendanceList({employees,orders,today,editing,day,staff}: {
-  employees:Employee[];orders:Pick<Order,'id'|'title'>[];today:string;editing?:string;day?:string;staff?:boolean;
+export async function AttendanceList({employees,orders,today,editing,day,staff,open}: {
+  employees:Employee[];orders:Pick<Order,'id'|'title'>[];today:string;editing?:string;day?:string;staff?:boolean;open?:boolean;
 }) {
   const own = staff ? employees[0] : undefined;
   if (staff && !own) return <p className="crm-alert">Tài khoản chưa liên kết hồ sơ nhân viên. Vui lòng liên hệ quản lý cấp cao.</p>;
@@ -82,14 +83,15 @@ export async function AttendanceList({employees,orders,today,editing,day,staff}:
         {Array.from({length:days},(_,index)=>{
           const date = month+'-'+String(index+1).padStart(2,'0');
           const count = counts.get(date) ?? 0;
-          return <Link key={date} href={href(date)} aria-current={date===chosen?'date':undefined} aria-label={`${dateLabel(date)}, ${count} ca`}>
+          return <Link key={date} href={href(date)+'&open=1'} aria-haspopup="dialog" aria-current={date===chosen?'date':undefined} aria-label={`${dateLabel(date)}, ${count} ca`}>
             <strong>{index+1}</strong>{count > 0 && <small>{count} ca</small>}
           </Link>;
         })}
       </div>
     </section>
+    {(open || row) && <AttendanceDialog key={row?.id ?? chosen} closeHref={href(chosen)}>
     <section className="crm-card">
-      <h2>{row ? 'Sửa ca làm' : 'Ghi ca làm'} · {dateLabel(chosen)}</h2>
+      <h2 id="attendance-dialog-title">{row ? 'Sửa ca làm' : 'Ghi ca làm'} · {dateLabel(chosen)}</h2>
       <p>8 giờ bằng 1 công. Giờ vượt 8 giờ được tính tăng ca. Ca kết thúc sớm hơn giờ bắt đầu sẽ tính qua đêm.</p>
       {!employees.length || !orders.length ? <p>{staff ? 'Chưa có dự án để chấm công.' : 'Thêm nhân viên và dự án để chấm công.'}</p> :
         <form className="crm-fields" action={saveAttendance} key={row?.id ?? chosen}>
@@ -101,9 +103,9 @@ export async function AttendanceList({employees,orders,today,editing,day,staff}:
           <label>Bắt đầu<input name="start_time" type="time" required defaultValue={row?.start_time.slice(0,5) ?? '08:00'}/></label>
           <label>Kết thúc<input name="end_time" type="time" required defaultValue={row?.end_time.slice(0,5) ?? '17:00'}/></label>
           <label>Ghi chú<input name="note" maxLength={500} defaultValue={row?.note}/></label>
-          <div className="crm-full crm-action-group"><button className="button">Lưu chấm công</button>{row && <Link href={href(chosen)}>Thêm ca mới</Link>}</div>
+          <div className="crm-full crm-action-group"><button className="button">Lưu chấm công</button>{row && <Link href={href(chosen)+'&open=1'}>Thêm ca mới</Link>}</div>
         </form>}
-    </section>
+    </section></AttendanceDialog>}
     <section className="crm-card"><h2>Các ca ngày {dateLabel(chosen)}</h2>
       {rows.length ? <div className="crm-table"><table><thead><tr><th>Nhân viên</th><th>Dự án</th><th>Ca làm</th><th>Công</th><th>Tăng ca</th>{!staff && <><th>Chi phí</th><th>Thao tác</th></>}</tr></thead><tbody>
         {rows.map(item=>{

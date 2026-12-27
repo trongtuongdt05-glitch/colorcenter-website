@@ -151,3 +151,27 @@ export function TimeField({label,name,value,initial,required,onChange}: {
     maxLength={5} autoComplete="off" required={required}
     onChange={onChange ? event=>onChange(event.currentTarget.value) : undefined}/></label>;
 }
+
+const clockHours = Array.from({length:24},(_,hour)=>String(hour).padStart(2,'0'));
+const clockMinutes = Array.from({length:60},(_,minute)=>String(minute).padStart(2,'0'));
+
+export function TimeSelect({label,value,required,onChange}: {
+  label:string;value:string;required?:boolean;onChange:(value:string)=>void;
+}) {
+  const [hour='',minute=''] = value.split(':');
+  const emit = (nextHour:string,nextMinute:string) => onChange(nextHour || nextMinute ? nextHour+':'+nextMinute : '');
+  return <div className="crm-time-select" role="group" aria-label={label}>
+    <span>{label}</span>
+    <div>
+      <select aria-label={label+' giờ'} value={hour} required={required || Boolean(minute)} onChange={event=>emit(event.currentTarget.value,minute)}>
+        <option value="">Giờ</option>
+        {clockHours.map(option=><option key={option}>{option}</option>)}
+      </select>
+      <span aria-hidden="true">:</span>
+      <select aria-label={label+' phút'} value={minute} required={required || Boolean(hour)} onChange={event=>emit(hour,event.currentTarget.value)}>
+        <option value="">Phút</option>
+        {clockMinutes.map(option=><option key={option}>{option}</option>)}
+      </select>
+    </div>
+  </div>;
+}

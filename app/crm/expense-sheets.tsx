@@ -17,7 +17,7 @@ import { expenseSheetDescription, sheetTotals, sheetMoney as currency, type Expe
 import { dateLabel, expenseAmounts, type Expense, type Order } from './model';
 
 export function ExpenseSheets({orders,materials,employees,sheets,expenses,legacyUnavailable,today,selectedId,projectId,from,to,newId,showAll,lockedProjects,walletBalances}: {
-  orders:Order[]; materials:StockMaterial[]; employees:Pick<Employee,'id'|'name'|'code'>[]; sheets:ExpenseSheet[]; expenses:Expense[]; legacyUnavailable:boolean; today:string;
+  orders:Order[]; materials:StockMaterial[]; employees:Pick<Employee,'id'|'name'|'code'|'daily_rate'>[]; sheets:ExpenseSheet[]; expenses:Expense[]; legacyUnavailable:boolean; today:string;
   selectedId?:string; projectId?:string; from?:string; to?:string; newId:string; showAll:boolean; walletBalances:Record<string,number>|null; lockedProjects:ReadonlySet<string>;
 }) {
   const range = crmDateRange(from,to);

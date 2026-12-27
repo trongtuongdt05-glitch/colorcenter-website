@@ -3,7 +3,7 @@ import { clock24, defaultOvertimeFactor } from './operations-model';
 export type Material = {materialId?:string; item:string; quantity:number; unitPrice:number; note:string};
 export type OvertimeEntry = {day:string; hours:number; rate:number|null; note:string; start?:string; end?:string};
 export type LaborAllowance = {description:string;amount:number};
-export type Labor = {name:string; days:number; dailyRate:number; overtime:number; overtimeRate:number|null; workDay?:string; overtimeEntries?:OvertimeEntry[]; allowances?:LaborAllowance[]};
+export type Labor = {employeeId?:string; name:string; days:number; dailyRate:number; overtime:number; overtimeRate:number|null; workDay?:string; overtimeEntries?:OvertimeEntry[]; allowances?:LaborAllowance[]};
 export type Advance = {day:string; amount:number; note:string; recipient?:string; employeeId?:string; scope?:'material'; fundCode?:string};
 export const paymentSourceNames = {company:'Quỹ công ty',advance:'Quỹ tạm ứng nhân viên',employee:'Nhân viên chi hộ'} as const;
 export type PaymentSource = keyof typeof paymentSourceNames;

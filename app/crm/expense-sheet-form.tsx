@@ -9,7 +9,7 @@ import { useActionState, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { deleteExpense } from './actions';
 import { saveExpenseSheet } from './expense-sheet-actions';
-import { DateField, TimeField } from './fields';
+import { DateField, TimeSelect } from './fields';
 import { dateLabel } from './model';
 import { defaultSheet, advanceWalletPreview, paymentSourceNames, type PaymentSource, sheetMoney as currency, materialAmount, materialAdvanceTotals, hoursBetween, overtimeEntryAmount, overtimeHourlyRate, overtimeHours, sheetTotals, wage, type ExpenseSheet, type OvertimeEntry, type SheetDetails } from './expense-sheet-model';
 
@@ -48,7 +48,7 @@ function SaveSheet() {
   return <button className="button" disabled={pending}>{pending ? 'Đang lưu…' : 'Lưu phiếu chi'}</button>;
 }
 
-export function ExpenseSheetForm({id,today,orders,materials,employees,walletBalances,sheet,initialProjectId,onProjectChange,dateSuffix,projectTotals,projectEntries,attendanceSheets,legacyUnavailable}: {id:string;today:string;orders:ProjectOption[];materials:StockMaterial[];employees:Pick<Employee,'id'|'name'|'code'>[];walletBalances:Record<string,number>|null;sheet?:ExpenseSheet;initialProjectId?:string;onProjectChange:(id:string)=>void;dateSuffix:string;projectTotals:Record<string,{spent:number;advance:number;balance:number;count:number}>;projectEntries:Record<string,{id:string;day:string;label:string;amount:number;legacy?:boolean;locked?:boolean}[]>;attendanceSheets:ExpenseSheet[];legacyUnavailable:boolean}) {
+export function ExpenseSheetForm({id,today,orders,materials,employees,walletBalances,sheet,initialProjectId,onProjectChange,dateSuffix,projectTotals,projectEntries,attendanceSheets,legacyUnavailable}: {id:string;today:string;orders:ProjectOption[];materials:StockMaterial[];employees:Pick<Employee,'id'|'name'|'code'|'daily_rate'>[];walletBalances:Record<string,number>|null;sheet?:ExpenseSheet;initialProjectId?:string;onProjectChange:(id:string)=>void;dateSuffix:string;projectTotals:Record<string,{spent:number;advance:number;balance:number;count:number}>;projectEntries:Record<string,{id:string;day:string;label:string;amount:number;legacy?:boolean;locked?:boolean}[]>;attendanceSheets:ExpenseSheet[];legacyUnavailable:boolean}) {
   const [state, action] = useActionState(saveExpenseSheet,{});
   const [orderId,setOrderId] = useState(sheet?.order_id ?? initialProjectId ?? '');
   const saved = projectTotals[orderId] ?? {spent:0,advance:0,balance:0,count:0};
@@ -70,7 +70,6 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,walletBala
   const materialFund = materialAdvanceTotals(details);
   const project = orders.find(order=>order.id===orderId);
   const projectName = project?.title ?? '';
-  const employeeNames = new Set(employees.map(employee=>employee.name));
   const [printDay,setPrintDay] = useState<string|null>(sheet?.expense_day ?? today);
   function set<K extends keyof SheetDetails>(key:K,value:SheetDetails[K]) {
     setDetails(previous=>({...previous,[key]:value}));
@@ -178,10 +177,6 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,walletBala
 
     <div className="crm-voucher-group crm-voucher-labor">
     <section className="crm-sheet-block crm-labor-voucher">
-      <datalist id={`labor-crew-${id}`}>
-        {employees.map(employee=><option key={employee.id} value={employee.name} label={employee.code}/>)}
-        {project?.crewNames?.filter(name=>!employeeNames.has(name)).map(name=><option key={name} value={name}/>)}
-      </datalist>
       <div className="crm-labor-header crm-voucher-title"><h3><ActionIcon kind="people"/> Phiếu chi nhân công</h3>
         {sheet && <ExpenseSheetPng sheet={sheet} project={projectName} scope="labor"/>}
       </div>
@@ -192,7 +187,20 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,walletBala
         function updateShifts(entries:OvertimeEntry[]) {setRow('labor',i,{overtimeEntries:entries});}
         return <article className="crm-labor-person" key={i}>
           <div className="crm-labor-base">
-            <label>Nhân công<input list={`labor-crew-${id}`} placeholder="Chọn hoặc nhập tên" autoComplete="off" required value={row.name} maxLength={160} onChange={e=>setRow('labor',i,{name:e.currentTarget.value})}/>{errorAt(`labor.${i}.name`) && <small className="crm-sheet-error">{errorAt(`labor.${i}.name`)}</small>}</label>
+            <label>Chọn nhân viên<select value={row.employeeId ?? ''} onChange={event=>{
+              const employee = employees.find(item=>item.id===event.currentTarget.value);
+              setRow('labor',i,employee ? {employeeId:employee.id,name:employee.name,dailyRate:employee.daily_rate,overtimeRate:null,
+                overtimeEntries:row.overtimeEntries?.map(entry=>({...entry,rate:null}))} : {employeeId:undefined});
+            }}>
+              <option value="">Nhập thủ công</option>
+              {employees.map(employee=><option key={employee.id} value={employee.id}>{employee.code} · {employee.name}</option>)}
+              {row.employeeId && !employees.some(employee=>employee.id===row.employeeId) &&
+                <option value={row.employeeId}>{row.name} (ngoài danh sách)</option>}
+            </select></label>
+            <label>Tên nhân công<input placeholder="Nhập tên nhân công" autoComplete="off" required readOnly={Boolean(row.employeeId)}
+              value={row.name} maxLength={160} onChange={event=>setRow('labor',i,{name:event.currentTarget.value})}/>
+              {errorAt(`labor.${i}.name`) && <small className="crm-sheet-error">{errorAt(`labor.${i}.name`)}</small>}
+            </label>
             <DateField label="Ngày thi công" required displayValue={row.workDay ?? ''} onDisplayChange={workDay=>setRow('labor',i,{workDay})}/>
             <label>Ngày công<Num label="Ngày công" value={row.days} step={.01} max={10000} change={value=>setRow('labor',i,{days:value??0})}/></label>
             <label>Đơn giá công<Num money label="Đơn giá công" value={row.dailyRate} change={value=>setRow('labor',i,{dailyRate:value??0})}/></label>
@@ -214,11 +222,11 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,walletBala
               const usesClock = shift.start !== undefined || shift.end !== undefined;
               return <div className="crm-labor-shift" key={j}>
                 <DateField label="Ngày tăng ca" required displayValue={shift.day} onDisplayChange={day=>change({day})}/>
-                <TimeField label="Bắt đầu" value={shift.start ?? ''} required={usesClock} onChange={start=>change({start})}/>
-                <TimeField label="Kết thúc" value={shift.end ?? ''} required={usesClock} onChange={end=>change({end})}/>
+                <TimeSelect label="Bắt đầu" value={shift.start ?? ''} required={usesClock} onChange={start=>change({start})}/>
+                <TimeSelect label="Kết thúc" value={shift.end ?? ''} required={usesClock} onChange={end=>change({end})}/>
                 {usesClock ? <div><span>Số giờ</span><strong>{hoursBetween(shift.start,shift.end)?.toFixed(2) ?? '—'}</strong>
                   {errorAt(`labor.${i}.overtimeEntries.${j}.hours`) && <small className="crm-sheet-error">{errorAt(`labor.${i}.overtimeEntries.${j}.hours`)}</small>}</div> : <label>Số giờ<Num label="Số giờ tăng ca" value={shift.hours} max={10000} step={.01} change={value=>change({hours:value??0})} error={errorAt(`labor.${i}.overtimeEntries.${j}.hours`)}/></label>}
-                <div><span>Đơn giá/giờ</span><strong>{currency(shift.rate ?? overtimeHourlyRate(row,details.overtimeFactor))}</strong></div>
+                <div><span>Đơn giá/giờ</span><strong aria-live="polite">{currency(shift.rate ?? overtimeHourlyRate(row,details.overtimeFactor))}</strong>{!row.dailyRate && shift.rate == null && <small>Nhập đơn giá công để tính.</small>}</div>
                 <div><span>Thành tiền</span><strong>{currency(row.overtimeEntries ? overtimeEntryAmount(shift,row,details.overtimeFactor) : pay.extra)}</strong></div>
                 <label>Ghi chú<input maxLength={500} value={shift.note} onChange={e=>change({note:e.currentTarget.value})}/></label>
                 <button type="button" className="crm-expense-icon crm-expense-delete" aria-label="Xóa dòng tăng ca" onClick={()=>updateShifts(shifts.filter((_,k)=>j!==k))}><ActionIcon kind="delete"/></button>

@@ -778,3 +778,8 @@
   .crm-v2 .crm .crm-time-filter > :is(label,.crm-date,.crm-date-field) { flex: 1 1 140px; }
   .crm-v2 .crm :is(.crm-nav,.crm-filter) { gap: 8px; }
 }
+
+.crm-time-select > span { display: block; margin-bottom: 4px; font-size: .85rem; font-weight: 650; }
+.crm-time-select > div { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 4px; }
+.crm-time-select select { padding-inline: 4px; font-variant-numeric: tabular-nums; }
+.crm-labor-base input[readonly] { background: #f4f7f5; }

@@ -36,7 +36,7 @@ const sheetSchema = z.object({
   ]).optional(),
   vat:z.number().min(0).max(100), pit:z.number().min(0).max(100), overtimeFactor:z.number().transform(()=>defaultOvertimeFactor),
   materials:z.array(z.object({materialId:uuid.optional(),item:name,quantity:count.positive(),unitPrice:amount,note})).max(50),
-  labor:z.array(z.object({name,days:count,dailyRate:amount,overtime:count,overtimeRate:amount.nullable(),workDay:displayDate.optional(),
+  labor:z.array(z.object({employeeId:uuid.optional(),name,days:count,dailyRate:amount,overtime:count,overtimeRate:amount.nullable(),workDay:displayDate.optional(),
     overtimeEntries:z.array(shift).max(50).optional(), allowances:z.array(z.object({description:name,amount})).max(50).optional()})).max(50),
   advances:z.array(z.object({day:displayDate,amount:amount.positive(),note,recipient:z.string().trim().max(160).optional(),employeeId:uuid.optional(),scope:z.literal('material').optional(),fundCode:z.string().trim().max(60).optional()})).max(50),
 });

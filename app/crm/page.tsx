@@ -44,9 +44,11 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
     </section>
   </main>;
   const staff = user.role === 'staff';
-  const availableTabs = staff ? {orders:'Công việc'} : user.role === 'senior' ? {...tabs, accounts:'Tài khoản'} : tabs;
+  const availableTabs = staff ? {orders:'Công việc', attendance:'Chấm công'} : user.role === 'senior' ? {...tabs, accounts:'Tài khoản'} : tabs;
   const activeTab = Object.keys(availableTabs).find(key => key === query.tab) ?? (staff ? 'orders' : 'overview');
-  const error = query.error === 'attendance-hours' ? 'Giờ bắt đầu, kết thúc và thời gian nghỉ không hợp lệ.'
+  const error = query.error === 'attendance-hours' ? 'Giờ bắt đầu và giờ kết thúc phải khác nhau.'
+    : query.error === 'attendance-own' ? 'Nhân viên chỉ được ghi ca mới cho mình.'
+    : query.error === 'attendance-link' ? 'Chưa liên kết được hồ sơ. Kiểm tra hồ sơ đã có tài khoản khác hay chưa.'
     : query.error === 'attendance-save' ? 'Chưa lưu được ca làm. Kiểm tra ca có bị trùng và cơ sở dữ liệu đã cập nhật.'
     : query.error === 'expense-locked' ? 'Quản lý không thể sửa hoặc xóa khoản chi trong thời gian thi công dự án.'
     : query.error === 'sheet-input' ? 'Kiểm tra dự án, ngày và dữ liệu các dòng trước khi lưu phiếu.'
@@ -62,7 +64,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
       <Link key={key} href={`/crm?tab=${key}`} aria-current={activeTab === key ? 'page' : undefined}>{label}<TabPending/></Link>)}</nav>
   </AdminBar>;
   const identity = <div className="crm-identity"><span className="crm-eyebrow">CRM COLOR C</span><span>{user.name} · {crmRoleNames[user.role]}</span></div>;
-  if (staff || activeTab === 'accounts') return <main className="workspace-shell crm-v2">{header}
+  if ((staff && activeTab !== 'attendance') || activeTab === 'accounts') return <main className="workspace-shell crm-v2">{header}
     <div className="crm workspace-content">{identity}<h1>{staff ? 'Công việc triển khai' : 'Quản lý tài khoản'}</h1>
     {alerts}{staff ? <TeamWork/> : <Accounts actorId={user.id}/>}</div>
   </main>;
@@ -71,18 +73,18 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
   const wantEmployees = tab === 'orders' || tab === 'employees' || tab === 'attendance';
   const wantMaterials = tab === 'orders' || tab === 'expenses' || tab === 'materials';
   const [employees,materials] = await Promise.all([
-    wantEmployees ? allRows<Employee>('crm_employees').catch(()=>null) : [],
+    wantEmployees ? allRows<Employee>('crm_employees',staff ? {auth_user_id:'eq.' + user.id,select:'id,code,name'} : {}).catch(()=>null) : [],
     wantMaterials ? allRows<StockMaterial>('crm_materials').catch(()=>null) : [],
   ]);
   if (tab === 'employees' || tab === 'attendance' || tab === 'materials') {
-    const operationOrders = tab === 'attendance' && employees ? await allRows<Order>('crm_orders').catch(()=>null) : [];
+    const operationOrders = tab === 'attendance' && employees ? await allRows<Pick<Order,'id'|'title'>>('crm_orders',{select:'id,title'}).catch(()=>null) : [];
     const unavailable = (tab === 'materials' && !materials) || (tab !== 'materials' && !employees) || !operationOrders;
     return <main className="workspace-shell crm-v2">{header}<div className="crm workspace-content">
       {identity}<h1>{tabs[tab]}</h1>{alerts}
       {unavailable ? <p className="crm-alert">Chưa tải được danh mục. Kiểm tra cấu hình cơ sở dữ liệu CRM.</p>
         : tab === 'employees' ? <EmployeeList employees={employees ?? []} editing={query.edit}/>
         : tab === 'materials' ? <MaterialList materials={materials ?? []} editing={query.edit}/>
-        : <AttendanceList employees={employees ?? []} orders={operationOrders} today={today} editing={query.edit}/>}
+        : <AttendanceList employees={employees ?? []} orders={operationOrders} today={today} editing={query.edit} day={query.day} staff={staff}/>}
     </div></main>;
   }
   const range = query.range === 'day' || query.range === 'week' || query.range === 'year' ? query.range : 'month';

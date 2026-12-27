@@ -17,10 +17,10 @@ const numeric = (max:number) => z.string().regex(/^\d+(?:\.\d{1,3})?$/).transfor
 const employee = z.object({id:editId,name:text(100).min(1),phone:text(32),daily_rate:money});
 const material = z.object({id:editId,name:text(140).min(1),unit:text(30).min(1),stock:numeric(999_999_999_999),unit_price:money});
 const attendance = z.object({
-  id:editId,employee_id:id,order_id:id,work_day:text(10).transform(parseDisplayDate).pipe(z.string()),
+  id:editId,employee_id:id.optional(),order_id:id,work_day:text(10).transform(parseDisplayDate).pipe(z.string()),
   start_time:z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
   end_time:z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
-  break_minutes:numeric(720).pipe(z.number().int()),overtime_factor:numeric(10),note:text(500),
+  note:text(500),
 });
 async function authorize() {
   const user = await currentCrmUser();
@@ -47,26 +47,32 @@ export async function saveEmployee(form:FormData) { await saveCatalog('employees
 export async function saveMaterial(form:FormData) { await saveCatalog('materials','crm_materials',material,form); }
 
 export async function saveAttendance(form:FormData) {
-  const actor = await authorize();
+  const actor = await currentCrmUser();
+  if (!actor) redirect('/crm');
   const url = '/crm?tab=attendance';
   const parsed = attendance.safeParse(Object.fromEntries(form));
   if (!parsed.success) redirect(url + '&error=input');
-  const {id:key,...values} = parsed.data;
+  const {id:key,employee_id,...values} = parsed.data;
+  const target = url + '&day=' + values.work_day;
+  if (actor.role === 'staff' && key) redirect(target + '&error=attendance-own');
+  if (actor.role !== 'staff' && !employee_id) redirect(target + '&error=input');
   const minutes = (value:string) => Number(value.slice(0,2))*60 + Number(value.slice(3));
   const elapsed = (minutes(values.end_time)-minutes(values.start_time)+1440)%1440;
-  if (elapsed <= values.break_minutes) redirect(url + '&error=attendance-hours');
+  if (!elapsed) redirect(target + '&error=attendance-hours');
   if (key && actor.role === 'manager') {
     const access = await expenseAccess('crm_expense_sheets',key,values.order_id).catch(()=>null);
     if (!access) redirect(url + '&error=attendance-save');
     if (access.locked) redirect(url + '&error=expense-locked');
   }
   try {
-    const [worker] = await records<Employee>('crm_employees?id=eq.' + values.employee_id);
+    const employeeFilter = actor.role === 'staff' ? 'auth_user_id=eq.' + id.parse(actor.id) : 'id=eq.' + employee_id;
+    const [worker] = await records<Employee>('crm_employees?' + employeeFilter);
     if (!worker) throw new Error('Không tìm thấy nhân viên.');
     const [previous] = key ? await records<Attendance>('crm_attendance?id=eq.' + key) : [];
     const daily_rate = previous?.employee_id === worker.id ? previous.daily_rate : worker.daily_rate;
-    await store('crm_attendance',key,{...values,daily_rate});
-  } catch { redirect(url + '&error=attendance-save'); }
+    await store('crm_attendance',key,{...values,employee_id:worker.id,daily_rate,
+      break_minutes:previous?.break_minutes ?? 0,overtime_factor:previous?.overtime_factor ?? 1.5});
+  } catch { redirect(target + '&error=attendance-save'); }
   revalidatePath('/crm');
-  redirect(url + '&saved=1');
+  redirect(target + '&saved=1');
 }

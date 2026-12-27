@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { allRows } from './data';
-import { DateField, MoneyField } from './fields';
+import { MoneyField } from './fields';
 import { saveAttendance, saveEmployee, saveMaterial } from './operations-actions';
 import type { Attendance, Employee, StockMaterial } from './operations-model';
-import { currency, dateLabel, type Order } from './model';
+import { currency, dateLabel, parseDisplayDate, type Order } from './model';
 
 export function EmployeeList({employees,editing}: {employees:Employee[];editing?:string}) {
   const row = employees.find(item=>item.id === editing);
@@ -42,39 +42,77 @@ export function MaterialList({materials,editing}: {materials:StockMaterial[];edi
     {!materials.length && <p>Chưa có vật tư trong danh mục.</p>}
   </section>;
 }
-export async function AttendanceList({employees,orders,today,editing}: {employees:Employee[];orders:Order[];today:string;editing?:string}) {
-  const attendance = await allRows<Attendance>('crm_attendance').catch(()=>null);
+export async function AttendanceList({employees,orders,today,editing,day,staff}: {
+  employees:Employee[];orders:Pick<Order,'id'|'title'>[];today:string;editing?:string;day?:string;staff?:boolean;
+}) {
+  const own = staff ? employees[0] : undefined;
+  if (staff && !own) return <p className="crm-alert">Tài khoản chưa liên kết hồ sơ nhân viên. Vui lòng liên hệ quản lý cấp cao.</p>;
+  const editId = !staff && editing && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(editing) ? editing : null;
+  const [row] = editId ? await allRows<Attendance>('crm_attendance',{id:'eq.'+editId}).catch(()=>[]) : [];
+  const chosen = row?.work_day ?? (day && parseDisplayDate(dateLabel(day)) === day ? day : today);
+  const month = chosen.slice(0,7);
+  const [year,number] = month.split('-').map(Number);
+  const iso = (date:Date)=>date.toISOString().slice(0,10);
+  const first = new Date(Date.UTC(year,number-1,1));
+  const next = iso(new Date(Date.UTC(year,number,1)));
+  const previous = iso(new Date(Date.UTC(year,number-2,1)));
+  const days = new Date(Date.UTC(year,number,0)).getUTCDate();
+  const offset = (first.getUTCDay()+6)%7;
+  const href = (date:string)=>`/crm?tab=attendance&day=${date}`;
+  const filters:Record<string,string> = {and:`(work_day.gte.${month}-01,work_day.lt.${next})`};
+  if (own) filters.employee_id = 'eq.' + own.id;
+  const attendance = await allRows<Attendance>('crm_attendance',filters).catch(()=>null);
   if (!attendance) return <p className="crm-alert">Chưa tải được chấm công. Kiểm tra cập nhật cơ sở dữ liệu CRM.</p>;
-  const rows = attendance.sort((a,b)=>b.work_day.localeCompare(a.work_day) || b.start_time.localeCompare(a.start_time));
-  const row = rows.find(item=>item.id === editing);
+  const counts = new Map<string,number>();
+  for (const item of attendance) counts.set(item.work_day,(counts.get(item.work_day) ?? 0)+1);
+  const rows = attendance.filter(item=>item.work_day===chosen).sort((a,b)=>a.start_time.localeCompare(b.start_time));
   const employeeNames = new Map(employees.map(item=>[item.id,item.name]));
   const orderNames = new Map(orders.map(item=>[item.id,item.title]));
   const decimal = new Intl.NumberFormat('vi-VN',{maximumFractionDigits:3});
-  return <section className="crm-card">
-    <h2>{row ? 'Sửa ca làm' : 'Ghi ca làm'}</h2>
-    <p>8 giờ thực làm = 1 công. Phần vượt 8 giờ được tính tăng ca. Giờ kết thúc sớm hơn giờ bắt đầu được tính sang ngày hôm sau.</p>
-    {!employees.length || !orders.length ? <p>Thêm <Link href="/crm?tab=employees">nhân viên</Link> và <Link href="/crm?tab=orders&new=1">dự án</Link> để chấm công.</p> :
-      <form className="crm-fields" action={saveAttendance} key={row?.id ?? 'new'}>
-        <input type="hidden" name="id" value={row?.id ?? ''}/>
-        <label>Nhân viên<select name="employee_id" required defaultValue={row?.employee_id ?? ''}><option value="">Chọn nhân viên</option>{employees.map(item=><option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}</select></label>
-        <label>Dự án<select name="order_id" required defaultValue={row?.order_id ?? ''}><option value="">Chọn dự án</option>{orders.map(item=><option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
-        <DateField name="work_day" label="Ngày làm" initial={row?.work_day ?? today} required/>
-        <label>Bắt đầu<input name="start_time" type="time" required defaultValue={row?.start_time.slice(0,5) ?? '08:00'}/></label>
-        <label>Kết thúc<input name="end_time" type="time" required defaultValue={row?.end_time.slice(0,5) ?? '17:00'}/></label>
-        <label>Nghỉ (phút)<input name="break_minutes" type="number" required min="0" max="720" defaultValue={row?.break_minutes ?? 60}/></label>
-        <label>Hệ số tăng ca<input name="overtime_factor" type="number" required min="0" max="10" step=".01" defaultValue={row?.overtime_factor ?? 1.5}/></label>
-        <label>Ghi chú<input name="note" maxLength={500} defaultValue={row?.note}/></label>
-        <div className="crm-full crm-action-group"><button className="button">Lưu và đồng bộ Sổ chi</button>{row && <Link href="/crm?tab=attendance">Thêm ca mới</Link>}</div>
-      </form>}
-    <h2>Nhật ký chấm công</h2>
-    <div className="crm-table"><table><thead><tr><th>Ngày</th><th>Nhân viên</th><th>Dự án</th><th>Ca làm</th><th>Công</th><th>Tăng ca</th><th>Chi phí</th><th/></tr></thead><tbody>
-      {rows.map(item=>{
-        const regular = Math.min(480,item.work_minutes);
-        const extra = Math.max(0,item.work_minutes-480);
-        const total = Math.round(regular*item.daily_rate/480) + Math.round(extra*Math.round(item.daily_rate*item.overtime_factor)/480);
-        return <tr key={item.id}><td data-label="Ngày">{dateLabel(item.work_day)}</td><td data-label="Nhân viên">{employeeNames.get(item.employee_id)}</td><td data-label="Dự án">{orderNames.get(item.order_id)}</td><td data-label="Ca làm">{item.start_time.slice(0,5)}–{item.end_time.slice(0,5)}</td><td data-label="Công">{decimal.format(regular/480)}</td><td data-label="Tăng ca">{decimal.format(extra/60)} giờ</td><td data-label="Chi phí">{currency(total)}</td><td><Link href={`/crm?tab=attendance&edit=${item.id}`}>Sửa</Link></td></tr>;
-      })}
-    </tbody></table></div>
-    {!rows.length && <p>Chưa có ca làm.</p>}
-  </section>;
+  return <div className="crm-stack">
+    <section className="crm-card crm-att-calendar" aria-label="Lịch chấm công">
+      <div className="crm-toolbar"><h2>Tháng {number}/{year}</h2><div className="crm-action-group">
+        <Link className="button compact outline" href={href(previous)} aria-label="Tháng trước">‹</Link>
+        <Link className="button compact outline" href={href(today)}>Hôm nay</Link>
+        <Link className="button compact outline" href={href(next)} aria-label="Tháng sau">›</Link>
+      </div></div>
+      <div className="crm-att-days">
+        {['T2','T3','T4','T5','T6','T7','CN'].map(label=><span key={label}>{label}</span>)}
+        {Array.from({length:offset},(_,index)=><span key={'empty'+index} aria-hidden="true"/>)}
+        {Array.from({length:days},(_,index)=>{
+          const date = month+'-'+String(index+1).padStart(2,'0');
+          const count = counts.get(date) ?? 0;
+          return <Link key={date} href={href(date)} aria-current={date===chosen?'date':undefined} aria-label={`${dateLabel(date)}, ${count} ca`}>
+            <strong>{index+1}</strong>{count > 0 && <small>{count} ca</small>}
+          </Link>;
+        })}
+      </div>
+    </section>
+    <section className="crm-card">
+      <h2>{row ? 'Sửa ca làm' : 'Ghi ca làm'} · {dateLabel(chosen)}</h2>
+      <p>8 giờ bằng 1 công. Giờ vượt 8 giờ được tính tăng ca. Ca kết thúc sớm hơn giờ bắt đầu sẽ tính qua đêm.</p>
+      {!employees.length || !orders.length ? <p>{staff ? 'Chưa có dự án để chấm công.' : 'Thêm nhân viên và dự án để chấm công.'}</p> :
+        <form className="crm-fields" action={saveAttendance} key={row?.id ?? chosen}>
+          <input type="hidden" name="id" value={row?.id ?? ''}/>
+          <input type="hidden" name="work_day" value={dateLabel(chosen)}/>
+          {own ? <p>Nhân viên: <strong>{own.code} · {own.name}</strong></p> :
+            <label>Nhân viên<select name="employee_id" required defaultValue={row?.employee_id ?? ''}><option value="">Chọn nhân viên</option>{employees.map(item=><option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}</select></label>}
+          <label>Dự án<select name="order_id" required defaultValue={row?.order_id ?? ''}><option value="">Chọn dự án</option>{orders.map(item=><option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
+          <label>Bắt đầu<input name="start_time" type="time" required defaultValue={row?.start_time.slice(0,5) ?? '08:00'}/></label>
+          <label>Kết thúc<input name="end_time" type="time" required defaultValue={row?.end_time.slice(0,5) ?? '17:00'}/></label>
+          <label>Ghi chú<input name="note" maxLength={500} defaultValue={row?.note}/></label>
+          <div className="crm-full crm-action-group"><button className="button">Lưu chấm công</button>{row && <Link href={href(chosen)}>Thêm ca mới</Link>}</div>
+        </form>}
+    </section>
+    <section className="crm-card"><h2>Các ca ngày {dateLabel(chosen)}</h2>
+      {rows.length ? <div className="crm-table"><table><thead><tr><th>Nhân viên</th><th>Dự án</th><th>Ca làm</th><th>Công</th><th>Tăng ca</th>{!staff && <><th>Chi phí</th><th>Thao tác</th></>}</tr></thead><tbody>
+        {rows.map(item=>{
+          const regular = Math.min(480,item.work_minutes);
+          const extra = Math.max(0,item.work_minutes-480);
+          const total = Math.round(regular*item.daily_rate/480) + Math.round(extra*Math.round(item.daily_rate*item.overtime_factor)/480);
+          return <tr key={item.id}><td data-label="Nhân viên">{employeeNames.get(item.employee_id)}</td><td data-label="Dự án">{orderNames.get(item.order_id)}</td><td data-label="Ca làm">{item.start_time.slice(0,5)}–{item.end_time.slice(0,5)}</td><td data-label="Công">{decimal.format(regular/480)}</td><td data-label="Tăng ca">{decimal.format(extra/60)} giờ</td>{!staff && <><td data-label="Chi phí">{currency(total)}</td><td><Link href={`${href(chosen)}&edit=${item.id}`}>Sửa</Link></td></>}</tr>;
+        })}
+      </tbody></table></div> : <p>Chưa có ca làm trong ngày này.</p>}
+    </section>
+  </div>;
 }

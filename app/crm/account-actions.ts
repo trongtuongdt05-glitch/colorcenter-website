@@ -57,3 +57,18 @@ export async function removeAccount(form: FormData) {
   }
   redirect(accountsUrl + '&saved=1');
 }
+
+export async function linkAttendanceAccount(form:FormData) {
+  const actor = await requireSenior();
+  const parsed = z.object({account:accountId,employee:accountId.or(z.literal(''))}).safeParse(Object.fromEntries(form));
+  if (!parsed.success) redirect(accountsUrl + '&error=input');
+  const {account,employee} = parsed.data;
+  try {
+    await editableAccount(account,actor.id);
+    const response = await supabase('/rest/v1/rpc/crm_link_employee_account',mutation('POST',{account,employee:employee || null}));
+    if (!response.ok) throw new Error('Không liên kết được tài khoản.');
+  } catch {
+    redirect(accountsUrl + '&error=attendance-link');
+  }
+  redirect(accountsUrl + '&saved=1');
+}

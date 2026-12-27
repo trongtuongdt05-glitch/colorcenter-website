@@ -1,6 +1,8 @@
 import { crmRoles, crmRoleNames, crmUser, type AuthUser } from '../../lib/crm-auth';
 import { supabase } from '../../lib/supabase';
-import { saveAccount, removeAccount } from './account-actions';
+import { allRows } from './data';
+import type { Employee } from './operations-model';
+import { saveAccount, removeAccount, linkAttendanceAccount } from './account-actions';
 import { DeleteAccountButton } from './delete-account-button';
 
 export async function Accounts({actorId}: {actorId:string}) {
@@ -16,9 +18,10 @@ export async function Accounts({actorId}: {actorId:string}) {
   } catch {
     return <p role="alert" className="crm-alert">Chưa tải được danh sách tài khoản. Kiểm tra cấu hình Supabase Auth.</p>;
   }
+  const employees = await allRows<Employee>('crm_employees',{select:'id,code,name,auth_user_id'}).catch(()=>null);
   const accounts = users.map(crmUser).filter(user => user !== null);
   return <div className="crm-stack">
-    <section className="crm-card"><h2>Thêm tài khoản CRM</h2><form className="crm-fields" action={saveAccount}>
+    <section className="crm-card"><h2>Thêm tài khoản CRM</h2><p>Sau khi tạo tài khoản, mở tài khoản bên dưới và chọn hồ sơ chấm công tương ứng.</p><form className="crm-fields" action={saveAccount}>
       <AccountFields/>
       <div className="crm-full"><button className="button">Tạo tài khoản</button></div>
     </form></section>
@@ -31,6 +34,14 @@ export async function Accounts({actorId}: {actorId:string}) {
             <AccountFields account={account}/>
             <div className="crm-full"><button className="button compact">Lưu tài khoản</button></div>
           </form>
+          {employees ? <form className="crm-fields" action={linkAttendanceAccount}>
+            <input type="hidden" name="account" value={account.id}/>
+            <label>Hồ sơ chấm công<select name="employee" defaultValue={employees.find(item=>item.auth_user_id===account.id)?.id ?? ''}>
+              <option value="">Chưa liên kết</option>
+              {employees.filter(item=>!item.auth_user_id || item.auth_user_id===account.id).map(item=><option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}
+            </select></label>
+            <div className="crm-full"><button className="button compact outline">Lưu liên kết chấm công</button></div>
+          </form> : <p>Chưa tải được danh sách hồ sơ chấm công. Kiểm tra cập nhật Supabase.</p>}
           <form action={removeAccount}><input type="hidden" name="id" value={account.id}/><DeleteAccountButton/></form>
         </>}
       </details>)}

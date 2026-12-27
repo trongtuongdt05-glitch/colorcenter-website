@@ -11,7 +11,7 @@ import { deleteExpense } from './actions';
 import { saveExpenseSheet } from './expense-sheet-actions';
 import { DateField } from './fields';
 import { dateLabel } from './model';
-import { defaultSheet, paymentSourceNames, type PaymentSource, sheetMoney as currency, materialAmount, materialAdvanceTotals, hoursBetween, overtimeEntryAmount, overtimeHourlyRate, overtimeHours, sheetTotals, wage, type ExpenseSheet, type OvertimeEntry, type SheetDetails } from './expense-sheet-model';
+import { defaultSheet, advanceWalletPreview, paymentSourceNames, type PaymentSource, sheetMoney as currency, materialAmount, materialAdvanceTotals, hoursBetween, overtimeEntryAmount, overtimeHourlyRate, overtimeHours, sheetTotals, wage, type ExpenseSheet, type OvertimeEntry, type SheetDetails } from './expense-sheet-model';
 
 type ProjectOption = {id:string; title:string; order_code?:string; crewNames?:string[]};
 
@@ -48,7 +48,7 @@ function SaveSheet() {
   return <button className="button" disabled={pending}>{pending ? 'Đang lưu…' : 'Lưu phiếu chi'}</button>;
 }
 
-export function ExpenseSheetForm({id,today,orders,materials,employees,sheet,initialProjectId,onProjectChange,dateSuffix,projectTotals,projectEntries,legacyUnavailable}: {id:string;today:string;orders:ProjectOption[];materials:StockMaterial[];employees:Pick<Employee,'id'|'name'|'code'>[];sheet?:ExpenseSheet;initialProjectId?:string;onProjectChange:(id:string)=>void;dateSuffix:string;projectTotals:Record<string,{spent:number;advance:number;balance:number;count:number}>;projectEntries:Record<string,{id:string;day:string;label:string;amount:number;legacy?:boolean;locked?:boolean}[]>;legacyUnavailable:boolean}) {
+export function ExpenseSheetForm({id,today,orders,materials,employees,walletBalances,sheet,initialProjectId,onProjectChange,dateSuffix,projectTotals,projectEntries,legacyUnavailable}: {id:string;today:string;orders:ProjectOption[];materials:StockMaterial[];employees:Pick<Employee,'id'|'name'|'code'>[];walletBalances:Record<string,number>|null;sheet?:ExpenseSheet;initialProjectId?:string;onProjectChange:(id:string)=>void;dateSuffix:string;projectTotals:Record<string,{spent:number;advance:number;balance:number;count:number}>;projectEntries:Record<string,{id:string;day:string;label:string;amount:number;legacy?:boolean;locked?:boolean}[]>;legacyUnavailable:boolean}) {
   const [state, action] = useActionState(saveExpenseSheet,{});
   const [orderId,setOrderId] = useState(sheet?.order_id ?? initialProjectId ?? '');
   const saved = projectTotals[orderId] ?? {spent:0,advance:0,balance:0,count:0};
@@ -63,6 +63,8 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,sheet,init
   const totals = sheetTotals(details);
   const selectedSource = details.payment?.source ?? '';
   const sourceEmployee = details.payment?.employeeId ?? '';
+  const wallet = sourceEmployee && walletBalances && selectedSource === 'advance'
+    ? advanceWalletPreview(walletBalances[sourceEmployee] ?? 0,sourceEmployee,details,sheet?.details) : null;
   const materialFund = materialAdvanceTotals(details);
   const projectName = orders.find(order=>order.id===orderId)?.title ?? '';
   const attendanceUrl = `/crm?tab=attendance&day=${sheet?.expense_day ?? today}`;
@@ -181,7 +183,7 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,sheet,init
     <div className="crm-voucher-pair">
     <div className="crm-voucher-group crm-voucher-material">
     <section className="crm-sheet-block crm-material-voucher">
-      <div className="crm-toolbar crm-voucher-title"><h3>Phiếu chi vật tư</h3>{sheet && <div className="crm-action-group">
+      <div className="crm-toolbar crm-voucher-title"><h3><ActionIcon kind="stock"/> Phiếu chi vật tư</h3>{sheet && <div className="crm-action-group">
         <ExpenseSheetPng sheet={sheet} project={projectName} scope="materials"/>
         <ExcelLink href={`/crm/export?type=materials&order=${sheet.order_id}&sheet=${sheet.id}`}/>
       </div>}</div>
@@ -240,7 +242,7 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,sheet,init
     <div className="crm-voucher-group crm-voucher-labor">
     <section className="crm-sheet-block crm-labor-voucher">
       <datalist id={`labor-crew-${id}`}>{orders.find(order=>order.id===orderId)?.crewNames?.map(name=><option key={name} value={name}/>)}</datalist>
-      <div className="crm-labor-header crm-voucher-title"><h3>Phiếu chi nhân công</h3>
+      <div className="crm-labor-header crm-voucher-title"><h3><ActionIcon kind="people"/> Phiếu chi nhân công</h3>
         <div className="crm-action-group"><button type="button" aria-haspopup="dialog" className="button compact outline" onClick={()=>{
           setAttendanceOpen(true);
           if (!attendanceDialog.current?.open) attendanceDialog.current?.showModal();
@@ -307,7 +309,6 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,sheet,init
         <div><span>Thu nhập sau TNCN</span><strong>{currency(totals.labor-totals.pit)}</strong></div>
       </div>
       <div className="crm-action-group crm-labor-actions">
-        <SaveSheet/>
         <button type="button" className="button compact outline" disabled={!details.labor.length || printing} onClick={printLabor}>{printing ? 'Đang chuẩn bị…' : 'In phiếu nhân công'}</button>
         {sheet && <ExcelLink href={`/crm/export?type=labor&order=${sheet.order_id}&sheet=${sheet.id}`}/>}
         <button type="button" className="button compact outline" disabled={!details.labor.length} onClick={()=>{
@@ -344,12 +345,24 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,sheet,init
         {employees.map(employee=><option key={employee.id} value={employee.id}>{employee.code} · {employee.name}</option>)}
       </select></label>}
     </div>
-    {selectedSource === 'advance' && <p>Trừ sổ quỹ nhân viên khi lưu: <strong>{currency(totals.spent)}</strong></p>}
+    {selectedSource === 'advance' && <section className="crm-wallet-preview" aria-label="Số dư quỹ nhân viên" aria-live="polite">
+      <div className="crm-wallet-preview-title"><h4><ActionIcon kind="wallet"/> Quỹ nhân viên</h4>
+        {sourceEmployee && <Link href={`/crm?tab=fund&employee=${encodeURIComponent(sourceEmployee)}`} target="_blank" rel="noopener">Xem sổ</Link>}
+      </div>
+      {!sourceEmployee ? <p>Chọn nhân viên để xem số dư.</p> : !wallet ? <p role="status">Chưa tải được số dư. Kiểm tra cập nhật cơ sở dữ liệu rồi thử lại.</p> :
+      <dl>
+        <div><dt>Số dư hiện tại</dt><dd>{currency(wallet.balance)}</dd></div>
+        <div><dt>Chi từ phiếu này</dt><dd>{currency(wallet.debit)}</dd></div>
+        {wallet.oldDebit > 0 && <div><dt>Chi đã tính ở bản lưu</dt><dd>{currency(wallet.oldDebit)}</dd></div>}
+        {wallet.advanceChange !== 0 && <div><dt>Điều chỉnh tiền ứng</dt><dd>{currency(wallet.advanceChange)}</dd></div>}
+        <div className="crm-wallet-preview-balance" data-negative={wallet.after < 0}><dt>Dự kiến sau khi lưu</dt><dd>{currency(wallet.after)}</dd></div>
+      </dl>}
+    </section>}
     {selectedSource === 'employee' && <p>Ghi nhận nhân viên chi hộ: <strong>{currency(totals.spent)}</strong></p>}
     <dl className="crm-sheet-summary">
       {[
-        ['Tổng chi',totals.spent], ['Tổng tạm ứng',totals.advance], ['Tồn quỹ',totals.balance],
-      ].map(([label,value])=><div key={label} data-key={label === 'Tổng chi' || label === 'Tổng tạm ứng'} data-negative={label === 'Tồn quỹ' && totals.balance < 0}><dt>{label}</dt><dd>{currency(Number(value))}</dd></div>)}
+        ['Tổng chi',totals.spent], ['Tạm ứng trên phiếu',totals.advance], ['Số dư riêng của phiếu',totals.balance],
+      ].map(([label,value])=><div key={label} data-key={label === 'Tổng chi' || label === 'Tạm ứng trên phiếu'} data-negative={label === 'Số dư riêng của phiếu' && totals.balance < 0}><dt>{label}</dt><dd>{currency(Number(value))}</dd></div>)}
     </dl>
     {state.message && <p className="crm-sheet-error" role="alert">{state.message}</p>}
     <div className="crm-sheet-save"><SaveSheet/></div>

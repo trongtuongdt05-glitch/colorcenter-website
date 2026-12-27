@@ -90,9 +90,10 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
   const today = vietnamDay(new Date());
   const wantEmployees = tab === 'orders' || tab === 'employees' || tab === 'attendance' || tab === 'expenses';
   const wantMaterials = tab === 'orders' || tab === 'expenses' || tab === 'materials';
-  const [employees,materials] = await Promise.all([
+  const [employees,materials,walletRows] = await Promise.all([
     wantEmployees ? allRows<Employee>('crm_employees',staff ? {auth_user_id:'eq.' + user.id,select:'id,code,name',archived_at:'is.null'} : {}).catch(()=>null) : [],
     wantMaterials ? allRows<StockMaterial>('crm_materials').catch(()=>null) : [],
+    tab === 'expenses' ? allRows<{id:string;balance:number}>('crm_employee_wallet_balances').catch(()=>null) : [],
   ]);
   if (tab === 'employees' || tab === 'attendance' || tab === 'materials') {
     const operationOrders = tab === 'attendance' && employees ? await allRows<Pick<Order,'id'|'title'>>('crm_orders',{select:'id,title'}).catch(()=>null) : [];
@@ -279,7 +280,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
     </>}
     {tab === 'expenses' && <>
       {orderExpensesUnavailable ? <p role="alert" className="crm-alert">Chưa tải được phiếu chi. Kiểm tra migration crm-expense-sheets.sql trên Supabase.</p>
-        : <ExpenseSheets key={JSON.stringify([query.sheet,query.project,query.from,query.to,query.allSheets])} newId={crypto.randomUUID()} orders={orders} materials={(materials ?? []).filter(item=>!item.archived_at)} employees={(employees ?? []).filter(item=>!item.archived_at).map(({id,name,code})=>({id,name,code}))} sheets={sheets} expenses={expenses} legacyUnavailable={legacyExpensesUnavailable} today={today} selectedId={query.sheet} projectId={query.project} from={query.from} to={query.to} showAll={query.allSheets === '1'} lockedProjects={lockedProjects}/>}
+        : <ExpenseSheets key={JSON.stringify([query.sheet,query.project,query.from,query.to,query.allSheets])} newId={crypto.randomUUID()} walletBalances={walletRows ? Object.fromEntries(walletRows.map(row=>[row.id,Number(row.balance)])) : null} orders={orders} materials={(materials ?? []).filter(item=>!item.archived_at)} employees={(employees ?? []).filter(item=>!item.archived_at).map(({id,name,code})=>({id,name,code}))} sheets={sheets} expenses={expenses} legacyUnavailable={legacyExpensesUnavailable} today={today} selectedId={query.sheet} projectId={query.project} from={query.from} to={query.to} showAll={query.allSheets === '1'} lockedProjects={lockedProjects}/>}
     </>}
     {tab === 'customers' && <CustomerTable orders={orders}/>}
     {tab === 'calendar' && <MonthCalendar orders={orders} today={today} requestedMonth={query.month}/>}

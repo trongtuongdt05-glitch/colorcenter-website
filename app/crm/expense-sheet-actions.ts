@@ -95,6 +95,13 @@ export async function saveExpenseSheet(_previous:ExpenseSheetState, form: FormDa
         if (!payer || (payer.archived_at && oldPayer !== payer.id))
           return {message:'Nhân viên thanh toán đã rời danh mục. Vui lòng chọn lại.'};
         employeeName = payer.name;
+        if (payment?.source === 'advance') {
+          try {
+            await records(`crm_employee_wallet_balances?id=eq.${payer.id}&select=id&limit=1`);
+          } catch {
+            return {message:'Chưa kết nối được sổ quỹ. Cập nhật cơ sở dữ liệu CRM trước khi lưu nguồn tạm ứng.'};
+          }
+        }
       }
       for (const item of parsed.data.advances) {
         if (!item.employeeId) continue;

@@ -672,3 +672,33 @@
   .crm-sheet-layout-wide>.crm-sheet-editor{grid-area:voucher-editor;min-width:0}
   .crm-sheet-layout-wide>.crm-sheet-sidebar{grid-area:voucher-summary;min-width:0}
 }
+
+/* Expense workspace: uniform actions, protected color contrast and a dedicated wallet readout. */
+.crm-v2 .crm-sheet-form .button,
+.crm-v2 .crm-sheet-form .crm-expense-icon,
+.crm-v2 .crm-sheet-titlebar .crm-sheet-config summary{
+  box-sizing:border-box;min-height:40px;height:40px;padding-block:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:.84rem;line-height:1.15;border-radius:9px
+}
+.crm-v2 .crm-sheet-form .button{padding-inline:12px}
+.crm-v2 .crm-sheet-form .crm-expense-icon{width:40px;min-width:40px;padding-inline:0}
+.crm-sheet-titlebar>.crm-action-group,.crm-labor-actions{gap:8px}
+.crm-v2 .crm-voucher-pair .crm-voucher-title h3{display:flex;align-items:center;gap:7px;min-width:0}
+.crm-v2 .crm-voucher-pair .crm-voucher-title svg{flex:none}
+.crm-v2 .crm-voucher-pair .crm-voucher-group{background:#fff;border-top:3px solid var(--voucher-strong);padding:8px}
+.crm-v2 .crm-voucher-pair .crm-voucher-title{min-height:54px}
+.crm-v2 .crm-sheet-sidebar .crm-payment-source{gap:10px}
+.crm-v2 .crm-sheet-sidebar .crm-sheet-summary{margin-top:12px}
+.crm-wallet-preview{margin-top:12px;padding:10px;border:1px solid #cbdce9;border-radius:10px;background:#f9fcff;color:#27384c}
+.crm-wallet-preview-title{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.crm-wallet-preview-title h4{margin:0;display:flex;align-items:center;gap:6px;font-size:.89rem}
+.crm-wallet-preview-title a{font-size:.76rem;white-space:nowrap}
+.crm-wallet-preview dl{margin:6px 0 0}
+.crm-wallet-preview dl>div{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:5px 0;font-size:.8rem}
+.crm-wallet-preview dd{margin:0;text-align:right;font-weight:750;font-variant-numeric:tabular-nums}
+.crm-wallet-preview dl>.crm-wallet-preview-balance{margin-top:4px;padding:8px;border-radius:7px;background:#e5f2ea;color:#20583d}
+.crm-wallet-preview dl>.crm-wallet-preview-balance[data-negative=true]{background:#fae7e3;color:#8b2b26}
+.crm-wallet-preview p{margin:7px 0 0;font-size:.8rem}
+@media(max-width:620px){
+  .crm-v2 .crm-sheet-form .button,.crm-v2 .crm-sheet-form .crm-expense-icon,.crm-v2 .crm-sheet-titlebar .crm-sheet-config summary{height:44px;min-height:44px}
+  .crm-v2 .crm-sheet-form .crm-expense-icon{width:44px;min-width:44px}
+}

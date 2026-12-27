@@ -55,6 +55,16 @@ export function sheetTotals(sheet:SheetDetails) {
   return {material, vat, labor, pit, advance, spent, balance:advance-(!sheet.payment || sheet.payment.source === 'advance' ? spent : 0)};
 }
 
+export function advanceWalletPreview(balance:number,employeeId:string,draft:SheetDetails,saved?:SheetDetails) {
+  const received = (details?:SheetDetails) => details?.advances.reduce((sum,row)=>
+    sum + (row.employeeId === employeeId ? row.amount : 0),0) ?? 0;
+  const oldPayment = saved?.payment;
+  const oldDebit = oldPayment?.source === 'advance' && oldPayment.employeeId === employeeId ? oldPayment.amount ?? 0 : 0;
+  const debit = draft.payment?.source === 'advance' && draft.payment.employeeId === employeeId ? sheetTotals(draft).spent : 0;
+  const advanceChange = received(draft)-received(saved);
+  return {balance,debit,oldDebit,advanceChange,after:balance + oldDebit + advanceChange - debit};
+}
+
 const ledgerMoney = new Intl.NumberFormat('en-US', {maximumFractionDigits:0});
 export const sheetMoney = (value:number) => ledgerMoney.format(value) + ' đ';
 

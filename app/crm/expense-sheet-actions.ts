@@ -8,7 +8,7 @@ import { currentCrmUser } from '../../lib/crm-auth';
 import { mutation, records, SupabaseRecordsError } from '../../lib/supabase';
 import { parseDisplayDate } from './model';
 import { defaultOvertimeFactor } from './operations-model';
-import { hoursBetween, sheetTotals } from './expense-sheet-model';
+import { areaQuantity, hoursBetween, sheetTotals } from './expense-sheet-model';
 
 const url = '/crm?tab=expenses';
 const uuid = z.string().uuid();
@@ -35,7 +35,7 @@ const sheetSchema = z.object({
     z.object({source:z.literal('employee'),employeeId:uuid}),
   ]).optional(),
   vat:z.number().min(0).max(100), pit:z.number().min(0).max(100), overtimeFactor:z.number().transform(()=>defaultOvertimeFactor),
-  materials:z.array(z.object({materialId:uuid.optional(),item:name,quantity:count.positive(),unitPrice:amount,note})).max(50),
+  materials:z.array(z.object({materialId:uuid.optional(),area:z.object({width:count.positive(),height:count.positive(),pieces:count.int().positive()}).optional(),item:name,quantity:count.positive(),unitPrice:amount,note}).superRefine((row,ctx)=>{if(row.area && (areaQuantity(row.area)!==row.quantity || row.materialId)) ctx.addIssue({code:"custom",path:["quantity"],message:"Diện tích không hợp lệ."});})).max(50),
   labor:z.array(z.object({employeeId:uuid.optional(),name,days:count,dailyRate:amount,overtime:count,overtimeRate:amount.nullable(),workDay:displayDate.optional(),
     overtimeEntries:z.array(shift).max(50).optional(), allowances:z.array(z.object({description:name,amount})).max(50).optional()})).max(50),
   advances:z.array(z.object({day:displayDate,amount:amount.positive(),note,recipient:z.string().trim().max(160).optional(),employeeId:uuid.optional(),scope:z.literal('material').optional(),fundCode:z.string().trim().max(60).optional()})).max(50),

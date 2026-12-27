@@ -11,7 +11,7 @@ import { deleteExpense } from './actions';
 import { saveExpenseSheet } from './expense-sheet-actions';
 import { DateField, TimeSelect } from './fields';
 import { dateLabel } from './model';
-import { defaultSheet, advanceWalletPreview, paymentSourceNames, type PaymentSource, sheetMoney as currency, materialAmount, materialAdvanceTotals, hoursBetween, overtimeEntryAmount, overtimeHourlyRate, overtimeHours, sheetTotals, wage, type ExpenseSheet, type OvertimeEntry, type SheetDetails } from './expense-sheet-model';
+import { defaultSheet, areaQuantity, advanceWalletPreview, paymentSourceNames, type PaymentSource, sheetMoney as currency, materialAmount, materialAdvanceTotals, hoursBetween, overtimeEntryAmount, overtimeHourlyRate, overtimeHours, sheetTotals, wage, type ExpenseSheet, type OvertimeEntry, type SheetDetails } from './expense-sheet-model';
 
 type ProjectOption = {id:string; title:string; order_code?:string; crewNames?:string[]};
 
@@ -155,12 +155,14 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,walletBala
         {(materials.length > 0 || row.materialId) && <label>Chọn mã vật tư<select value={row.materialId ?? ''} onChange={event=>{
           const material = materials.find(item=>item.id === event.currentTarget.value);
           setRow('materials',i,material
-            ? {materialId:material.id,item:`${material.code} · ${material.name}`,unitPrice:material.unit_price}
+            ? {materialId:material.id,area:undefined,item:`${material.code} · ${material.name}`,unitPrice:material.unit_price}
             : {materialId:undefined});
         }}><option value="">Nhập thủ công</option>{materials.map(item=><option key={item.id} value={item.id}>{item.code} · {item.name} (tồn {item.stock} {item.unit})</option>)}{row.materialId && !materials.some(item=>item.id===row.materialId) && <option value={row.materialId}>{row.item} (đã lưu trữ)</option>}
         </select></label>}
         <label>Hạng mục<input required value={row.item} maxLength={160} onChange={e=>setRow('materials',i,{item:e.currentTarget.value})}/>{errorAt(`materials.${i}.item`) && <small className="crm-sheet-error">{errorAt(`materials.${i}.item`)}</small>}</label>
-        <label>Số lượng<Num label="Số lượng" error={errorAt(`materials.${i}.quantity`)} value={row.quantity} step={.001} max={10000} change={value=>setRow('materials',i,{quantity:value??0})}/></label>
+        {!row.materialId && <label>Kiểu tính<select value={row.area ? 'area' : 'quantity'} onChange={e=>setRow('materials',i,e.currentTarget.value==='area'?{area:{width:1,height:1,pieces:1},quantity:1}:{area:undefined})}><option value="quantity">Theo số lượng</option><option value="area">Theo m²</option></select></label>}
+        {row.area && <>{(['width','height','pieces'] as const).map(key=><label key={key}>{{width:'Rộng (m)',height:'Cao (m)',pieces:'Số tấm'}[key]}<Num label={key} value={row.area![key]} step={key==='pieces'?1:.001} max={10000} change={value=>{const area={...row.area!,[key]:value??0};setRow('materials',i,{area,quantity:areaQuantity(area)});}}/></label>)}<div>Diện tích: <strong>{row.quantity} m²</strong></div></>}
+        {!row.area && <label>Số lượng<Num label="Số lượng" error={errorAt(`materials.${i}.quantity`)} value={row.quantity} step={.001} max={10000} change={value=>setRow('materials',i,{quantity:value??0})}/></label>}
         <label>Đơn giá<Num money label="Đơn giá vật tư" value={row.unitPrice} change={value=>setRow('materials',i,{unitPrice:value??0})}/></label>
         <div className="crm-sheet-line-total"><span>Thành tiền</span><strong>{currency(materialAmount(row))}</strong><button type="button" className="crm-expense-icon crm-expense-delete" aria-label="Bỏ dòng" title="Bỏ dòng" onClick={()=>remove('materials',i)}><ActionIcon kind="delete"/></button></div>
       </div>)}

@@ -1,0 +1,1 @@
+Phase 3B-1: Tính vật tư nhập tay theo m², W/H tính bằng mét, số tấm nguyên. Diện tích làm tròn 3 chữ số. Vật tư có mã kho vẫn dùng đơn vị kho hiện hành. Không cần SQL. Cài sau Phase 3A. Chưa build production hoặc kiểm thử Supabase.

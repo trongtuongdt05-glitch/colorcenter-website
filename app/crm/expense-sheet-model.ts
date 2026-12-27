@@ -1,6 +1,6 @@
 import { clock24, defaultOvertimeFactor } from './operations-model';
 
-export type Material = {materialId?:string; item:string; quantity:number; unitPrice:number; note:string};
+export type Material = {materialId?:string; area?:{width:number;height:number;pieces:number}; item:string; quantity:number; unitPrice:number; note:string};
 export type OvertimeEntry = {day:string; hours:number; rate:number|null; note:string; start?:string; end?:string};
 export type LaborAllowance = {description:string;amount:number};
 export type Labor = {employeeId?:string; name:string; days:number; dailyRate:number; overtime:number; overtimeRate:number|null; workDay?:string; overtimeEntries?:OvertimeEntry[]; allowances?:LaborAllowance[]};
@@ -16,6 +16,7 @@ export type SheetDetails = {
 export type ExpenseSheet = {id:string; order_id:string; expense_day:string; revision:number; inventory_tracked?:boolean; details:SheetDetails};
 export const defaultSheet:SheetDetails = {vat:8, pit:10, overtimeFactor:defaultOvertimeFactor, materials:[], labor:[], advances:[]};
 
+export const areaQuantity = (area:{width:number;height:number;pieces:number}) => Math.round(area.width * area.height * area.pieces * 1000) / 1000;
 export const materialAmount = (row:Material) => Math.round(row.quantity * row.unitPrice);
 // Existing sheets store overtime and any override rate per workday.
 export const hoursPerWorkday = 8;

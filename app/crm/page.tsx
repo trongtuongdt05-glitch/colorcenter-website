@@ -27,6 +27,8 @@ import { CustomerTable } from './customers';
 import { ProjectOverview } from './project-overview';
 import { WorkDashboard } from './work-dashboard';
 import './crm.css';
+import './phase.css';
+import {FinancialPanel,StaffSummary,StockSummary} from './panels';
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: 'CRM | Color Center', robots: { index: false, follow: false } };
@@ -50,7 +52,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
   const staff = user.role === 'staff';
   const availableTabs = staff ? {orders:'Công việc', attendance:'Chấm công', fund:'Sổ quỹ'} : user.role === 'senior' ? {...tabs, accounts:'Tài khoản'} : tabs;
   const activeTab = query.tab === 'fund' ? 'fund' : Object.keys(availableTabs).find(key => key === query.tab) ?? (staff ? 'orders' : 'overview');
-  const error = query.error === 'attendance-hours' ? 'Giờ bắt đầu và giờ kết thúc phải khác nhau.'
+  const error = query.error==='stock-stale'?'Tồn kho đã thay đổi. Mở lại vật tư để kiểm tra trước khi lưu.':query.error==='overlap'?'Ca này chồng giờ với ca đã ghi của nhân viên. Kiểm tra cả ca qua đêm.':query.error === 'attendance-hours' ? 'Giờ bắt đầu và giờ kết thúc phải khác nhau.'
     : query.error === 'attendance-own' ? 'Nhân viên chỉ được ghi ca mới cho mình.'
     : query.error === 'attendance-link' ? 'Chưa liên kết được hồ sơ. Kiểm tra hồ sơ đã có tài khoản khác hay chưa.'
     : query.error === 'attendance-save' ? 'Chưa lưu được ca làm. Kiểm tra ca có bị trùng và cơ sở dữ liệu đã cập nhật.'
@@ -101,6 +103,9 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
     const unavailable = (tab === 'materials' && !materials) || (tab !== 'materials' && !employees) || !operationOrders;
     return <main className="workspace-shell crm-v2" data-crm-view={activeTab}>{header}<div className="crm workspace-content">
       {identity}<h1>{tabs[tab]}</h1>{alerts}
+      {tab==='employees' && employees && !query.edit && !query.archived && <StaffSummary people={employees.filter(e=>!e.archived_at)} today={today}/>}
+      {tab==='materials' && materials && !query.archived && <StockSummary items={materials.filter(i=>!i.archived_at)}/>}
+      {tab==='attendance' && <p className="cc-note">Cộng dồn theo nhân viên và ngày bắt đầu ca. Từ sau 8 giờ, phần vượt tính tăng ca theo hệ số của ca đó.</p>}
       {unavailable ? <p className="crm-alert">Chưa tải được danh mục. Kiểm tra cấu hình cơ sở dữ liệu CRM.</p>
         : tab === 'employees' ? <EmployeeList employees={(employees ?? []).filter(item=>Boolean(item.archived_at)===(query.archived==='1'))} editing={query.edit} archived={query.archived==='1'}/>
         : tab === 'materials' ? <MaterialList materials={(materials ?? []).filter(item=>Boolean(item.archived_at)===(query.archived==='1'))} editing={query.edit} archived={query.archived==='1'}/>
@@ -123,7 +128,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
       allRows<Order>('crm_orders'),
       tab === 'orders' ? allRows<Payment>('crm_payments')
         : tab === 'overview' ? allRows<Payment>('crm_payments', {paid_day:'lte.' + end}) : [],
-      tab === 'overview' ? allRows<Expense>('crm_expenses', {and:`(expense_day.gte.${start},expense_day.lte.${end})`}).catch(() => {
+      tab === 'overview' ? allRows<Expense>('crm_expenses', {expense_day:'lte.'+end}).catch(() => {
         legacyExpensesUnavailable = true;
         return [];
       })
@@ -134,7 +139,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
       tab === 'expenses' || tab === 'orders' ? allRows<ExpenseSheet>('crm_expense_sheets').catch(() => {
         orderExpensesUnavailable = true;
         return [];
-      }) : tab === 'overview' ? allRows<ExpenseSheet>('crm_expense_sheets', {and:`(expense_day.gte.${start},expense_day.lte.${end})`}).catch(() => {
+      }) : tab === 'overview' ? allRows<ExpenseSheet>('crm_expense_sheets', {expense_day:'lte.'+end}).catch(() => {
         orderExpensesUnavailable = true;
         return [];
       }) : [],
@@ -145,7 +150,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
   if (tab === 'orders' && legacyExpensesUnavailable) orderExpensesUnavailable = true;
   const projectExpenses = expenseProjectTotals(sheets,expenses);
   const spent = new Map(Array.from(projectExpenses,([id,total])=>[id,total.spent]));
-  const spending = Array.from(spent.values()).reduce((sum,amount)=>sum+amount,0);
+  const spending = tab==='overview' ? Array.from(expenseProjectTotals(sheets.filter(s=>s.expense_day>=start),expenses.filter(e=>e.expense_day>=start)).values()).reduce((sum,t)=>sum+t.spent,0):0;
   const summary = summarize(orders, payments, start, tab === 'orders' ? '9999-12-31' : end);
   const balances = summary.paidByOrder;
   const selected = tab === 'orders' ? orders.find(order => order.id === requestedOrder) : undefined;
@@ -174,6 +179,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
     const overdue = due > 0 && Boolean(order.payment_due && order.payment_due < today);
     return {order, paid, due, overdue, spent:spent.get(order.id) ?? 0};
   }) : [];
+  if(query.late==='1') projectRows.sort((a,b)=>Number(b.overdue)-Number(a.overdue));
   const lockedProjects = new Set(tab === 'expenses' && user.role === 'manager'
     ? orders.filter(order=>expenseLocked(order,today)).map(order=>order.id) : []);
   const sectionTitle = tabs[tab as keyof typeof tabs];
@@ -183,6 +189,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
     {identity}
     {tab !== 'orders' && <h1>{sectionTitle}</h1>}
     <div className="crm-view" key={tab}>
+    {tab==='expenses'&&<p className="cc-note">Chọn dự án để xem phiếu. Chi phí từ chấm công tự cập nhật theo ca, tránh nhập lại nhân công.</p>}
     {(tab !== 'orders' || (!selected && query.new !== '1')) && alerts}
     {tab === 'overview' && <div className="crm-toolbar">
       <strong>{dateLabel(start)} — {dateLabel(end)}</strong><nav className="crm-nav" aria-label="Kỳ báo cáo">{[['day', 'Hôm nay'], ['week', 'Tuần này'], ['month', 'Tháng này'], ['year', 'Năm nay']].map(([key, label]) =>
@@ -194,6 +201,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
         ['Còn phải thu đến cuối kỳ', currency(summary.outstanding)],
         ['Thực chi trong kỳ', orderExpensesUnavailable || legacyExpensesUnavailable ? 'Chưa tải được' : currency(spending)],
       ].map(([label, value],index) => <section className="crm-card" data-tone={['blue','green','amber','violet'][index]} key={label}><p>{label}</p><strong>{value}</strong></section>)}</div>
+      <FinancialPanel profit={summary.booked-periodOrders.reduce((n,o)=>n+(spent.get(o.id)??0),0)} booked={summary.booked} received={summary.collected} spent={orderExpensesUnavailable||legacyExpensesUnavailable?null:spending} due={summary.outstanding} orders={orders} paid={balances} cutoff={end<today?end:today}/>
       <section className="crm-card crm-stage-chart"><h2>Tiến độ đơn chốt trong kỳ</h2>
         {stages.map(stage=>{
           const count = periodOrders.filter(order=>order.status === stage).length;
@@ -214,7 +222,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
           'Còn phải thu':Math.max(0,selected.amount - (balances.get(selected.id) ?? 0)),
           ...(orderExpensesUnavailable ? {} : {
           'Đã chi':spent.get(selected.id) ?? 0,
-          'Doanh thu thực tế':projectAmounts(selected,spent.get(selected.id) ?? 0).net,
+          'Lãi dự kiến trước hoa hồng và thuế':projectAmounts(selected,spent.get(selected.id) ?? 0).net,
           'Hoa hồng quản lý':projectAmounts(selected,spent.get(selected.id) ?? 0).commission,
           'Phần doanh nghiệp':projectAmounts(selected,spent.get(selected.id) ?? 0).company,
           }),
@@ -240,7 +248,8 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
           {(dateFilter.active || dateFilter.error) && <Link className="button compact outline" href={projectListUrl}>Bỏ lọc ngày</Link>}
         </form>
         {dateFilter.error ? <p className="crm-alert" role="alert">{dateFilter.error}</p> : <p className="crm-filter-note">Lọc theo ngày chốt đơn. Số thu chi là lũy kế của các dự án hiển thị.</p>}
-        <p className="crm-project-count">Hiển thị {projectRows.length} / {orders.length} dự án</p>
+        <div className="cc-strip"><b>{projectRows.length} / {orders.length} dự án</b><span>Còn thu <b>{currency(projectRows.reduce((n,r)=>n+r.due,0))}</b></span><span className="cc-low">{projectRows.filter(r=>r.overdue).length} quá hạn</span></div>
+        {query.late==='1'&&<p className="cc-note">Dự án quá hạn được xếp trước. <a href="/crm?tab=orders">Bỏ ưu tiên</a></p>}
         {projectRows.length ? <div className="crm-table crm-project-table"><table><thead><tr>{['Dự án', 'Tiến độ', 'Lịch thi công', 'Giá trị', 'Đã thu', 'Đã chi', 'Còn phải thu'].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead><tbody>
           {projectRows.map(({order, paid, due, overdue, spent}) => <tr key={order.id}>
             <td data-label="Dự án" className="crm-project-name">

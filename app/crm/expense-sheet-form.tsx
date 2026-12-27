@@ -148,6 +148,7 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,walletBala
         <ExcelLink href={`/crm/export?type=materials&order=${sheet.order_id}&sheet=${sheet.id}`}/>
       </div>}</div>
       <p className="crm-filter-note">Chọn mã vật tư để tự trừ tồn kho khi lưu phiếu.</p>
+      {details.materials.some(r=>!r.materialId && r.item.trim()) && <p className="cc-note">Vật tư nhập tay chỉ ghi chi phí. Chọn mã vật tư để tự trừ kho.</p>}
       {sheet?.inventory_tracked === false && details.materials.some(row=>row.materialId) &&
         <p className="crm-alert">Phiếu cũ chưa ghi nhận xuất kho. Khi lưu lại, hệ thống sẽ trừ toàn bộ số lượng có mã vật tư trên phiếu.</p>}
       {details.materials.map((row,i)=><div className="crm-sheet-row" key={i}>

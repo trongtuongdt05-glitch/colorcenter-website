@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { currentCrmUser } from '../../lib/crm-auth';
-import { mutation, records } from '../../lib/supabase';
+import { mutation, records, SupabaseRecordsError } from '../../lib/supabase';
 import { expenseAccess } from './expense-lock';
 import { parseDisplayDate } from './model';
 import type { Attendance, Employee } from './operations-model';
@@ -39,9 +39,17 @@ async function saveCatalog(tab:string, table:string, schema:typeof employee | ty
   const parsed = schema.safeParse(Object.fromEntries(form));
   if (!parsed.success) redirect(url + '&error=input');
   const {id:key,...values} = parsed.data;
-  try { await store(table,key,values); }
+  let stale=false;
+  try {
+    if (key && table==='crm_materials') {
+      const before=numeric(999_999_999_999).parse(form.get('initial_stock'));
+      const saved=await records('crm_materials?id=eq.'+key+'&stock=eq.'+before,mutation('PATCH',values,'return=representation'));
+      stale=!saved.length;
+    } else await store(table,key,values);
+  }
   catch { redirect(url + '&error=save'); }
   revalidatePath('/crm');
+  if(stale) redirect(url+'&error=stock-stale');
   redirect(url + '&saved=1');
 }
 export async function saveEmployee(form:FormData) { await saveCatalog('employees','crm_employees',employee,form); }
@@ -74,7 +82,7 @@ export async function saveAttendance(form:FormData) {
     const daily_rate = previous?.employee_id === worker.id ? previous.daily_rate : worker.daily_rate;
     await store('crm_attendance',key,{...values,employee_id:worker.id,daily_rate,
       break_minutes:previous?.break_minutes ?? 0,overtime_factor:previous?.overtime_factor ?? defaultOvertimeFactor});
-  } catch { redirect(retry + '&error=attendance-save'); }
+  } catch (e) { redirect(retry + (e instanceof SupabaseRecordsError && ['23P01','23505'].includes(e.code??'') ? '&error=overlap':'&error=attendance-save')); }
   revalidatePath('/crm');
   redirect(target + '&saved=1');
 }

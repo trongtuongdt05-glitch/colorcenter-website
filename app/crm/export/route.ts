@@ -3,7 +3,7 @@ import { crmDateRange } from '../date-range';
 import { allRows } from '../data';
 import { expenseProjectTotals } from '../expense-projects';
 import { paymentSourceNames, materialAdvanceTotals, materialAmount, overtimeEntryAmount, overtimeHourlyRate, overtimeHours, sheetTotals, wage, type ExpenseSheet } from '../expense-sheet-model';
-import { customerColumns, customerRows, dateLabel, expenseAmounts, vietnamDay, type Expense, type Order, type Payment } from '../model';
+import { profiles, projection, customerColumns, customerRows, dateLabel, expenseAmounts, vietnamDay, type Expense, type Order, type Payment } from '../model';
 import { workbook, workbookSheets } from './workbook';
 
 const headers = {'Cache-Control':'private, no-store'};
@@ -104,19 +104,18 @@ export async function GET(request: Request) {
           .sort((a,b)=>b.closed_day.localeCompare(a.closed_day));
         const paid = new Map<string,number>();
         for (const payment of payments) paid.set(payment.order_id,(paid.get(payment.order_id) ?? 0) + payment.amount);
-        file = workbookSheets([{name:'Dự án', rows:[['Mã dự án','Tên dự án','Khách hàng','SĐT','Địa chỉ','Tiến độ','Bắt đầu thi công','Kết thúc thi công','Hạn bảo hành','Giá trị trước thuế','Đã thu','Đã chi','Còn phải thu','Lợi nhuận trước thuế','Thuế TNDN dự tính','Lợi nhuận sau thuế'],
+        file = workbookSheets([{name:'Dự án', rows:[['Mã dự án','Tên dự án','Khách hàng','SĐT','Địa chỉ','Tiến độ','Bắt đầu thi công','Kết thúc thi công','Hạn bảo hành','Giá trị trước thuế','Đã thu','Đã chi','Còn phải thu','Dòng tiền ròng','Lãi dự kiến trước thuế','Thuế dự tính 27%','Lãi dự kiến sau thuế'],
           ...matching.map(order=>{
             const received = paid.get(order.id) ?? 0;
             const spent = totals.get(order.id)?.spent ?? 0;
-            const profit = received - spent;
-            const tax = Math.round(Math.max(0,profit) * 27 / 100);
-            return [order.order_code ?? '',order.title,order.customer,order.phone,order.address,order.status,date(order.install_day),date(order.install_end_day),date(order.warranty_until),order.amount,received,spent,Math.max(0,order.amount-received),profit,tax,profit-tax];
+            const {profit,tax,cash,after}=projection(order.amount,received,spent);
+            return [order.order_code ?? '',order.title,order.customer,order.phone,order.address,order.status,date(order.install_day),date(order.install_end_day),date(order.warranty_until),order.amount,received,spent,Math.max(0,order.amount-received),cash,profit,tax,after];
           })]}, ...(id ? [{name:'Khoản thu', rows:[['Ngày','Ghi chú','Số tiền'],
             ...payments.map(payment=>[date(payment.paid_day),payment.note ?? '',payment.amount])]}, ...expenseTabs] : [])]);
       }
     } else {
-      file = workbook([[customerColumns[0], 'Địa chỉ', ...customerColumns.slice(1)],
-        ...customerRows(orders).map(({cells,address}) => [cells[0],address ?? '',...cells.slice(1)])]);
+      file=workbookSheets([{name:'Hồ sơ',rows:[['Khách hàng','SĐT','Số dự án','Tổng giá trị'],...profiles(orders).map(p=>[p.names,p.jobs[0].phone,p.jobs.length,p.total])]},
+      {name:'Lịch sử',rows:[['Khách hàng','Công trình','SĐT','Ngày chốt','Giá trị','Địa chỉ','Hạn bảo hành','Ghi chú','Nguồn'],...orders.map(o=>[o.customer,o.title,o.phone,date(o.closed_day),o.amount,o.address,date(o.warranty_until),o.notes,o.source??(o.lead_id?'Website':'')])]}]);
     }
     return new Response(new Uint8Array(file), {headers:{...headers,
       'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

@@ -3,7 +3,7 @@ import { DesignLink } from './design-link';
 
 import { readCrew } from './crew';
 import { useState } from 'react';
-import { dateLabel, expenseAmounts, stageTone, type Expense, type Order, type Payment } from './model';
+import { projection, dateLabel, expenseAmounts, stageTone, type Expense, type Order, type Payment } from './model';
 import { expenseSheetDescription, sheetMoney, sheetTotals, type ExpenseSheet } from './expense-sheet-model';
 import { downloadReportPng, type ReportLine } from './report-png';
 
@@ -16,8 +16,9 @@ export function ProjectOverview({order, payments, expenses, sheets, spent}: {
   const [capturing, setCapturing] = useState(false);
   const [feedback, setFeedback] = useState('');
   const received = payments.reduce((total, payment) => total + payment.amount, 0);
-  const profit = spent === null ? null : received - spent;
-  const tax = profit === null ? null : Math.round(Math.max(0, profit) * 27 / 100);
+  const forecast = spent === null ? null : projection(order.amount,received,spent);
+  const profit=forecast?.profit??null;
+  const tax = forecast?.tax??null;
   const site = [['Khách hàng', order.customer], ['Số điện thoại', order.phone], ['Địa chỉ', order.address], ['Nguồn', order.source]];
   const team = [['Người phụ trách', order.assignee], ['Thiết kế', order.designer], ['Thợ thi công', readCrew(order.crew).map(row=>row.commission === null ? row.name : `${row.name} (${row.commission}%)`).join(', ')]];
   const milestones = [
@@ -29,10 +30,10 @@ export function ProjectOverview({order, payments, expenses, sheets, spent}: {
   const mainTotals: [string, number | null][] = [
     ['Thực thu', received], ['Tổng chi', spent],
     ['Còn phải thu', Math.max(0, order.amount - received)],
-    ['Lợi nhuận sau thuế', profit !== null && tax !== null ? profit - tax : null],
+    ['Dòng tiền ròng',forecast?.cash??null],
   ];
   const otherTotals: [string, number | null][] = [
-    ['Lợi nhuận trước thuế', profit], ['Thuế TNDN dự tính (27%)', tax],
+    ['Lãi dự kiến trước thuế', profit], ['Lãi dự kiến sau thuế',forecast?.after??null], ['Thuế TNDN dự tính (27%)', tax],
     ['Giá trị dự án trước thuế', order.amount],
   ];
   type Transaction = {id:string; day:string; note:string; amount:number; detail?:string};
@@ -96,7 +97,7 @@ export function ProjectOverview({order, payments, expenses, sheets, spent}: {
     <header className="crm-report-header">
       <div>
         <h2 id="crm-project-overview-title">Tổng quan dự án</h2>
-        <h3 className="crm-report-title">{order.title}</h3>
+        <h3 className="crm-report-title">{order.title}</h3><small>Lãi dự kiến dựa trên giá trị chốt và chi phí đã ghi nhận. Dòng tiền ròng bằng thực thu trừ thực chi.</small>
         <div className="crm-report-meta"><span>{order.order_code || 'Mã dự án chưa cập nhật'}</span>
           {order.status && <span className="crm-report-stage" data-tone={stageTone(order.status)}>{order.status}</span>}
         </div>

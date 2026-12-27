@@ -155,7 +155,7 @@ export async function deleteExpenseSheet(form: FormData) {
     locked = access?.locked ?? false;
     if (!locked) {
       const scope = access ? '&order_id=eq.' + access.orderId : '';
-      const rows = await records('crm_expense_sheets?id=eq.' + id.data + scope,{method:'DELETE',headers:{Prefer:'return=representation'}});
+      const rows = await records('crm_expense_sheets?id=eq.' + id.data + scope + '&details->>attendanceId=is.null',{method:'DELETE',headers:{Prefer:'return=representation'}});
       if (!rows.length) throw new Error('Expense missing');
     }
   } catch {

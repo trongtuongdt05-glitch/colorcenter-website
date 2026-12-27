@@ -52,6 +52,7 @@ export function MaterialList({materials,editing,archived=false}: {materials:Stoc
       <input type="hidden" name="id" value={row?.id ?? ''}/>
       <label>Tên vật tư<input name="name" maxLength={140} required defaultValue={row?.name}/></label>
       <label>Đơn vị<input name="unit" maxLength={30} required placeholder="Ví dụ: tấm, m², bộ" defaultValue={row?.unit}/></label>
+      <input type="hidden" name="initial_stock" value={row?.stock??0}/>
       <label>Số lượng trong kho<input name="stock" required type="number" min="0" step=".001" defaultValue={row?.stock ?? 0}/></label>
       <MoneyField label="Đơn giá (đ)" name="unit_price" initial={row?.unit_price ?? 0}/>
       <div className="crm-full crm-action-group"><button className="button">Lưu vật tư</button>{row && <Link href="/crm?tab=materials">Thêm mới</Link>}</div>
@@ -62,7 +63,7 @@ export function MaterialList({materials,editing,archived=false}: {materials:Stoc
         <Link className="button compact outline" href={archived ? '/crm?tab=materials' : '/crm?tab=materials&archived=1'}>{archived ? 'Đang sử dụng' : 'Đã lưu trữ'}</Link>
       </div>
     <div className="crm-table"><table><thead><tr><th>Mã vật tư</th><th>Tên vật tư</th><th>Tồn kho</th><th>Đơn giá</th><th/></tr></thead><tbody>
-      {materials.map(item=><tr key={item.id}><td data-label="Mã vật tư"><span className="crm-catalog-code">{item.code}</span></td><td data-label="Vật tư"><strong>{item.name}</strong></td><td data-label="Tồn kho">{item.stock} {item.unit}</td><td data-label="Đơn giá">{currency(item.unit_price)}</td><td data-label="Thao tác"><div className="crm-action-group crm-catalog-actions">
+      {materials.map(item=><tr key={item.id}><td data-label="Mã vật tư"><span className="crm-catalog-code">{item.code}</span></td><td data-label="Vật tư"><strong>{item.name}</strong></td><td data-label="Tồn kho"><span className={item.stock<=5?"cc-low":""}>{item.stock} {item.unit}</span></td><td data-label="Đơn giá">{currency(item.unit_price)}</td><td data-label="Thao tác"><div className="crm-action-group crm-catalog-actions">
           {!archived && <Link className="crm-expense-icon" aria-label="Sửa vật tư" title="Sửa vật tư" href={`/crm?tab=materials&edit=${item.id}`}><ActionIcon kind="edit"/></Link>}
           <form action={archiveMaterial}><input type="hidden" name="id" value={item.id}/>
             {archived ? <><input type="hidden" name="restore" value="1"/><button className="button compact outline">Khôi phục</button></> : <CatalogRemove name={item.name}/>}
@@ -78,7 +79,7 @@ export async function AttendanceList({employees,orders,today,editing,day,staff,o
   const own = staff ? employees[0] : undefined;
   if (staff && !own) return <p className="crm-alert">Tài khoản chưa liên kết hồ sơ nhân viên. Vui lòng liên hệ quản lý cấp cao.</p>;
   const editId = !staff && editing && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(editing) ? editing : null;
-  const [row] = editId ? await allRows<Attendance>('crm_attendance',{id:'eq.'+editId}).catch(()=>[]) : [];
+  const [row] = editId ? await allRows<Attendance>('crm_daily_shifts',{id:'eq.'+editId}).catch(()=>[]) : [];
   const chosen = row?.work_day ?? (day && parseDisplayDate(dateLabel(day)) === day ? day : today);
   const month = chosen.slice(0,7);
   const [year,number] = month.split('-').map(Number);
@@ -108,10 +109,10 @@ export async function AttendanceList({employees,orders,today,editing,day,staff,o
     : {and:`(work_day.gte.${month}-01,work_day.lt.${next})`};
   if (own) filters.employee_id = 'eq.' + own.id;
   const [attendance, wallet] = await Promise.all([
-    allRows<Attendance>('crm_attendance',filters).catch(()=>null),
+    allRows<Attendance>('crm_daily_shifts',filters).catch(()=>null),
     own ? allRows<{id:string;balance:number}>('crm_employee_wallet_balances',{id:'eq.'+own.id}).catch(()=>null) : null,
   ]);
-  if (!attendance) return <p className="crm-alert">Chưa tải được chấm công. Kiểm tra cập nhật cơ sở dữ liệu CRM.</p>;
+  if (!attendance) return <p className="crm-alert">Chưa tải được chấm công. Kiểm tra kết nối và bản cập nhật crm-phase12.sql.</p>;
   const counts = new Map<string,{count:number;extraMinutes:number;minutesByEmployee:Map<string,number>;maxMinutes:number}>();
   for (const item of attendance) {
     const day = counts.get(item.work_day) ?? {count:0,extraMinutes:0,minutesByEmployee:new Map<string,number>(),maxMinutes:0};

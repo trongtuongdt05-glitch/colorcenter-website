@@ -116,3 +116,19 @@ export function projectAmounts(order: Order, spent: number) {
   const commission = Math.round(Math.max(0, net) * (order.commission_pct ?? 0) / 100);
   return {net, commission, company:net - commission};
 }
+
+export function projection(amount:number,received:number,spent:number) {
+  const profit=amount-spent;
+  const tax=Math.round(Math.max(0,profit)*27/100);
+  return {profit,tax,after:profit-tax,cash:received-spent,due:Math.max(0,amount-received)};
+}
+export function profiles(orders:Order[]) {
+  const groups=new Map<string,Order[]>();
+  for(const order of [...orders].sort((a,b)=>b.closed_day.localeCompare(a.closed_day))){
+    const number=order.phone.replace(/[^0-9]/g,'').replace(/^84(?=\d{9,10}$)/,'0');
+    const key=/^0[1-9]\d{8,9}$/.test(number)?number:order.id;
+    const list=groups.get(key)??[];
+    list.push(order);groups.set(key,list);
+  }
+  return Array.from(groups,([key,jobs])=>({key,jobs,names:[...new Set(jobs.map(o=>o.customer).filter(Boolean))].join(' / ')||jobs[0].title,total:jobs.reduce((n,o)=>n+o.amount,0)}));
+}

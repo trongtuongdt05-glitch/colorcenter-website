@@ -56,7 +56,7 @@ export function AttendanceDesk({employees,orders,today,staff,open,period,from,to
     : period === 'month' ? crmDateRange(dateLabel(today.slice(0,7)+'-01'),dateLabel(iso(monthEnd)))
     : crmDateRange(from,to);
 
- const range=filter==='remote'?remoteRange:filter==='month'?crmDateRange(dateLabel(month+'-01'),dateLabel(month+'-'+days)):crmDateRange();
+ const range=filter==='remote'?remoteRange:filter==='month'?crmDateRange(dateLabel(month+'-01'),dateLabel(month+'-'+String(days).padStart(2,'0'))):crmDateRange();
  const visible=person?attendance.filter(a=>a.employee_id===person):attendance;
   const counts = new Map<string,{count:number;extraMinutes:number;minutesByEmployee:Map<string,number>;maxMinutes:number}>();
   for (const item of visible) {
@@ -113,7 +113,7 @@ export function AttendanceDesk({employees,orders,today,staff,open,period,from,to
     <MonthPay id={person} set={select} key={month} month={month.slice(5)+'/'+year} items={totals}/>
     {view==='pay'&&<section className="crm-card cc-wages"><h2>Bảng lương · {number}/{year}</h2>
    {totals.filter(t=>!person||person===t.id).map(t=><button key={t.id} onClick={()=>{select(t.id);change('month');switchView('journal')}}>
-   <strong>{t.name}</strong><span>{t.count} ca · {hours(t.minutes)} giờ thường</span><span>TC {hours(t.extra)} giờ · {currency(t.extraPay)}</span><b>{currency(t.basePay+t.extraPay)} ›</b></button>)}
+   <strong>{t.name}</strong><span>{t.count} ca · {decimal.format(t.minutes/480)} công · {hours(t.minutes)} giờ thường</span><span>TC {hours(t.extra)} giờ · {currency(t.extraPay)}</span><b>{currency(t.basePay+t.extraPay)} ›</b></button>)}
    <small>Chọn nhân viên để xem các ca trong tháng. Giờ thường tính theo đơn giá ngày chia 8. Tăng ca dùng hệ số lưu theo ca.</small></section>}
     {view==='calendar'&&<section className="crm-card crm-att-calendar" aria-label="Lịch chấm công">
       <div className="crm-toolbar"><h2>Tháng {number}/{year}</h2><div className="crm-action-group">

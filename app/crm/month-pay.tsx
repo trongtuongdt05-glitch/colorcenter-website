@@ -10,7 +10,8 @@ export function MonthPay({month,items,id,set}:{id:string;set:(v:string)=>void;mo
   {items.length!==1&&<option value="">Tất cả nhân viên</option>}
   {items.map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></div>
   <div className="cc-pay-grid">
-  <div>Số ca<b>{sum('count')}</b></div>
+  <div>Số ca<b>{sum('count')}</b><small>{new Intl.NumberFormat('vi-VN',{maximumFractionDigits:3}).format(sum('minutes')/480)} công quy đổi</small></div>
+  <div>Tổng giờ thực làm<b>{duration(sum('minutes')+sum('extra'))}</b></div>
   <div>Giờ thường<b>{duration(sum('minutes'))}</b><small>{currency(sum('basePay'))}</small></div>
   <div>Tăng ca<b>{duration(sum('extra'))}</b><small>{currency(sum('extraPay'))}</small></div>
   <div>Lương theo ca<b>{currency(sum('basePay')+sum('extraPay'))}</b><small>Chưa tính phụ cấp, khấu trừ</small></div>

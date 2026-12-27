@@ -21,8 +21,8 @@ const attendance = z.object({
   id:editId,employee_id:id.optional(),order_id:id,work_day:text(10).transform(parseDisplayDate).pipe(z.string()),
   start_time:z.string().regex(clock24),
   shift_finish:z.string().regex(clock24),
-  extra_start:z.string().regex(clock24).optional().default(''),
-  extra_end:z.string().regex(clock24).optional().default(''),
+  extra_start:z.string().regex(clock24).or(z.literal('')).optional().default(''),
+  extra_end:z.string().regex(clock24).or(z.literal('')).optional().default(''),
   rest:z.coerce.number().int().min(0).max(720),
 });
 async function authorize() {

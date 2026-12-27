@@ -15,6 +15,7 @@ export function attendancePay(item:Pick<Attendance,'regular_minutes'|'work_minut
 }
 
 export function shiftParts(start:string,finish:string,rest:number,extraStart:string,extraEnd:string){
+ if(!clock24.test(start)||!clock24.test(finish)|| (extraStart&&!clock24.test(extraStart)) || (extraEnd&&!clock24.test(extraEnd)))return null;
  const minute=(s:string)=>Number(s.slice(0,2))*60+Number(s.slice(3,5));
  const diff=(a:string,b:string)=>(minute(b)-minute(a)+1440)%1440;
  const base=diff(start,finish);

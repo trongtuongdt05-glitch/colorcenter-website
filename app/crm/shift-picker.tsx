@@ -23,6 +23,7 @@ export function ShiftPicker({start,finish,rest,extra,end}:{start:string;finish:s
    <button type="button" aria-pressed={!!c} className="cc-toggle" onClick={()=>{C(c?'':b);D(c?'':pad((+b.slice(0,2)+1)%24)+b.slice(2))}}>{c?'− Bỏ tăng ca':'+ Thêm tăng ca'}</button>
    {c&&<div className="cc-pair"><Clock label="Bắt đầu tăng ca" name="extra_start" value={c} set={C}/><Clock label="Hết tăng ca" name="extra_end" value={d} set={D}/></div>}
    {parts?<div className="cc-preview">Ca chính · {duration(parts.normal)} {c&&' / Tăng ca chọn thêm · '+duration(parts.extra)}
+   <small>Công quy đổi riêng ca (trước cộng dồn ngày): {new Intl.NumberFormat('vi-VN',{maximumFractionDigits:3}).format(Math.min(parts.normal,480)/480)} công.</small>
    <small>Sau 8 giờ thường trong ngày, phần vượt tự chuyển sang tăng ca. Khoảng nghỉ giữa hai khung giờ không tính lương.</small></div>
    :<p role="alert" className="crm-alert">Kiểm tra giờ nghỉ và thứ tự các mốc giờ. Tổng thời gian từ lúc vào đến khi kết thúc phải dưới 24 giờ.</p>}
    <button disabled={!parts||pending} className="button" type="submit">{pending?'Đang lưu…':'Lưu chấm công'}</button>

@@ -54,9 +54,9 @@ export function ExpenseSheets({orders,materials,employees,sheets,expenses,legacy
   const activeName = names.get(activeProject);
   return <>
     <section className="crm-card" id="phieu-chi">
-      <div className="crm-toolbar"><h2>{selected ? 'Sửa phiếu chi' : 'Lập phiếu chi'}</h2>
+      {(lockedEdit || !orders.length) && <div className="crm-toolbar"><h2>{selected ? 'Sửa phiếu chi' : 'Lập phiếu chi'}</h2>
         {selected && <Link className="button compact outline" href={`/crm?tab=expenses${dateSuffix}#phieu-chi`}>Lập phiếu mới</Link>}
-      </div>
+      </div>}
       {lockedEdit ? <p role="status">{selected?.details.attendanceId ? <>Phiếu tự đồng bộ từ <Link href={`/crm?tab=attendance&edit=${selected.id}`}>Chấm công</Link>.</> : 'Phiếu chi bị khóa trong thời gian thi công.'}</p> : orders.length ? <ExpenseSheetForm key={selected ? selected.id + ':' + selected.revision : 'new:' + (initialProjectId ?? '')} id={selected?.id ?? newId} today={today} orders={projects} materials={materials} employees={employees} sheet={selected} initialProjectId={initialProjectId} onProjectChange={setActiveProject} dateSuffix={dateSuffix} projectTotals={projectTotals} projectEntries={projectEntries} legacyUnavailable={legacyUnavailable}/>
         : <p>Thêm dự án để lập phiếu chi.</p>}
     </section>

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import type { Employee, StockMaterial } from './operations-model';
 import { ExpenseSheetPng } from './expense-sheet-png';
 import { LaborPrint, laborPrintStyles } from './labor-print';
@@ -127,6 +128,23 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,sheet,init
     <input type="hidden" name="id" value={id}/>
     <input type="hidden" name="revision" value={sheet?.revision ?? ''}/>
     <input type="hidden" name="details" value={JSON.stringify(details)}/>
+    <div className="crm-sheet-titlebar">
+      <h2>{sheet ? 'Sửa phiếu chi' : 'Lập phiếu chi'}</h2>
+      <div className="crm-action-group">
+        {sheet && <Link className="button compact outline" href={`/crm?tab=expenses${dateSuffix}#phieu-chi`}>Lập phiếu mới</Link>}
+    <details className="crm-sheet-settings crm-sheet-config">
+      <summary aria-label="Cấu hình phiếu" title="Cấu hình phiếu"><ActionIcon kind="settings"/> Cấu hình</summary>
+      <div className="crm-sheet-config-panel">
+        <h3>Cấu hình phiếu</h3>
+        <div className="crm-fields">
+          <label>VAT vật tư (%)<Num label="VAT vật tư (%)" value={details.vat} step={.01} max={100} change={value=>set('vat',value??0)}/></label>
+          <label>TNCN nhân công (%)<Num label="TNCN nhân công (%)" value={details.pit} step={.01} max={100} change={value=>set('pit',value??0)}/></label>
+          <label>Hệ số tăng ca<Num label="Hệ số tăng ca" value={details.overtimeFactor} step={.01} max={10} change={value=>set('overtimeFactor',value??0)}/></label>
+        </div>
+      </div>
+    </details>
+      </div>
+    </div>
     <div className="crm-sheet-layout crm-sheet-layout-wide">
     <div className="crm-stack crm-sheet-editor">
     <div className="crm-fields crm-sheet-meta">
@@ -158,17 +176,7 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,sheet,init
           : <p> {dateSuffix ? 'Không có khoản chi trong khoảng ngày này.' : 'Chưa có khoản chi được ghi nhận cho dự án đã chọn.'}</p>}
       </details>
     </section>}
-    <details className="crm-sheet-settings crm-sheet-config">
-      <summary aria-label="Cấu hình phiếu" title="Cấu hình phiếu"><ActionIcon kind="settings"/></summary>
-      <div className="crm-sheet-config-panel">
-        <h3>Cấu hình phiếu</h3>
-        <div className="crm-fields">
-          <label>VAT vật tư (%)<Num label="VAT vật tư (%)" value={details.vat} step={.01} max={100} change={value=>set('vat',value??0)}/></label>
-          <label>TNCN nhân công (%)<Num label="TNCN nhân công (%)" value={details.pit} step={.01} max={100} change={value=>set('pit',value??0)}/></label>
-          <label>Hệ số tăng ca<Num label="Hệ số tăng ca" value={details.overtimeFactor} step={.01} max={10} change={value=>set('overtimeFactor',value??0)}/></label>
-        </div>
-      </div>
-    </details>
+
 
     <div className="crm-voucher-pair">
     <div className="crm-voucher-group crm-voucher-material">

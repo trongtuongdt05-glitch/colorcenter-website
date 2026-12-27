@@ -9,7 +9,7 @@ import { sheetMoney } from './expense-sheet-model';
 import { AttendanceDialog } from './attendance-dialog';
 import Link from 'next/link';
 import { allRows } from './data';
-import { MoneyField } from './fields';
+import { MoneyField, TimeField } from './fields';
 import { CatalogRemove } from './catalog-remove';
 import { archiveEmployee, archiveMaterial, saveAttendance, saveEmployee, saveMaterial } from './operations-actions';
 import type { Attendance, Employee, StockMaterial } from './operations-model';
@@ -181,8 +181,8 @@ export async function AttendanceList({employees,orders,today,editing,day,staff,o
           {own ? <p>Nhân viên: <strong>{own.code} · {own.name}</strong></p> :
             <label>Nhân viên<select name="employee_id" required defaultValue={row?.employee_id ?? ''}><option value="">Chọn nhân viên</option>{employees.filter(item=>!item.archived_at || item.id === row?.employee_id).map(item=><option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}</select></label>}
           <label>Dự án<select name="order_id" required defaultValue={row?.order_id ?? ''}><option value="">Chọn dự án</option>{orders.map(item=><option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
-          <label>Bắt đầu<input name="start_time" type="time" required defaultValue={row?.start_time.slice(0,5) ?? '08:00'}/></label>
-          <label>Kết thúc<input name="end_time" type="time" required defaultValue={row?.end_time.slice(0,5) ?? '17:00'}/></label>
+          <TimeField label="Bắt đầu" name="start_time" required initial={row?.start_time.slice(0,5) ?? '08:00'}/>
+          <TimeField label="Kết thúc" name="end_time" required initial={row?.end_time.slice(0,5) ?? '17:00'}/>
           <label>Ghi chú<input name="note" maxLength={500} defaultValue={row?.note}/></label>
           <div className="crm-full crm-action-group"><button className="button">Lưu chấm công</button>{row && <Link href={href(chosen)+'&open=1'}>Thêm ca mới</Link>}</div>
         </form>}

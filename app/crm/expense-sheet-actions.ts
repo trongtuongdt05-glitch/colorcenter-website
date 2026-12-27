@@ -7,6 +7,7 @@ import { expenseAccess } from './expense-lock';
 import { currentCrmUser } from '../../lib/crm-auth';
 import { mutation, records, SupabaseRecordsError } from '../../lib/supabase';
 import { parseDisplayDate } from './model';
+import { defaultOvertimeFactor } from './operations-model';
 import { hoursBetween, sheetTotals } from './expense-sheet-model';
 
 const url = '/crm?tab=expenses';
@@ -19,12 +20,13 @@ const note = z.string().trim().max(500);
 const shift = z.object({
   day:displayDate,hours:count,rate:amount.nullable(),note,start:z.string().max(5).optional(),end:z.string().max(5).optional(),
 }).transform((entry,context)=>{
-  const hours = entry.start || entry.end ? hoursBetween(entry.start,entry.end) : entry.hours;
+  const timed = Boolean(entry.start || entry.end);
+  const hours = timed ? hoursBetween(entry.start,entry.end) : entry.hours;
   if (!hours) {
     context.addIssue({code:'custom',path:['hours'],message:'Giờ tăng ca không hợp lệ.'});
     return z.NEVER;
   }
-  return {...entry,hours};
+  return {...entry,hours,rate:timed ? null : entry.rate};
 });
 const sheetSchema = z.object({
   payment:z.discriminatedUnion('source',[
@@ -32,7 +34,7 @@ const sheetSchema = z.object({
     z.object({source:z.literal('advance'),employeeId:uuid}),
     z.object({source:z.literal('employee'),employeeId:uuid}),
   ]).optional(),
-  vat:z.number().min(0).max(100), pit:z.number().min(0).max(100), overtimeFactor:z.number().min(0).max(10),
+  vat:z.number().min(0).max(100), pit:z.number().min(0).max(100), overtimeFactor:z.number().transform(()=>defaultOvertimeFactor),
   materials:z.array(z.object({materialId:uuid.optional(),item:name,quantity:count.positive(),unitPrice:amount,note})).max(50),
   labor:z.array(z.object({name,days:count,dailyRate:amount,overtime:count,overtimeRate:amount.nullable(),workDay:displayDate.optional(),
     overtimeEntries:z.array(shift).max(50).optional(), allowances:z.array(z.object({description:name,amount})).max(50).optional()})).max(50),
@@ -57,7 +59,7 @@ export async function saveExpenseSheet(_previous:ExpenseSheetState, form: FormDa
     }
     for (const issue of parsed.error?.issues ?? []) {
       const field = issue.path.at(-1);
-      fields[issue.path.join('.')] = field === 'day' ? 'Nhập ngày hợp lệ theo dd/mm/yyyy.'
+      fields[issue.path.join('.')] = field === 'hours' ? 'Nhập giờ kết thúc sau giờ bắt đầu trong cùng ngày.' : field === 'day' ? 'Nhập ngày hợp lệ theo dd/mm/yyyy.'
         : field === 'name' || field === 'item' ? 'Nhập tên cho dòng này.'
         : field === 'amount' || field === 'quantity' ? 'Nhập số lớn hơn 0.'
         : 'Kiểm tra giá trị này.';

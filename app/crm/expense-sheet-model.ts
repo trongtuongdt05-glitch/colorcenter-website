@@ -1,3 +1,5 @@
+import { clock24, defaultOvertimeFactor } from './operations-model';
+
 export type Material = {materialId?:string; item:string; quantity:number; unitPrice:number; note:string};
 export type OvertimeEntry = {day:string; hours:number; rate:number|null; note:string; start?:string; end?:string};
 export type LaborAllowance = {description:string;amount:number};
@@ -12,16 +14,15 @@ export type SheetDetails = {
   materials:Material[]; labor:Labor[]; advances:Advance[];
 };
 export type ExpenseSheet = {id:string; order_id:string; expense_day:string; revision:number; inventory_tracked?:boolean; details:SheetDetails};
-export const defaultSheet:SheetDetails = {vat:8, pit:10, overtimeFactor:1.5, materials:[], labor:[], advances:[]};
+export const defaultSheet:SheetDetails = {vat:8, pit:10, overtimeFactor:defaultOvertimeFactor, materials:[], labor:[], advances:[]};
 
 export const materialAmount = (row:Material) => Math.round(row.quantity * row.unitPrice);
 // Existing sheets store overtime and any override rate per workday.
 export const hoursPerWorkday = 8;
 export function hoursBetween(start?:string,end?:string) {
-  const valid = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
-  if (!start || !end || !valid.test(start) || !valid.test(end) || start === end) return null;
+  if (!start || !end || !clock24.test(start) || !clock24.test(end) || end <= start) return null;
   const minutes = (time:string)=>Number(time.slice(0,2))*60 + Number(time.slice(3));
-  return ((minutes(end)-minutes(start)+1440)%1440)/60;
+  return (minutes(end)-minutes(start))/60;
 }
 export const overtimeHours = (row:Labor) => Math.round((row.overtimeEntries
   ? row.overtimeEntries.reduce((sum,entry)=>sum + entry.hours,0)

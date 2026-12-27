@@ -1,4 +1,5 @@
 'use server';
+import { clock24, defaultOvertimeFactor } from './operations-model';
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -18,8 +19,8 @@ const employee = z.object({id:editId,name:text(100).min(1),phone:text(32),daily_
 const material = z.object({id:editId,name:text(140).min(1),unit:text(30).min(1),stock:numeric(999_999_999_999),unit_price:money});
 const attendance = z.object({
   id:editId,employee_id:id.optional(),order_id:id,work_day:text(10).transform(parseDisplayDate).pipe(z.string()),
-  start_time:z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
-  end_time:z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
+  start_time:z.string().regex(clock24),
+  end_time:z.string().regex(clock24),
   note:text(500),
 });
 async function authorize() {
@@ -72,7 +73,7 @@ export async function saveAttendance(form:FormData) {
     const [previous] = key ? await records<Attendance>('crm_attendance?id=eq.' + key) : [];
     const daily_rate = previous?.employee_id === worker.id ? previous.daily_rate : worker.daily_rate;
     await store('crm_attendance',key,{...values,employee_id:worker.id,daily_rate,
-      break_minutes:previous?.break_minutes ?? 0,overtime_factor:previous?.overtime_factor ?? 1.5});
+      break_minutes:previous?.break_minutes ?? 0,overtime_factor:previous?.overtime_factor ?? defaultOvertimeFactor});
   } catch { redirect(retry + '&error=attendance-save'); }
   revalidatePath('/crm');
   redirect(target + '&saved=1');

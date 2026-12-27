@@ -1,5 +1,5 @@
 'use client';
-import type { Employee } from './operations-model';
+import { clock24Pattern, type Employee } from './operations-model';
 import { readCrew, writeCrew } from './crew';
 import { ActionIcon } from './action-icon';
 
@@ -141,4 +141,13 @@ export function DeletePaymentButton() {
   return <button type="submit" className="crm-expense-icon crm-expense-delete" title="Xóa khoản thu" disabled={pending} onClick={event=>{
     if (!window.confirm('Xóa khoản thu này? Công nợ dự án sẽ được tính lại.')) event.preventDefault();
   }}><ActionIcon kind="delete"/><span className="crm-sr-only">{pending ? 'Đang xóa…' : 'Xóa khoản thu'}</span></button>;
+}
+
+export function TimeField({label,name,value,initial,required,onChange}: {
+  label:string;name?:string;value?:string;initial?:string;required?:boolean;onChange?:(value:string)=>void;
+}) {
+  return <label>{label}<input type="text" name={name} value={value} defaultValue={initial}
+    placeholder="HH:mm" title="Giờ 24 tiếng, ví dụ 18:30" pattern={clock24Pattern}
+    maxLength={5} autoComplete="off" required={required}
+    onChange={onChange ? event=>onChange(event.currentTarget.value) : undefined}/></label>;
 }

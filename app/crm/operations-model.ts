@@ -1,3 +1,7 @@
+export const defaultOvertimeFactor = 1.5;
+export const clock24Pattern = '(?:[01][0-9]|2[0-3]):[0-5][0-9]';
+export const clock24 = new RegExp('^' + clock24Pattern + '$');
+
 export type Employee = {archived_at?:string|null;auth_user_id?:string|null;id:string;code:string;name:string;phone:string;daily_rate:number};
 export type StockMaterial = {archived_at?:string|null;id:string;code:string;name:string;unit:string;stock:number;unit_price:number};
 export type Attendance = {id:string;employee_id:string;order_id:string;work_day:string;start_time:string;end_time:string;break_minutes:number;overtime_factor:number;daily_rate:number;note:string;work_minutes:number};

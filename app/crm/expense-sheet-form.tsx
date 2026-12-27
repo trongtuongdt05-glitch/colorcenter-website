@@ -1,5 +1,6 @@
 'use client';
 
+import { LaborPrint, laborPrintStyles } from './labor-print';
 import { ActionIcon, ExcelLink } from './action-icon';
 import { useActionState, useRef, useState } from 'react';
 import { useFormStatus } from 'react-dom';
@@ -58,7 +59,10 @@ export function ExpenseSheetForm({id,today,orders,sheet,initialProjectId,onProje
   } : defaultSheet);
   const totals = sheetTotals(details);
   const printRef = useRef<HTMLDivElement>(null);
-  function printLabor() {
+  const [printDay,setPrintDay] = useState<string|null>(sheet?.expense_day ?? today);
+  const [printing,setPrinting] = useState(false);
+  const [printError,setPrintError] = useState('');
+  async function printLabor() {
     if (!printRef.current) return;
     const frame = document.createElement('iframe');
     frame.title = 'In phiếu chi nhân công';
@@ -67,14 +71,27 @@ export function ExpenseSheetForm({id,today,orders,sheet,initialProjectId,onProje
     const doc = frame.contentDocument;
     const page = frame.contentWindow;
     if (!doc || !page) { frame.remove(); return; }
-    const css = doc.createElement('style');
-    css.textContent = 'body{font:14px Arial,sans-serif;padding:24px;color:#172b48}table{width:100%;border-collapse:collapse}td,th{border:1px solid #bccbde;padding:7px;text-align:left}tr{break-inside:avoid}';
-    doc.head.append(css);
-    doc.body.append(doc.importNode(printRef.current,true));
-    doc.body.firstElementChild?.removeAttribute('hidden');
-    page.addEventListener('afterprint',()=>frame.remove(),{once:true});
-    page.focus();
-    page.print();
+    setPrinting(true);
+    setPrintError('');
+    try {
+      const css = doc.createElement('style');
+      css.textContent = laborPrintStyles;
+      doc.title = 'Phiếu chi nhân công · Color Center';
+      doc.documentElement.lang = 'vi';
+      doc.head.append(css);
+      doc.body.append(doc.importNode(printRef.current,true));
+      doc.body.firstElementChild?.removeAttribute('hidden');
+      doc.body.querySelector('article')?.removeAttribute('hidden');
+      await Promise.all(Array.from(doc.images,image => image.decode()));
+      page.addEventListener('afterprint',()=>frame.remove(),{once:true});
+      page.focus();
+      page.print();
+    } catch {
+      frame.remove();
+      setPrintError('Không tải được bản in. Vui lòng thử lại.');
+    } finally {
+      setPrinting(false);
+    }
   }
   function set<K extends keyof SheetDetails>(key:K,value:SheetDetails[K]) {
     setDetails(previous=>({...previous,[key]:value}));
@@ -102,7 +119,7 @@ export function ExpenseSheetForm({id,today,orders,sheet,initialProjectId,onProje
         <option value="" disabled>Chọn dự án</option>
         {orders.map(order=><option value={order.id} key={order.id}>{order.order_code ? order.order_code + ' · ' : ''}{order.title}</option>)}
       </select>{errorAt('order_id') && <small className="crm-sheet-error">{errorAt('order_id')}</small>}</label>
-      <div><DateField name="expense_day" label="Ngày lập phiếu" initial={sheet?.expense_day ?? today} required/>{errorAt('expense_day') && <small className="crm-sheet-error">{errorAt('expense_day')}</small>}</div>
+      <div><DateField name="expense_day" label="Ngày lập phiếu" initial={sheet?.expense_day ?? today} onValue={setPrintDay} required/>{errorAt('expense_day') && <small className="crm-sheet-error">{errorAt('expense_day')}</small>}</div>
     </div>
     {orderId && <section className="crm-expense-snapshot" aria-live="polite">
       <div className="crm-toolbar"><h3>{dateSuffix ? 'Số liệu dự án trong khoảng đã lọc' : 'Số liệu dự án đã ghi nhận'}</h3><div className="crm-action-group"><a className="button compact outline" href="#phieu-da-luu">Xem chứng từ</a><ExcelLink href={`/crm/export?type=expenses&order=${encodeURIComponent(orderId)}${dateSuffix}`}/></div></div>
@@ -190,24 +207,16 @@ export function ExpenseSheetForm({id,today,orders,sheet,initialProjectId,onProje
       </div>
       <div className="crm-action-group crm-labor-actions">
         <SaveSheet/>
-        <button type="button" className="button compact outline" disabled={!details.labor.length} onClick={printLabor}>In phiếu nhân công</button>
+        <button type="button" className="button compact outline" disabled={!details.labor.length || printing} onClick={printLabor}>{printing ? 'Đang chuẩn bị…' : 'In phiếu nhân công'}</button>
         {sheet && <ExcelLink href={`/crm/export?type=labor&order=${sheet.order_id}&sheet=${sheet.id}`}/>}
         <button type="button" className="button compact outline" disabled={!details.labor.length} onClick={()=>{
           if (window.confirm('Làm mới mục nhân công trên biểu mẫu?')) set('labor',[]);
         }}>Làm mới nhân công</button>
       </div>
+      {printError && <p role="alert">{printError}</p>}
       <div ref={printRef} hidden>
-        <h1>Phiếu chi nhân công</h1><p>{orders.find(order=>order.id===orderId)?.title}</p>
-        {details.labor.map((row,i)=>{
-          const pay=wage(row,details.overtimeFactor);
-          return <section key={i}><h2>{row.name}</h2>
-            <p>{row.workDay} · {row.days} công × {currency(row.dailyRate)} = {currency(pay.base)} · Tăng ca {overtimeHours(row)} giờ: {currency(pay.extra)} · Tổng {currency(pay.gross)}</p>
-            {!!row.overtimeEntries?.length && <table><thead><tr>{['Ngày tăng ca','Số giờ','Đơn giá/giờ','Thành tiền','Ghi chú'].map(label=><th key={label}>{label}</th>)}</tr></thead><tbody>
-              {row.overtimeEntries.map((entry,j)=><tr key={j}><td>{entry.day}</td><td>{entry.hours}</td><td>{currency(entry.rate ?? overtimeHourlyRate(row,details.overtimeFactor))}</td><td>{currency(overtimeEntryAmount(entry,row,details.overtimeFactor))}</td><td>{entry.note}</td></tr>)}
-            </tbody></table>}
-          </section>;
-        })}
-        <p>Trước TNCN: {currency(totals.labor)} · TNCN {details.pit}%: {currency(totals.pit)}</p><p><strong>Thực nhận: {currency(totals.labor-totals.pit)}</strong></p>
+        <LaborPrint project={orders.find(order=>order.id===orderId)?.title ?? ''} day={printDay ? dateLabel(printDay) : ''}
+          code={sheet ? sheet.id.slice(0,8).toUpperCase() : 'Chưa lưu'} details={details} gross={totals.labor} tax={totals.pit}/>
       </div>
     </section>
 

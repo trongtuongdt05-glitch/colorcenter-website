@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { expenseAccess } from './expense-lock';
 import { currentCrmUser } from '../../lib/crm-auth';
-import { mutation, records } from '../../lib/supabase';
+import { mutation, records, SupabaseRecordsError } from '../../lib/supabase';
 import { parseDisplayDate } from './model';
 import { hoursBetween, sheetTotals } from './expense-sheet-model';
 
@@ -111,7 +111,9 @@ export async function saveExpenseSheet(_previous:ExpenseSheetState, form: FormDa
         item.recipient = employee.name;
       }
     }
-    const payload = {...fields, details:{
+    const payload = {...fields,
+      ...(parsed.data.materials.some(item=>item.materialId) ? {inventory_tracked:true} : {}),
+      details:{
       ...parsed.data,
       ...(payment ? {payment:{...payment,employeeName,amount:totals.spent}} : {}),
     }};
@@ -125,7 +127,13 @@ export async function saveExpenseSheet(_previous:ExpenseSheetState, form: FormDa
         stale = rows.length === 0;
       }
     }
-  } catch {
+  } catch (error) {
+    if (error instanceof SupabaseRecordsError) {
+      if (error.code === 'CC001') return {message:'Vật tư đã lưu trữ hoặc không còn trong kho. Kiểm tra mã vật tư.'};
+      if (error.code === 'CC002') return {message:'Tồn kho không đủ. Kiểm tra số lượng của các mã vật tư trên phiếu.'};
+      if (parsed.data.materials.some(item=>item.materialId) && ['PGRST204','42703'].includes(error.code ?? ''))
+        return {message:'Chưa cài đồng bộ tồn kho. Chạy crm-material-stock-sync.sql trên Supabase trước khi lưu.'};
+    }
     return {message:'Chưa lưu được phiếu. Vui lòng thử lại.'};
   }
   if (locked) return {message:'Phiếu đang khóa chỉnh sửa trong thời gian thi công.'};

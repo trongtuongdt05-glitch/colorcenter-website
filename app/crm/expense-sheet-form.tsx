@@ -147,14 +147,18 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,walletBala
         <ExpenseSheetPng sheet={sheet} project={projectName} scope="materials"/>
         <ExcelLink href={`/crm/export?type=materials&order=${sheet.order_id}&sheet=${sheet.id}`}/>
       </div>}</div>
+      <p className="crm-filter-note">Chọn mã vật tư để tự trừ tồn kho khi lưu phiếu.</p>
+      {sheet?.inventory_tracked === false && details.materials.some(row=>row.materialId) &&
+        <p className="crm-alert">Phiếu cũ chưa ghi nhận xuất kho. Khi lưu lại, hệ thống sẽ trừ toàn bộ số lượng có mã vật tư trên phiếu.</p>}
       {details.materials.map((row,i)=><div className="crm-sheet-row" key={i}>
-        {!!materials.length && <label>Chọn mã vật tư<select value={row.materialId ?? ''} onChange={event=>{
+        {(materials.length > 0 || row.materialId) && <label>Chọn mã vật tư<select value={row.materialId ?? ''} onChange={event=>{
           const material = materials.find(item=>item.id === event.currentTarget.value);
           setRow('materials',i,material
             ? {materialId:material.id,item:`${material.code} · ${material.name}`,unitPrice:material.unit_price}
             : {materialId:undefined});
-        }}><option value="">Nhập thủ công</option>{materials.map(item=><option key={item.id} value={item.id}>{item.code} · {item.name} ({item.unit})</option>)}</select></label>}
-        <label>Hạng mục<input required value={row.item} maxLength={160} onChange={e=>setRow('materials',i,{item:e.currentTarget.value,materialId:undefined})}/>{errorAt(`materials.${i}.item`) && <small className="crm-sheet-error">{errorAt(`materials.${i}.item`)}</small>}</label>
+        }}><option value="">Nhập thủ công</option>{materials.map(item=><option key={item.id} value={item.id}>{item.code} · {item.name} (tồn {item.stock} {item.unit})</option>)}{row.materialId && !materials.some(item=>item.id===row.materialId) && <option value={row.materialId}>{row.item} (đã lưu trữ)</option>}
+        </select></label>}
+        <label>Hạng mục<input required value={row.item} maxLength={160} onChange={e=>setRow('materials',i,{item:e.currentTarget.value})}/>{errorAt(`materials.${i}.item`) && <small className="crm-sheet-error">{errorAt(`materials.${i}.item`)}</small>}</label>
         <label>Số lượng<Num label="Số lượng" error={errorAt(`materials.${i}.quantity`)} value={row.quantity} step={.001} max={10000} change={value=>setRow('materials',i,{quantity:value??0})}/></label>
         <label>Đơn giá<Num money label="Đơn giá vật tư" value={row.unitPrice} change={value=>setRow('materials',i,{unitPrice:value??0})}/></label>
         <div className="crm-sheet-line-total"><span>Thành tiền</span><strong>{currency(materialAmount(row))}</strong><button type="button" className="crm-expense-icon crm-expense-delete" aria-label="Bỏ dòng" title="Bỏ dòng" onClick={()=>remove('materials',i)}><ActionIcon kind="delete"/></button></div>

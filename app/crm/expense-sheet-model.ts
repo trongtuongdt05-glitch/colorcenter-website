@@ -11,7 +11,7 @@ export type SheetDetails = {
   vat:number; pit:number; overtimeFactor:number;
   materials:Material[]; labor:Labor[]; advances:Advance[];
 };
-export type ExpenseSheet = {id:string; order_id:string; expense_day:string; revision:number; details:SheetDetails};
+export type ExpenseSheet = {id:string; order_id:string; expense_day:string; revision:number; inventory_tracked?:boolean; details:SheetDetails};
 export const defaultSheet:SheetDetails = {vat:8, pit:10, overtimeFactor:1.5, materials:[], labor:[], advances:[]};
 
 export const materialAmount = (row:Material) => Math.round(row.quantity * row.unitPrice);

@@ -24,7 +24,7 @@ export function EmployeeList({employees,editing,archived=false}: {employees:Empl
       <input type="hidden" name="id" value={row?.id ?? ''}/>
       <label>Họ tên<input name="name" maxLength={100} required defaultValue={row?.name}/></label>
       <label>Số điện thoại<input name="phone" type="tel" maxLength={32} defaultValue={row?.phone}/></label>
-      <MoneyField label="Đơn giá công (₫)" name="daily_rate" initial={row?.daily_rate ?? 0}/>
+      <MoneyField label="Đơn giá công (đ)" name="daily_rate" initial={row?.daily_rate ?? 0}/>
       <div className="crm-full crm-action-group"><button className="button">Lưu nhân viên</button>{row && <Link href="/crm?tab=employees">Thêm mới</Link>}</div>
     </form>
     </section>}
@@ -53,7 +53,7 @@ export function MaterialList({materials,editing,archived=false}: {materials:Stoc
       <label>Tên vật tư<input name="name" maxLength={140} required defaultValue={row?.name}/></label>
       <label>Đơn vị<input name="unit" maxLength={30} required placeholder="Ví dụ: tấm, m², bộ" defaultValue={row?.unit}/></label>
       <label>Số lượng trong kho<input name="stock" required type="number" min="0" step=".001" defaultValue={row?.stock ?? 0}/></label>
-      <MoneyField label="Đơn giá (₫)" name="unit_price" initial={row?.unit_price ?? 0}/>
+      <MoneyField label="Đơn giá (đ)" name="unit_price" initial={row?.unit_price ?? 0}/>
       <div className="crm-full crm-action-group"><button className="button">Lưu vật tư</button>{row && <Link href="/crm?tab=materials">Thêm mới</Link>}</div>
     </form>
     </section>}

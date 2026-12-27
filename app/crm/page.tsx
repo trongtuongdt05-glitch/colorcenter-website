@@ -12,11 +12,12 @@ import { crmDateRange } from './date-range';
 import { DateRangeFields } from './date-range-fields';
 import { ExcelLink } from './action-icon';
 import { ExpenseSheets } from './expense-sheets';
-import { sheetTotals, type ExpenseSheet } from './expense-sheet-model';
+import type { ExpenseSheet } from './expense-sheet-model';
+import { expenseProjectTotals } from './expense-projects';
 import { TeamWork } from './team-work';
 import { TabPending } from './tab-pending';
 import { allRows } from './data';
-import { currency, dateLabel, installDuration, orderUrl, stages, summarize, vietnamDay, expenseAmounts, projectAmounts, type Order, type Payment, type Expense } from './model';
+import { currency, dateLabel, installDuration, orderUrl, stages, summarize, vietnamDay, projectAmounts, type Order, type Payment, type Expense } from './model';
 import { OrderForm } from './order-form';
 import { deleteOrder } from './actions';
 import { DeleteOrderButton } from './delete-order-button';
@@ -76,13 +77,13 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
     const valid = employeeId && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(employeeId);
     const [employee] = valid ? await allRows<Employee>('crm_employees',
       staff ? {auth_user_id:'eq.'+employeeId} : {id:'eq.'+employeeId}).catch(()=>[]) : [];
-    return <main className="workspace-shell crm-v2">{header}<div className="crm workspace-content">
+    return <main className="workspace-shell crm-v2" data-crm-view={activeTab}>{header}<div className="crm workspace-content">
       {identity}<h1>Sổ quỹ nhân viên</h1>{alerts}
       {employee ? <EmployeeWallet employee={employee} today={vietnamDay(new Date())} staff={staff}/>
         : <p className="crm-alert">Chưa tìm thấy hồ sơ nhân viên. Kiểm tra liên kết tài khoản hoặc chọn lại nhân viên.</p>}
     </div></main>;
   }
-  if ((staff && activeTab !== 'attendance') || activeTab === 'accounts') return <main className="workspace-shell crm-v2">{header}
+  if ((staff && activeTab !== 'attendance') || activeTab === 'accounts') return <main className="workspace-shell crm-v2" data-crm-view={activeTab}>{header}
     <div className="crm workspace-content">{identity}<h1>{staff ? 'Công việc triển khai' : 'Quản lý tài khoản'}</h1>
     {alerts}{staff ? <TeamWork/> : <Accounts actorId={user.id}/>}</div>
   </main>;
@@ -98,7 +99,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
   if (tab === 'employees' || tab === 'attendance' || tab === 'materials') {
     const operationOrders = tab === 'attendance' && employees ? await allRows<Pick<Order,'id'|'title'>>('crm_orders',{select:'id,title'}).catch(()=>null) : [];
     const unavailable = (tab === 'materials' && !materials) || (tab !== 'materials' && !employees) || !operationOrders;
-    return <main className="workspace-shell crm-v2">{header}<div className="crm workspace-content">
+    return <main className="workspace-shell crm-v2" data-crm-view={activeTab}>{header}<div className="crm workspace-content">
       {identity}<h1>{tabs[tab]}</h1>{alerts}
       {unavailable ? <p className="crm-alert">Chưa tải được danh mục. Kiểm tra cấu hình cơ sở dữ liệu CRM.</p>
         : tab === 'employees' ? <EmployeeList employees={(employees ?? []).filter(item=>Boolean(item.archived_at)===(query.archived==='1'))} editing={query.edit} archived={query.archived==='1'}/>
@@ -122,7 +123,10 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
       allRows<Order>('crm_orders'),
       tab === 'orders' ? allRows<Payment>('crm_payments')
         : tab === 'overview' ? allRows<Payment>('crm_payments', {paid_day:'lte.' + end}) : [],
-      tab === 'overview' ? allRows<Expense>('crm_expenses', {and:`(expense_day.gte.${start},expense_day.lte.${end})`})
+      tab === 'overview' ? allRows<Expense>('crm_expenses', {and:`(expense_day.gte.${start},expense_day.lte.${end})`}).catch(() => {
+        legacyExpensesUnavailable = true;
+        return [];
+      })
         : tab === 'orders' || tab === 'expenses' ? allRows<Expense>('crm_expenses').catch(() => {
           legacyExpensesUnavailable = true;
           return [];
@@ -136,17 +140,12 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
       }) : [],
     ]);
   } catch {
-    return <main className="workspace-shell crm-v2">{header}<div className="crm workspace-content"><p role="alert" className="crm-alert">Không tải được dữ liệu CRM. Kiểm tra kết nối Supabase và cấu hình bảng CRM.</p></div></main>;
+    return <main className="workspace-shell crm-v2" data-crm-view={activeTab}>{header}<div className="crm workspace-content"><p role="alert" className="crm-alert">Không tải được dữ liệu CRM. Kiểm tra kết nối Supabase và cấu hình bảng CRM.</p></div></main>;
   }
   if (tab === 'orders' && legacyExpensesUnavailable) orderExpensesUnavailable = true;
-  const spent = new Map<string, number>();
-  for (const expense of expenses) spent.set(expense.order_id, (spent.get(expense.order_id) ?? 0) + expenseAmounts(expense).net);
-  let sheetSpending = 0;
-  for (const sheet of sheets) {
-    const total = sheetTotals(sheet.details).spent;
-    spent.set(sheet.order_id, (spent.get(sheet.order_id) ?? 0) + total);
-    sheetSpending += total;
-  }
+  const projectExpenses = expenseProjectTotals(sheets,expenses);
+  const spent = new Map(Array.from(projectExpenses,([id,total])=>[id,total.spent]));
+  const spending = Array.from(spent.values()).reduce((sum,amount)=>sum+amount,0);
   const summary = summarize(orders, payments, start, tab === 'orders' ? '9999-12-31' : end);
   const balances = summary.paidByOrder;
   const selected = tab === 'orders' ? orders.find(order => order.id === requestedOrder) : undefined;
@@ -183,7 +182,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
   const lockedProjects = new Set(tab === 'expenses' && user.role === 'manager'
     ? orders.filter(order=>expenseLocked(order,today)).map(order=>order.id) : []);
   const sectionTitle = tabs[tab as keyof typeof tabs];
-  return <main className="workspace-shell crm-v2">
+  return <main className="workspace-shell crm-v2" data-crm-view={activeTab}>
     {header}
     <div className="crm workspace-content">
     {identity}
@@ -196,10 +195,10 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
     </div>}
     {tab === 'overview' && <>
       <div className="crm-metrics">{[
-        ['Giá trị đơn chốt trong kỳ', currency(summary.booked)], ['Thực thu trong kỳ', currency(summary.collected)],
+        ['Giá trị dự án chốt', currency(summary.booked)], ['Đã thu trong kỳ', currency(summary.collected)],
         ['Còn phải thu đến cuối kỳ', currency(summary.outstanding)],
-        ['Thực chi trong kỳ', orderExpensesUnavailable ? 'Chưa tải được' : currency(sheetSpending + expenses.filter(expense=>summary.inPeriod(expense.expense_day)).reduce((sum,expense)=>sum+expenseAmounts(expense).net,0))],
-      ].map(([label, value]) => <section className="crm-card" key={label}><p>{label}</p><strong>{value}</strong></section>)}</div>
+        ['Thực chi trong kỳ', orderExpensesUnavailable || legacyExpensesUnavailable ? 'Chưa tải được' : currency(spending)],
+      ].map(([label, value],index) => <section className="crm-card" data-tone={['blue','green','amber','violet'][index]} key={label}><p>{label}</p><strong>{value}</strong></section>)}</div>
       <section className="crm-card crm-stage-chart"><h2>Tiến độ đơn chốt trong kỳ</h2>
         {stages.map(stage=>{
           const count = periodOrders.filter(order=>order.status === stage).length;

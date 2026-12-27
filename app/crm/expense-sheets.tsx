@@ -13,7 +13,7 @@ import { ExpenseSheetForm } from './expense-sheet-form';
 import { deleteExpense } from './actions';
 import { deleteExpenseSheet } from './expense-sheet-actions';
 import { DeleteExpenseButton } from './delete-expense-button';
-import { expenseSheetTitle, sheetTotals, sheetMoney as currency, type ExpenseSheet } from './expense-sheet-model';
+import { expenseSheetDescription, sheetTotals, sheetMoney as currency, type ExpenseSheet } from './expense-sheet-model';
 import { dateLabel, expenseAmounts, type Expense, type Order } from './model';
 
 export function ExpenseSheets({orders,materials,employees,sheets,expenses,legacyUnavailable,today,selectedId,projectId,from,to,newId,showAll,lockedProjects,walletBalances}: {
@@ -34,7 +34,7 @@ export function ExpenseSheets({orders,materials,employees,sheets,expenses,legacy
   const projectTotals = Object.fromEntries(expenseProjectTotals(periodSheets, periodExpenses));
   const projectEntries: Record<string, {id:string;day:string;label:string;amount:number;legacy?:boolean;locked?:boolean}[]> = {};
   for (const sheet of periodSheets) (projectEntries[sheet.order_id] ??= []).push({
-    id:sheet.id, day:sheet.expense_day, label:sheet.details.attendanceId ? `Chấm công · ${sheet.details.labor[0]?.name || names.get(sheet.order_id) || "Ca làm"}` : expenseSheetTitle(names.get(sheet.order_id)), amount:sheetTotals(sheet.details).spent,
+    id:sheet.id, day:sheet.expense_day, label:expenseSheetDescription(sheet,names.get(sheet.order_id)), amount:sheetTotals(sheet.details).spent,
   });
   for (const expense of periodExpenses) (projectEntries[expense.order_id] ??= []).push({
     id:expense.id, day:expense.expense_day, legacy:true, locked:lockedProjects.has(expense.order_id), label:expense.note || 'Chi phí lịch sử', amount:expenseAmounts(expense).net,

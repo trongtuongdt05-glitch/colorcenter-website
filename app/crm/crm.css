@@ -744,3 +744,37 @@
   padding: 6px 0;
   border-top: 1px solid var(--voucher-line);
 }
+
+/* Shared typography and interaction states across the CRM workspace. */
+.crm-v2[data-crm-view] { --crm-section-ink: #8a3819; --crm-section-tint: #fff3ea; }
+.crm-v2:is([data-crm-view=orders],[data-crm-view=calendar]) { --crm-section-ink: #234e86; --crm-section-tint: #eaf2ff; }
+.crm-v2:is([data-crm-view=attendance],[data-crm-view=employees]) { --crm-section-ink: #205d43; --crm-section-tint: #e8f5ed; }
+.crm-v2:is([data-crm-view=customers],[data-crm-view=accounts]) { --crm-section-ink: #573b81; --crm-section-tint: #f1ecfa; }
+.crm-v2:is([data-crm-view=expenses],[data-crm-view=fund]) { --crm-section-ink: #785019; --crm-section-tint: #fff4df; }
+.crm-v2[data-crm-view] .workspace-tabs a[aria-current=page] {
+  color: var(--crm-section-ink);
+  background: var(--crm-section-tint);
+  border-color: color-mix(in srgb,var(--crm-section-ink) 23%,transparent);
+}
+.crm-v2 .crm h1 { font-size: clamp(1.7rem,3.2vw,2.4rem); font-weight: 760; overflow-wrap: anywhere; }
+.crm-v2 .crm-card h2 { font-size: clamp(1.05rem,1.65vw,1.2rem); }
+.crm-v2 .crm h4 { font-size: .9rem; line-height: 1.4; }
+.crm-v2 .crm :is(td,dd,output,.crm-att-value,.crm-metrics strong) { font-variant-numeric: tabular-nums; }
+.crm-v2 .crm :is(.crm-toolbar,.crm-identity,.crm-action-group) > * { min-width: 0; }
+.crm-v2 .crm .crm-toolbar h2 + p { margin: 3px 0 0; color: var(--crm-muted); font-size: .85rem; }
+.crm-v2 .crm .crm-metrics .crm-card[data-tone] { border-top-color: var(--tone-fg); background: linear-gradient(160deg,var(--tone-bg),#fff 68%); }
+.crm-v2 .crm .crm-metrics .crm-card[data-tone] strong { color: var(--tone-fg); }
+.crm-v2 :is(.crm,.workspace-bar) :is(a,button,summary):focus-visible { outline: 2px solid #9b481e; outline-offset: 3px; }
+.crm-v2 .crm :is(.crm-alert,.crm-status) { padding: 10px 13px; border-radius: 9px; }
+.crm-v2 .crm .crm-alert { background: #fff0ee; color: #842d24; }
+.crm-v2 .crm .crm-status { background: #e8f5ed; color: #225a40; }
+.crm-v2 .crm .crm-att-journal a[aria-current=true] { background: #e8f5ed; border-color: #82b299; color: #205d43; }
+@media (hover:hover) {
+  .crm-v2 .crm-table tbody tr:hover { background: #f6f8fc; }
+  .crm-v2 .crm .button.outline:not(:disabled):hover { border-color: #9eacbb; }
+}
+@media (max-width:550px) {
+  .crm-v2 .crm .crm-time-filter { align-items: stretch; }
+  .crm-v2 .crm .crm-time-filter > :is(label,.crm-date,.crm-date-field) { flex: 1 1 140px; }
+  .crm-v2 .crm :is(.crm-nav,.crm-filter) { gap: 8px; }
+}

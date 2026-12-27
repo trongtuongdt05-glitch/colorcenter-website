@@ -21,10 +21,10 @@ export function Expenses({orders, expenses, today, editId, lockedProjects}: {ord
           <option key={order.id} value={order.id} disabled={Boolean(editing && lockedProjects.has(order.id))}>{order.order_code ?? 'Đơn hàng'} · {order.title}</option>)}</select></label>
         <DateField name="expense_day" label="Ngày chi" initial={editing?.expense_day ?? today} required/>
         {byQuantity ? <>
-          <MoneyField name="unit_price" label="Đơn giá (₫)" initial={editing.unit_price}/>
+          <MoneyField name="unit_price" label="Đơn giá (đ)" initial={editing.unit_price}/>
           <label>Số lượng<input name="quantity" type="number" min="1" max="10000" required defaultValue={editing.quantity}/></label>
         </> : <ExpenseSizeFields initialWidth={editing?.width_m} initialHeight={editing?.height_m} initialPrice={editing?.unit_price}/>}
-        <MoneyField name="labor" label="Nhân công (₫)" initial={editing?.labor ?? 0}/>
+        <MoneyField name="labor" label="Nhân công (đ)" initial={editing?.labor ?? 0}/>
         <label>Thuế (%)<input name="tax_pct" type="number" min="0" max="100" step=".01" required defaultValue={editing?.tax_pct ?? 0}/></label>
         <label className="crm-full">Ghi chú<input name="note" maxLength={300} defaultValue={editing?.note}/></label>
         <div className="crm-full"><button className="button">{editing ? 'Lưu thay đổi' : 'Lưu khoản chi'}</button></div>

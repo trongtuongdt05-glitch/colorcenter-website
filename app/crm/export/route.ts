@@ -74,10 +74,10 @@ export async function GET(request: Request) {
       const names = new Map(orders.map(order => [order.id,order.title]));
       const name = (orderId:string) => names.get(orderId) ?? orderId;
       const expenseTabs = [
-        {name:'Phiếu chi', rows:[['Mã phiếu','Dự án','Ngày','Vật tư','VAT','Nhân công','TNCN','Tổng chi','Tạm ứng','Tồn quỹ','Nguồn chi','Nhân viên thanh toán'],
+        {name:'Phiếu chi', rows:[['Mã phiếu','Dự án','Ngày','Vật tư','VAT','Nhân công','TNCN','Tổng chi','Tạm ứng','Tồn quỹ','Nguồn chi','Nhân viên thanh toán','Loại chứng từ'],
           ...sheets.map(sheet => {
             const value = sheetTotals(sheet.details);
-            return [sheet.id,name(sheet.order_id),date(sheet.expense_day),value.material,value.vat,value.labor,value.pit,value.spent,value.advance,value.balance,sheet.details.payment ? paymentSourceNames[sheet.details.payment.source] : '',sheet.details.payment?.employeeName ?? ''];
+            return [sheet.id,name(sheet.order_id),date(sheet.expense_day),value.material,value.vat,value.labor,value.pit,value.spent,value.advance,value.balance,sheet.details.payment ? paymentSourceNames[sheet.details.payment.source] : '',sheet.details.payment?.employeeName ?? '',sheet.details.attendanceId ? 'Chấm công' : 'Phiếu nhập tay'];
           })]},
         {name:'Vật tư', rows:[['Mã phiếu','Dự án','Ngày','Vật tư','Số lượng','Đơn giá','Thành tiền'],
           ...sheets.flatMap(sheet => sheet.details.materials.map(row=>[sheet.id,name(sheet.order_id),date(sheet.expense_day),row.item,row.quantity,row.unitPrice,materialAmount(row)]))]},

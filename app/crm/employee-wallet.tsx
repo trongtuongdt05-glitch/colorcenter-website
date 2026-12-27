@@ -41,7 +41,7 @@ export async function EmployeeWallet({employee,today,staff}: {employee:Employee;
         <input type="hidden" name="id" value={crypto.randomUUID()}/>
         <input type="hidden" name="employee_id" value={employee.id}/>
         <DateField name="entry_day" label="Ngày hoàn ứng" initial={today} required/>
-        <MoneyField label="Số tiền (₫)" name="amount"/>
+        <MoneyField label="Số tiền (đ)" name="amount"/>
         <label>Ghi chú<input name="note" maxLength={500}/></label>
         <div className="crm-full"><button className="button">Ghi hoàn ứng</button></div>
       </form>

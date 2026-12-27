@@ -12,7 +12,8 @@ export type Order = {
 };
 export type Payment = {id:string;order_id:string;paid_day:string;amount:number;note:string};
 export const vietnamDay = (date: number | Date) => new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'}).format(date);
-export const currency = (amount:number) => new Intl.NumberFormat('vi-VN',{style:'currency',currency:'VND'}).format(amount);
+const vnd = new Intl.NumberFormat('en-US', {maximumFractionDigits:0});
+export const currency = (amount:number) => vnd.format(amount) + ' đ';
 
 export function summarize(orders:Order[], payments:Payment[], start:string, end:string) {
   const inPeriod = (date:string) => date >= start && date <= end;
@@ -45,7 +46,8 @@ export function shiftDay(day: string, count: number) {
 }
 
 export function dateLabel(day: string) {
-  return day.split('-').reverse().join('/');
+  if (/^\d{4}-\d{2}-\d{2}(?:T|$)/.test(day)) return day.slice(0,10).split('-').reverse().join('/');
+  return day;
 }
 
 export function installationCovers(order: Order, day: string) {

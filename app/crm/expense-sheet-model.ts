@@ -65,9 +65,14 @@ export function advanceWalletPreview(balance:number,employeeId:string,draft:Shee
   return {balance,debit,oldDebit,advanceChange,after:balance + oldDebit + advanceChange - debit};
 }
 
-const ledgerMoney = new Intl.NumberFormat('en-US', {maximumFractionDigits:0});
-export const sheetMoney = (value:number) => ledgerMoney.format(value) + ' đ';
+export { currency as sheetMoney } from './model';
 
 export function expenseSheetTitle(project?: string) {
   return project ? `Phiếu chi · ${project}` : 'Phiếu chi';
+}
+
+export function expenseSheetDescription(sheet:ExpenseSheet, project?:string) {
+  if (!sheet.details.attendanceId) return expenseSheetTitle(project);
+  const worker = sheet.details.labor[0]?.name;
+  return worker ? `Chấm công · ${worker}` : 'Chấm công';
 }

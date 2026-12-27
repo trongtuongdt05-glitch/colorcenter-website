@@ -39,7 +39,7 @@ export function OrderForm({order, payments, today, feedback, paymentId, employee
         </label>)}</div>
       </details>}
       <label>Hoa hồng quản lý (%)<input name="commission_pct" type="number" min="0" max="100" step=".01" required defaultValue={order?.commission_pct ?? 0}/></label>
-      <MoneyField label="Tổng tiền dự án trước thuế (₫)" initial={order?.amount ?? 0}/>
+      <MoneyField label="Tổng tiền dự án trước thuế (đ)" initial={order?.amount ?? 0}/>
       <h3 className="crm-full">Lịch thi công và thanh toán</h3>
       <ScheduleFields start={order?.install_day} duration={order ? installDuration(order) : ''}/>
       <DateField name="payment_due" initial={order?.payment_due} label="Ngày hẹn thanh toán"/>
@@ -73,7 +73,7 @@ export function OrderForm({order, payments, today, feedback, paymentId, employee
         <input type="hidden" name="order_id" value={order.id}/>
         <input type="hidden" name="edit" value={paymentToEdit ? '1' : '0'}/>
         <DateField name="paid_day" initial={paymentToEdit?.paid_day ?? today} label="Ngày nhận tiền" required/>
-        <MoneyField label="Số tiền (₫)" initial={paymentToEdit?.amount}/>
+        <MoneyField label="Số tiền (đ)" initial={paymentToEdit?.amount}/>
         <label className="crm-full">Ghi chú khoản thu<input name="note" maxLength={300} defaultValue={paymentToEdit?.note}/></label>
         <div className="crm-full crm-expense-actions">
           <button className="button outline">{paymentToEdit ? 'Lưu khoản thu' : 'Ghi nhận khoản thu'}</button>

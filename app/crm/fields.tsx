@@ -95,7 +95,7 @@ export function ExpenseSizeFields({initialWidth, initialHeight, initialPrice}: {
     <label>Chiều cao H (m)
       <input name="height_m" inputMode="decimal" required maxLength={8} placeholder="0,8" value={height} onChange={event=>setHeight(event.currentTarget.value)}/>
     </label>
-    <MoneyField name="unit_price" label="Đơn giá (₫/m²)" initial={initialPrice} onValue={setPrice}/>
+    <MoneyField name="unit_price" label="Đơn giá (đ/m²)" initial={initialPrice} onValue={setPrice}/>
     <div className="crm-calculated"><span>Diện tích</span><output>{area === null ? '—' : squareMetres.format(area) + ' m²'}</output></div>
     <div className="crm-calculated"><span>Tổng tiền</span><output>{total === null ? '—' : currency(total)}</output></div>
   </>;

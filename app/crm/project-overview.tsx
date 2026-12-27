@@ -4,7 +4,7 @@ import { DesignLink } from './design-link';
 import { readCrew } from './crew';
 import { useState } from 'react';
 import { dateLabel, expenseAmounts, stageTone, type Expense, type Order, type Payment } from './model';
-import { expenseSheetTitle, sheetMoney, sheetTotals, type ExpenseSheet } from './expense-sheet-model';
+import { expenseSheetDescription, sheetMoney, sheetTotals, type ExpenseSheet } from './expense-sheet-model';
 import { downloadReportPng, type ReportLine } from './report-png';
 
 const date = (value?: string | null) => value ? dateLabel(value) : '';
@@ -40,8 +40,8 @@ export function ProjectOverview({order, payments, expenses, sheets, spent}: {
   const expenseRows: Transaction[] = [
     ...sheets.map(sheet => {
       const totals = sheetTotals(sheet.details);
-      return {id: sheet.id, day: sheet.expense_day, note: expenseSheetTitle(order.title),
-        detail: `Vật tư và VAT ${sheetMoney(totals.material + totals.vat)} · Nhân công ${sheetMoney(totals.labor)}`,
+      return {id: sheet.id, day: sheet.expense_day, note: expenseSheetDescription(sheet,order.title),
+        detail: sheet.details.attendanceId ? undefined : `Vật tư và VAT ${sheetMoney(totals.material + totals.vat)} · Nhân công ${sheetMoney(totals.labor)}`,
         amount: totals.spent};
     }),
     ...expenses.map(expense => ({id: expense.id, day: expense.expense_day, note: expense.note || 'Khoản chi', amount: expenseAmounts(expense).net})),

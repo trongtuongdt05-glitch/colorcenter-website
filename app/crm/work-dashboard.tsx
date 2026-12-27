@@ -4,7 +4,7 @@ import { installationCovers, orderUrl, stageTone, stages, type Order } from './m
 export function WorkDashboard({orders, today}: {orders:Order[]; today:string}) {
   const activeInstall = orders.filter(order => installationCovers(order, today) && order.status !== 'Đã bàn giao');
   return <>
-    <section className="crm-card"><div className="crm-toolbar"><h2>Tiến độ đơn hàng</h2><Link href="/crm?tab=orders">Tất cả đơn hàng →</Link></div>
+    <section className="crm-card"><div className="crm-toolbar"><h2>Tiến độ dự án</h2><Link href="/crm?tab=orders">Tất cả dự án →</Link></div>
       <div className="crm-pipeline">{stages.map(stage => <Link className="crm-stage-tile" data-tone={stageTone(stage)}
         href={`/crm?tab=orders&status=${encodeURIComponent(stage)}`} key={stage}>
         <span>{stage}</span><strong>{orders.filter(order => order.status === stage).length}</strong>

@@ -11,6 +11,6 @@ export function CustomerTable({orders}: {orders:Order[]}) {
       <thead><tr>{customerColumns.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
       <tbody>{rows.map(({id, address, cells}) => <tr key={id}>{cells.map((value,index) =>
         <td data-label={customerColumns[index]} key={index}>{index === 0 ? <><strong>{value || '—'}</strong>{address && <small className="crm-customer-address">{address}</small>}</> : value || '—'}</td>)}</tr>)}</tbody>
-    </table></div> : <p>Khách hàng sẽ xuất hiện khi anh tạo đơn hàng.</p>}
+    </table></div> : <p>Khách hàng sẽ xuất hiện sau khi tạo dự án.</p>}
   </section>;
 }

@@ -86,7 +86,10 @@ export async function AttendanceList({employees,orders,today,editing,day,staff,o
   const href = (date:string)=>`/crm?tab=attendance&day=${date}`;
   const filters:Record<string,string> = {and:`(work_day.gte.${month}-01,work_day.lt.${next})`};
   if (own) filters.employee_id = 'eq.' + own.id;
-  const attendance = await allRows<Attendance>('crm_attendance',filters).catch(()=>null);
+  const [attendance, wallet] = await Promise.all([
+    allRows<Attendance>('crm_attendance',filters).catch(()=>null),
+    own ? allRows<{id:string;balance:number}>('crm_employee_wallet_balances',{id:'eq.'+own.id}).catch(()=>null) : null,
+  ]);
   if (!attendance) return <p className="crm-alert">Chưa tải được chấm công. Kiểm tra cập nhật cơ sở dữ liệu CRM.</p>;
   const counts = new Map<string,{count:number;extraMinutes:number}>();
   for (const item of attendance) {
@@ -102,6 +105,13 @@ export async function AttendanceList({employees,orders,today,editing,day,staff,o
   const hours = (minutes:number)=>decimal.format(minutes/60);
   const chosenTotal = counts.get(chosen);
   return <div className="crm-stack">
+    {own && <section className="crm-card crm-toolbar crm-personal-fund" aria-label="Tồn quỹ của tôi">
+      <div>
+        <h2>Tồn quỹ của tôi</h2>
+        {wallet ? <strong>{currency(Number(wallet[0]?.balance ?? 0))}</strong> : <span>Chưa tải được số dư</span>}
+      </div>
+      <Link className="button compact outline" href="/crm?tab=fund"><ActionIcon kind="wallet"/> Xem sổ quỹ</Link>
+    </section>}
     <section className="crm-card crm-att-calendar" aria-label="Lịch chấm công">
       <div className="crm-toolbar"><h2>Tháng {number}/{year}</h2><div className="crm-action-group">
         <Link className="button compact outline" href={href(previous)} aria-label="Tháng trước" title="Tháng trước"><ActionIcon kind="prev"/></Link>

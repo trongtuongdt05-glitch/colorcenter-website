@@ -702,3 +702,17 @@
   .crm-v2 .crm-sheet-form .button,.crm-v2 .crm-sheet-form .crm-expense-icon,.crm-v2 .crm-sheet-titlebar .crm-sheet-config summary{height:44px;min-height:44px}
   .crm-v2 .crm-sheet-form .crm-expense-icon{width:44px;min-width:44px}
 }
+
+.crm-voucher-pair .crm-labor-voucher > .crm-sheet-subtotal { margin-inline: 12px; }
+.crm-advance-section { margin-top: 16px; }
+.crm-advance-section h3 { display: flex; align-items: center; gap: 8px; }
+.crm-advance-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,160px),1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.crm-advance-metrics > div { padding: 10px 12px; border-radius: 8px; background: #f5f1eb; }
+.crm-advance-metrics strong, .crm-personal-fund strong { display: block; font-variant-numeric: tabular-nums; }
+.crm-personal-fund h2 { margin: 0 0 4px; }
+.crm-personal-fund strong { font-size: 1.25rem; }

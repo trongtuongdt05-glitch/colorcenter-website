@@ -31,12 +31,12 @@ export async function EmployeeWallet({employee,today,staff}: {employee:Employee;
         {!staff && <Link className="button compact outline" href={`/crm?tab=employees${employee.archived_at ? '&archived=1' : ''}`}>Danh sách nhân viên</Link>}
       </div>
       <dl className="crm-wallet-metrics">
-        {[['Đã nhận tạm ứng',advances],['Đã chi từ tạm ứng',spent],['Đã hoàn ứng',returned],['Nhân viên chi hộ',personal],['Số dư tạm ứng',balance]].map(([label,amount])=>
+        {[['Đã nhận tạm ứng',advances],['Đã chi từ tạm ứng',spent],['Đã hoàn ứng',returned],['Chi hộ lũy kế (chưa trừ hoàn trả)',personal],['Số dư tạm ứng',balance]].map(([label,amount])=>
           <div key={label}><dt>{label}</dt><dd>{sheetMoney(Number(amount))}</dd></div>)}
       </dl>
     </section>
-    {!staff && <section className="crm-card">
-      <h2>Ghi nhận tiền hoàn ứng</h2>
+    {!staff && balance > 0 && <section className="crm-card">
+      <h2>Ghi nhận tiền hoàn ứng</h2><p>Số tiền tối đa có thể hoàn: {sheetMoney(balance)}</p>
       <form className="crm-fields" action={saveCashReturn}>
         <input type="hidden" name="id" value={crypto.randomUUID()}/>
         <input type="hidden" name="employee_id" value={employee.id}/>
@@ -46,6 +46,7 @@ export async function EmployeeWallet({employee,today,staff}: {employee:Employee;
         <div className="crm-full"><button className="button">Ghi hoàn ứng</button></div>
       </form>
     </section>}
+    {balance < 0 && <p className="crm-alert">Số dư tạm ứng âm. Cần đối soát các phiếu chi và hoàn ứng.</p>}
     <section className="crm-card">
       <h2>Lịch sử quỹ</h2>
       {entries.length ? <div className="crm-table"><table>

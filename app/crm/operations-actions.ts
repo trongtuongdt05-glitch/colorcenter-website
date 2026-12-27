@@ -114,8 +114,13 @@ export async function saveCashReturn(form:FormData) {
   const url = employee.success ? '/crm?tab=fund&employee=' + employee.data : '/crm?tab=employees';
   if (!parsed.success) redirect(url + '&error=input');
   try {
-    await records('crm_employee_cash_returns?on_conflict=id',mutation('POST',parsed.data,'resolution=ignore-duplicates,return=minimal'));
-  } catch { redirect(url + '&error=save'); }
+    const existing = await records<{id:string}>('crm_employee_cash_returns?id=eq.'+parsed.data.id+'&select=id');
+    if (!existing.length) {
+      const [wallet] = await records<{balance:number}>('crm_employee_wallet_balances?id=eq.'+parsed.data.employee_id+'&select=balance');
+      if (parsed.data.amount > Number(wallet?.balance ?? 0)) throw new Error('wallet-balance');
+      await records('crm_employee_cash_returns?on_conflict=id',mutation('POST',parsed.data,'resolution=ignore-duplicates,return=minimal'));
+    }
+  } catch (error) { redirect(url + (error instanceof Error && error.message === 'wallet-balance' ? '&error=wallet-balance' : '&error=save')); }
   revalidatePath('/crm');
   redirect(url + '&saved=1');
 }

@@ -2,13 +2,15 @@ import { AttendanceDialog } from './attendance-dialog';
 import Link from 'next/link';
 import { allRows } from './data';
 import { MoneyField } from './fields';
-import { saveAttendance, saveEmployee, saveMaterial } from './operations-actions';
+import { CatalogRemove } from './catalog-remove';
+import { archiveEmployee, archiveMaterial, saveAttendance, saveEmployee, saveMaterial } from './operations-actions';
 import type { Attendance, Employee, StockMaterial } from './operations-model';
 import { currency, dateLabel, parseDisplayDate, type Order } from './model';
 
-export function EmployeeList({employees,editing}: {employees:Employee[];editing?:string}) {
+export function EmployeeList({employees,editing,archived=false}: {employees:Employee[];editing?:string;archived?:boolean}) {
   const row = employees.find(item=>item.id === editing);
-  return <section className="crm-card">
+  return <div className="crm-catalog crm-stack">
+    {!archived && <section className="crm-card crm-catalog-editor">
     <h2>{row ? 'Sửa nhân viên' : 'Thêm nhân viên'}</h2>
     <form className="crm-fields" action={saveEmployee} key={row?.id ?? 'new'}>
       <input type="hidden" name="id" value={row?.id ?? ''}/>
@@ -17,16 +19,26 @@ export function EmployeeList({employees,editing}: {employees:Employee[];editing?
       <MoneyField label="Đơn giá công (₫)" name="daily_rate" initial={row?.daily_rate ?? 0}/>
       <div className="crm-full crm-action-group"><button className="button">Lưu nhân viên</button>{row && <Link href="/crm?tab=employees">Thêm mới</Link>}</div>
     </form>
-    <h2>Danh sách nhân viên</h2>
+    </section>}
+    <section className="crm-card crm-catalog-list">
+      <div className="crm-toolbar"><div><h2>Danh sách nhân viên</h2><p>{archived ? 'Đã lưu trữ' : 'Đang sử dụng'}</p></div>
+        <Link className="button compact outline" href={archived ? '/crm?tab=employees' : '/crm?tab=employees&archived=1'}>{archived ? 'Đang sử dụng' : 'Đã lưu trữ'}</Link>
+      </div>
     <div className="crm-table"><table><thead><tr><th>Mã NV</th><th>Họ tên</th><th>Điện thoại</th><th>Đơn giá công</th><th/></tr></thead><tbody>
-      {employees.map(item=><tr key={item.id}><td data-label="Mã NV">{item.code}</td><td data-label="Họ tên">{item.name}</td><td data-label="Điện thoại">{item.phone || '—'}</td><td data-label="Đơn giá công">{currency(item.daily_rate)}</td><td><Link href={`/crm?tab=employees&edit=${item.id}`}>Sửa</Link></td></tr>)}
+      {employees.map(item=><tr key={item.id}><td data-label="Mã NV"><span className="crm-catalog-code">{item.code}</span></td><td data-label="Họ tên"><strong>{item.name}</strong></td><td data-label="Điện thoại">{item.phone || '—'}</td><td data-label="Đơn giá công">{currency(item.daily_rate)}</td><td data-label="Thao tác"><div className="crm-action-group crm-catalog-actions"><Link className="button compact outline" href={`/crm?tab=fund&employee=${item.id}`}>Sổ quỹ</Link>
+          {!archived && <Link className="button compact outline" href={`/crm?tab=employees&edit=${item.id}`}>Sửa</Link>}
+          <form action={archiveEmployee}><input type="hidden" name="id" value={item.id}/>
+            {archived ? <><input type="hidden" name="restore" value="1"/><button className="button compact outline">Khôi phục</button></> : <CatalogRemove name={item.name}/>}
+          </form>
+        </div></td></tr>)}
     </tbody></table></div>
     {!employees.length && <p>Chưa có nhân viên.</p>}
-  </section>;
+  </section></div>;
 }
-export function MaterialList({materials,editing}: {materials:StockMaterial[];editing?:string}) {
+export function MaterialList({materials,editing,archived=false}: {materials:StockMaterial[];editing?:string;archived?:boolean}) {
   const row = materials.find(item=>item.id === editing);
-  return <section className="crm-card">
+  return <div className="crm-catalog crm-stack">
+    {!archived && <section className="crm-card crm-catalog-editor">
     <h2>{row ? 'Sửa vật tư' : 'Thêm vật tư'}</h2>
     <form className="crm-fields" action={saveMaterial} key={row?.id ?? 'new'}>
       <input type="hidden" name="id" value={row?.id ?? ''}/>
@@ -36,12 +48,21 @@ export function MaterialList({materials,editing}: {materials:StockMaterial[];edi
       <MoneyField label="Đơn giá (₫)" name="unit_price" initial={row?.unit_price ?? 0}/>
       <div className="crm-full crm-action-group"><button className="button">Lưu vật tư</button>{row && <Link href="/crm?tab=materials">Thêm mới</Link>}</div>
     </form>
-    <h2>Danh mục kho</h2>
+    </section>}
+    <section className="crm-card crm-catalog-list">
+      <div className="crm-toolbar"><div><h2>Danh mục kho</h2><p>{archived ? 'Đã lưu trữ' : 'Đang sử dụng'}</p></div>
+        <Link className="button compact outline" href={archived ? '/crm?tab=materials' : '/crm?tab=materials&archived=1'}>{archived ? 'Đang sử dụng' : 'Đã lưu trữ'}</Link>
+      </div>
     <div className="crm-table"><table><thead><tr><th>Mã vật tư</th><th>Tên vật tư</th><th>Tồn kho</th><th>Đơn giá</th><th/></tr></thead><tbody>
-      {materials.map(item=><tr key={item.id}><td data-label="Mã vật tư">{item.code}</td><td data-label="Vật tư">{item.name}</td><td data-label="Tồn kho">{item.stock} {item.unit}</td><td data-label="Đơn giá">{currency(item.unit_price)}</td><td><Link href={`/crm?tab=materials&edit=${item.id}`}>Sửa</Link></td></tr>)}
+      {materials.map(item=><tr key={item.id}><td data-label="Mã vật tư"><span className="crm-catalog-code">{item.code}</span></td><td data-label="Vật tư"><strong>{item.name}</strong></td><td data-label="Tồn kho">{item.stock} {item.unit}</td><td data-label="Đơn giá">{currency(item.unit_price)}</td><td data-label="Thao tác"><div className="crm-action-group crm-catalog-actions">
+          {!archived && <Link className="button compact outline" href={`/crm?tab=materials&edit=${item.id}`}>Sửa</Link>}
+          <form action={archiveMaterial}><input type="hidden" name="id" value={item.id}/>
+            {archived ? <><input type="hidden" name="restore" value="1"/><button className="button compact outline">Khôi phục</button></> : <CatalogRemove name={item.name}/>}
+          </form>
+        </div></td></tr>)}
     </tbody></table></div>
     {!materials.length && <p>Chưa có vật tư trong danh mục.</p>}
-  </section>;
+  </section></div>;
 }
 export async function AttendanceList({employees,orders,today,editing,day,staff,open}: {
   employees:Employee[];orders:Pick<Order,'id'|'title'>[];today:string;editing?:string;day?:string;staff?:boolean;open?:boolean;
@@ -98,7 +119,7 @@ export async function AttendanceList({employees,orders,today,editing,day,staff,o
           <input type="hidden" name="id" value={row?.id ?? ''}/>
           <input type="hidden" name="work_day" value={dateLabel(chosen)}/>
           {own ? <p>Nhân viên: <strong>{own.code} · {own.name}</strong></p> :
-            <label>Nhân viên<select name="employee_id" required defaultValue={row?.employee_id ?? ''}><option value="">Chọn nhân viên</option>{employees.map(item=><option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}</select></label>}
+            <label>Nhân viên<select name="employee_id" required defaultValue={row?.employee_id ?? ''}><option value="">Chọn nhân viên</option>{employees.filter(item=>!item.archived_at || item.id === row?.employee_id).map(item=><option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}</select></label>}
           <label>Dự án<select name="order_id" required defaultValue={row?.order_id ?? ''}><option value="">Chọn dự án</option>{orders.map(item=><option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
           <label>Bắt đầu<input name="start_time" type="time" required defaultValue={row?.start_time.slice(0,5) ?? '08:00'}/></label>
           <label>Kết thúc<input name="end_time" type="time" required defaultValue={row?.end_time.slice(0,5) ?? '17:00'}/></label>

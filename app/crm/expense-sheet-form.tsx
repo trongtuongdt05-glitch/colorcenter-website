@@ -1,6 +1,6 @@
 'use client';
 
-import type { StockMaterial } from './operations-model';
+import type { Employee, StockMaterial } from './operations-model';
 import { ExpenseSheetPng } from './expense-sheet-png';
 import { LaborPrint, laborPrintStyles } from './labor-print';
 import { ActionIcon, ExcelLink } from './action-icon';
@@ -47,7 +47,7 @@ function SaveSheet() {
   return <button className="button" disabled={pending}>{pending ? 'Đang lưu…' : 'Lưu phiếu chi'}</button>;
 }
 
-export function ExpenseSheetForm({id,today,orders,materials,sheet,initialProjectId,onProjectChange,dateSuffix,projectTotals,projectEntries,legacyUnavailable}: {id:string;today:string;orders:ProjectOption[];materials:StockMaterial[];sheet?:ExpenseSheet;initialProjectId?:string;onProjectChange:(id:string)=>void;dateSuffix:string;projectTotals:Record<string,{spent:number;advance:number;balance:number;count:number}>;projectEntries:Record<string,{id:string;day:string;label:string;amount:number;legacy?:boolean;locked?:boolean}[]>;legacyUnavailable:boolean}) {
+export function ExpenseSheetForm({id,today,orders,materials,employees,sheet,initialProjectId,onProjectChange,dateSuffix,projectTotals,projectEntries,legacyUnavailable}: {id:string;today:string;orders:ProjectOption[];materials:StockMaterial[];employees:Pick<Employee,'id'|'name'|'code'>[];sheet?:ExpenseSheet;initialProjectId?:string;onProjectChange:(id:string)=>void;dateSuffix:string;projectTotals:Record<string,{spent:number;advance:number;balance:number;count:number}>;projectEntries:Record<string,{id:string;day:string;label:string;amount:number;legacy?:boolean;locked?:boolean}[]>;legacyUnavailable:boolean}) {
   const [state, action] = useActionState(saveExpenseSheet,{});
   const [orderId,setOrderId] = useState(sheet?.order_id ?? initialProjectId ?? '');
   const saved = projectTotals[orderId] ?? {spent:0,advance:0,balance:0,count:0};
@@ -195,7 +195,15 @@ export function ExpenseSheetForm({id,today,orders,materials,sheet,initialProject
         <div><span>Tồn quỹ vật tư</span><strong>{currency(materialFund.balance)}</strong></div>
       </div>
       {details.advances.map((row,i)=><div className="crm-sheet-row" key={i}>
-        <label>Tên người tạm ứng<input maxLength={160} value={row.recipient ?? ''} onChange={e=>setRow('advances',i,{recipient:e.currentTarget.value})}/></label>
+        <label>Người tạm ứng<select required value={row.employeeId ?? (row.recipient ? 'legacy' : '')} onChange={event=>{
+          const employee = employees.find(item=>item.id===event.currentTarget.value);
+          setRow('advances',i,{employeeId:employee?.id,recipient:employee?.name ?? ''});
+        }}>
+          <option value="" disabled>Chọn nhân viên</option>
+          {!row.employeeId && row.recipient && <option value="legacy">{row.recipient} (chưa liên kết)</option>}
+          {row.employeeId && !employees.some(item=>item.id===row.employeeId) && <option value={row.employeeId}>{row.recipient || 'Nhân viên'} (đã lưu trữ)</option>}
+          {employees.map(employee=><option key={employee.id} value={employee.id}>{employee.code} · {employee.name}</option>)}
+        </select></label>
         <div><DateField label="Ngày tạm ứng" required displayValue={row.day} onDisplayChange={day=>setRow('advances',i,{day})}/>
           {errorAt(`advances.${i}.day`) && <small className="crm-sheet-error">{errorAt(`advances.${i}.day`)}</small>}</div>
         <label>Số tiền<Num money label="Số tiền tạm ứng" error={errorAt(`advances.${i}.amount`)} value={row.amount} change={value=>setRow('advances',i,{amount:value??0})}/></label>

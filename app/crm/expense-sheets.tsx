@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { StockMaterial } from './operations-model';
+import type { Employee, StockMaterial } from './operations-model';
 import { readCrew } from './crew';
 import Link from 'next/link';
 import { DateRangeFields } from './date-range-fields';
@@ -16,8 +16,8 @@ import { DeleteExpenseButton } from './delete-expense-button';
 import { expenseSheetTitle, sheetTotals, sheetMoney as currency, type ExpenseSheet } from './expense-sheet-model';
 import { dateLabel, expenseAmounts, type Expense, type Order } from './model';
 
-export function ExpenseSheets({orders,materials,sheets,expenses,legacyUnavailable,today,selectedId,projectId,from,to,newId,showAll,lockedProjects}: {
-  orders:Order[]; materials:StockMaterial[]; sheets:ExpenseSheet[]; expenses:Expense[]; legacyUnavailable:boolean; today:string;
+export function ExpenseSheets({orders,materials,employees,sheets,expenses,legacyUnavailable,today,selectedId,projectId,from,to,newId,showAll,lockedProjects}: {
+  orders:Order[]; materials:StockMaterial[]; employees:Pick<Employee,'id'|'name'|'code'>[]; sheets:ExpenseSheet[]; expenses:Expense[]; legacyUnavailable:boolean; today:string;
   selectedId?:string; projectId?:string; from?:string; to?:string; newId:string; showAll:boolean; lockedProjects:ReadonlySet<string>;
 }) {
   const range = crmDateRange(from,to);
@@ -57,7 +57,7 @@ export function ExpenseSheets({orders,materials,sheets,expenses,legacyUnavailabl
       <div className="crm-toolbar"><h2>{selected ? 'Sửa phiếu chi' : 'Lập phiếu chi'}</h2>
         {selected && <Link className="button compact outline" href={`/crm?tab=expenses${dateSuffix}#phieu-chi`}>Lập phiếu mới</Link>}
       </div>
-      {lockedEdit ? <p role="status">{selected?.details.attendanceId ? <>Phiếu tự đồng bộ từ <Link href={`/crm?tab=attendance&edit=${selected.id}`}>Chấm công</Link>.</> : 'Phiếu chi bị khóa trong thời gian thi công.'}</p> : orders.length ? <ExpenseSheetForm key={selected ? selected.id + ':' + selected.revision : 'new:' + (initialProjectId ?? '')} id={selected?.id ?? newId} today={today} orders={projects} materials={materials} sheet={selected} initialProjectId={initialProjectId} onProjectChange={setActiveProject} dateSuffix={dateSuffix} projectTotals={projectTotals} projectEntries={projectEntries} legacyUnavailable={legacyUnavailable}/>
+      {lockedEdit ? <p role="status">{selected?.details.attendanceId ? <>Phiếu tự đồng bộ từ <Link href={`/crm?tab=attendance&edit=${selected.id}`}>Chấm công</Link>.</> : 'Phiếu chi bị khóa trong thời gian thi công.'}</p> : orders.length ? <ExpenseSheetForm key={selected ? selected.id + ':' + selected.revision : 'new:' + (initialProjectId ?? '')} id={selected?.id ?? newId} today={today} orders={projects} materials={materials} employees={employees} sheet={selected} initialProjectId={initialProjectId} onProjectChange={setActiveProject} dateSuffix={dateSuffix} projectTotals={projectTotals} projectEntries={projectEntries} legacyUnavailable={legacyUnavailable}/>
         : <p>Thêm dự án để lập phiếu chi.</p>}
     </section>
     <section className="crm-card crm-ledger-journal" id="phieu-da-luu">

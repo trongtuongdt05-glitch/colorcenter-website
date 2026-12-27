@@ -31,7 +31,7 @@ const sheetSchema = z.object({
   materials:z.array(z.object({materialId:uuid.optional(),item:name,quantity:count.positive(),unitPrice:amount,note})).max(50),
   labor:z.array(z.object({name,days:count,dailyRate:amount,overtime:count,overtimeRate:amount.nullable(),workDay:displayDate.optional(),
     overtimeEntries:z.array(shift).max(50).optional(), allowances:z.array(z.object({description:name,amount})).max(50).optional()})).max(50),
-  advances:z.array(z.object({day:displayDate,amount:amount.positive(),note,recipient:z.string().trim().max(160).optional(),scope:z.literal('material').optional(),fundCode:z.string().trim().max(60).optional()})).max(50),
+  advances:z.array(z.object({day:displayDate,amount:amount.positive(),note,recipient:z.string().trim().max(160).optional(),employeeId:uuid.optional(),scope:z.literal('material').optional(),fundCode:z.string().trim().max(60).optional()})).max(50),
 });
 
 export type ExpenseSheetState = {message?:string; fields?:Record<string,string>};
@@ -67,6 +67,22 @@ export async function saveExpenseSheet(_previous:ExpenseSheetState, form: FormDa
   let stale = false;
   let locked = false;
   try {
+    const employeeIds = [...new Set(parsed.data.advances.flatMap(item=>item.employeeId ? [item.employeeId] : []))];
+    if (employeeIds.length) {
+      const employees = await records<{id:string;name:string;archived_at:string|null}>(
+        `crm_employees?id=in.(${employeeIds.join(',')})&select=id,name,archived_at`);
+      const names = new Map(employees.map(employee=>[employee.id,employee]));
+      const [previous] = revision ? await records<{details:typeof parsed.data}>(
+        `crm_expense_sheets?id=eq.${id}&revision=eq.${revision}&select=details`) : [];
+      const historicalIds = new Set(previous?.details.advances.map(item=>item.employeeId));
+      for (const item of parsed.data.advances) {
+        if (!item.employeeId) continue;
+        const employee = names.get(item.employeeId);
+        if (!employee || (employee.archived_at && !historicalIds.has(employee.id)))
+          return {message:'Người tạm ứng đã rời danh mục. Vui lòng chọn lại.'};
+        item.recipient = employee.name;
+      }
+    }
     const payload = {...fields, details:parsed.data};
     if (revision === '') await records('crm_expense_sheets?on_conflict=id',mutation('POST',{...payload,id},'resolution=ignore-duplicates,return=minimal'));
     else {

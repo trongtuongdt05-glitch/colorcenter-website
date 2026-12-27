@@ -67,7 +67,7 @@ export async function saveAttendance(form:FormData) {
   }
   try {
     const employeeFilter = actor.role === 'staff' ? 'auth_user_id=eq.' + id.parse(actor.id) : 'id=eq.' + employee_id;
-    const [worker] = await records<Employee>('crm_employees?' + employeeFilter);
+    const [worker] = await records<Employee>('crm_employees?' + employeeFilter + '&archived_at=is.null');
     if (!worker) throw new Error('Không tìm thấy nhân viên.');
     const [previous] = key ? await records<Attendance>('crm_attendance?id=eq.' + key) : [];
     const daily_rate = previous?.employee_id === worker.id ? previous.daily_rate : worker.daily_rate;
@@ -76,4 +76,35 @@ export async function saveAttendance(form:FormData) {
   } catch { redirect(retry + '&error=attendance-save'); }
   revalidatePath('/crm');
   redirect(target + '&saved=1');
+}
+
+async function updateArchive(form:FormData,tab:string,table:string) {
+  await authorize();
+  const url = '/crm?tab=' + tab;
+  const parsed = id.safeParse(form.get('id'));
+  if (!parsed.success) redirect(url + '&error=input');
+  const restore = form.get('restore') === '1';
+  try { await store(table,parsed.data,{archived_at:restore ? null : new Date().toISOString()}); }
+  catch { redirect(url + '&error=save'); }
+  revalidatePath('/crm');
+  redirect(url + (restore ? '&archived=1' : '') + '&saved=1');
+}
+
+export async function archiveEmployee(form:FormData) { await updateArchive(form,'employees','crm_employees'); }
+export async function archiveMaterial(form:FormData) { await updateArchive(form,'materials','crm_materials'); }
+
+export async function saveCashReturn(form:FormData) {
+  await authorize();
+  const parsed = z.object({id,employee_id:id,entry_day:text(10).transform(parseDisplayDate).pipe(z.string()),
+    amount:z.string().regex(/^(?:\d+|\d{1,3}(?:,\d{3})+)$/).transform(v=>Number(v.replaceAll(',',''))).pipe(z.number().int().min(1).max(1_000_000_000_000)),
+    note:text(500),
+  }).safeParse(Object.fromEntries(form));
+  const employee = id.safeParse(form.get('employee_id'));
+  const url = employee.success ? '/crm?tab=fund&employee=' + employee.data : '/crm?tab=employees';
+  if (!parsed.success) redirect(url + '&error=input');
+  try {
+    await records('crm_employee_cash_returns?on_conflict=id',mutation('POST',parsed.data,'resolution=ignore-duplicates,return=minimal'));
+  } catch { redirect(url + '&error=save'); }
+  revalidatePath('/crm');
+  redirect(url + '&saved=1');
 }

@@ -2,7 +2,7 @@ export type Material = {materialId?:string; item:string; quantity:number; unitPr
 export type OvertimeEntry = {day:string; hours:number; rate:number|null; note:string; start?:string; end?:string};
 export type LaborAllowance = {description:string;amount:number};
 export type Labor = {name:string; days:number; dailyRate:number; overtime:number; overtimeRate:number|null; workDay?:string; overtimeEntries?:OvertimeEntry[]; allowances?:LaborAllowance[]};
-export type Advance = {day:string; amount:number; note:string; recipient?:string; scope?:'material'; fundCode?:string};
+export type Advance = {day:string; amount:number; note:string; recipient?:string; employeeId?:string; scope?:'material'; fundCode?:string};
 export type SheetDetails = {
   attendanceId?:string;
   vat:number; pit:number; overtimeFactor:number;

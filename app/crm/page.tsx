@@ -1,3 +1,4 @@
+import {crmPath} from './paths';
 import { ActionIcon, type ActionIconKind } from './action-icon';
 import { EmployeeWallet } from './employee-wallet';
 import { AttendanceList, EmployeeList, MaterialList } from './operations';
@@ -65,12 +66,12 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
     : query.error === 'order-permission' ? 'CRM chưa có quyền lưu đơn trong Supabase. Kiểm tra cấu hình khóa máy chủ và quyền bảng crm_orders.'
     : query.error === 'dates' ? 'Nhập ngày bắt đầu và số ngày thi công hợp lệ.' : query.error === 'input' ? 'Vui lòng kiểm tra các trường và thử lại.' : 'Chưa lưu được. Vui lòng thử lại.';
   const alerts = <>{query.error && <p role="alert" className="crm-alert">{error}</p>}{(query.saved === '1' || query.deleted === '1') && <p role="status" className="crm-status">{query.deleted === '1' ? 'Đã xóa dự án.' : 'Đã lưu thay đổi.'}</p>}</>;
-  const header = <AdminBar area="crm" actions={user.role === 'senior' && <Link className="button compact outline" href="/crm?tab=accounts"><ActionIcon kind="account"/> Tài khoản</Link>}>
+  const header = <AdminBar area="crm" actions={user.role === 'senior' && <Link className="button compact outline" href="/crm/tai-khoan"><ActionIcon kind="account"/> Tài khoản</Link>}>
     <nav className="workspace-tabs crm-nav-groups" aria-label="Mục CRM">
       <div className="crm-nav-main">{Object.entries(availableTabs).filter(([key])=>!['accounts','customers','employees','materials'].includes(key)).map(([key,label]) =>
-        <Link key={key} href={`/crm?tab=${key}`} aria-current={activeTab === key ? 'page' : undefined}><ActionIcon kind={navIcons[key]}/><span>{label}</span><TabPending/></Link>)}</div>
+        <Link key={key} href={crmPath(key)} aria-current={activeTab === key ? 'page' : undefined}><ActionIcon kind={navIcons[key]}/><span>{label}</span><TabPending/></Link>)}</div>
       {!staff && <div className="crm-nav-catalog" aria-label="Danh mục">{(['customers','employees','materials'] as const).map(key=>
-        <Link key={key} href={`/crm?tab=${key}`} aria-current={activeTab === key ? 'page' : undefined}><ActionIcon kind={navIcons[key]}/><span>{tabs[key]}</span><TabPending/></Link>)}</div>}
+        <Link key={key} href={crmPath(key)} aria-current={activeTab === key ? 'page' : undefined}><ActionIcon kind={navIcons[key]}/><span>{tabs[key]}</span><TabPending/></Link>)}</div>}
     </nav>
   </AdminBar>;
   const identity = <div className="crm-identity"><span className="crm-eyebrow">CRM COLOR C</span><span>{user.name} · {crmRoleNames[user.role]}</span></div>;
@@ -93,19 +94,19 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
   const today = vietnamDay(new Date());
   const wantEmployees = tab === 'orders' || tab === 'employees' || tab === 'attendance' || tab === 'expenses';
   const wantMaterials = tab === 'orders' || tab === 'expenses' || tab === 'materials';
+  const ordersTask=tab==='attendance'?allRows<Pick<Order,'id'|'title'>>('crm_orders',{select:'id,title'}).catch(()=>null):Promise.resolve([]);
   const [employees,materials,walletRows] = await Promise.all([
     wantEmployees ? allRows<Employee>('crm_employees',staff ? {auth_user_id:'eq.' + user.id,select:'id,code,name',archived_at:'is.null'} : {}).catch(()=>null) : [],
     wantMaterials ? allRows<StockMaterial>('crm_materials').catch(()=>null) : [],
     tab === 'expenses' ? allRows<{id:string;balance:number}>('crm_employee_wallet_balances').catch(()=>null) : [],
   ]);
   if (tab === 'employees' || tab === 'attendance' || tab === 'materials') {
-    const operationOrders = tab === 'attendance' && employees ? await allRows<Pick<Order,'id'|'title'>>('crm_orders',{select:'id,title'}).catch(()=>null) : [];
+    const operationOrders = await ordersTask;
     const unavailable = (tab === 'materials' && !materials) || (tab !== 'materials' && !employees) || !operationOrders;
     return <main className="workspace-shell crm-v2" data-crm-view={activeTab}>{header}<div className="crm workspace-content">
-      {identity}<h1>{tabs[tab]}</h1>{alerts}
+      {identity}{tab!=='attendance'&&<h1>{tabs[tab]}</h1>}{alerts}
       {tab==='employees' && employees && !query.edit && !query.archived && <StaffSummary people={employees.filter(e=>!e.archived_at)} today={today}/>}
       {tab==='materials' && materials && !query.archived && <StockSummary items={materials.filter(i=>!i.archived_at)}/>}
-      {tab==='attendance' && <p className="cc-note">Cộng dồn theo nhân viên và ngày bắt đầu ca. Từ sau 8 giờ, phần vượt tính tăng ca theo hệ số của ca đó.</p>}
       {unavailable ? <p className="crm-alert">Chưa tải được danh mục. Kiểm tra cấu hình cơ sở dữ liệu CRM.</p>
         : tab === 'employees' ? <EmployeeList employees={(employees ?? []).filter(item=>Boolean(item.archived_at)===(query.archived==='1'))} editing={query.edit} archived={query.archived==='1'}/>
         : tab === 'materials' ? <MaterialList materials={(materials ?? []).filter(item=>Boolean(item.archived_at)===(query.archived==='1'))} editing={query.edit} archived={query.archived==='1'}/>
@@ -193,7 +194,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
     {(tab !== 'orders' || (!selected && query.new !== '1')) && alerts}
     {tab === 'overview' && <div className="crm-toolbar">
       <strong>{dateLabel(start)} — {dateLabel(end)}</strong><nav className="crm-nav" aria-label="Kỳ báo cáo">{[['day', 'Hôm nay'], ['week', 'Tuần này'], ['month', 'Tháng này'], ['year', 'Năm nay']].map(([key, label]) =>
-        <Link key={key} href={`/crm?tab=${tab}&range=${key}`} aria-current={range === key ? 'page' : undefined}>{label}</Link>)}</nav>
+        <Link key={key} href={crmPath(tab)+'?range='+key} aria-current={range === key ? 'page' : undefined}>{label}</Link>)}</nav>
     </div>}
     {tab === 'overview' && <>
       <div className="crm-metrics">{[

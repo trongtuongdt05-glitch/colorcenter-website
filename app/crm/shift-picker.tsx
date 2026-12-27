@@ -1,4 +1,5 @@
 'use client';
+import {useFormStatus} from 'react-dom';
 import {useState} from 'react';
 import {shiftParts} from './operations-model';
 
@@ -11,6 +12,7 @@ function Clock({label,name,value,set}:{label:string;name:string;value:string;set
  </div><input type="hidden" name={name} value={value}/></div>
 }
 export function ShiftPicker({start,finish,rest,extra,end}:{start:string;finish:string;rest:number;extra:string;end:string}){
+ const {pending}=useFormStatus();
  const [a,A]=useState(start),[b,B]=useState(finish),[c,C]=useState(extra),[d,D]=useState(end),[pause,P]=useState(rest);
  const parts=shiftParts(a,b,pause,c,d);
  const duration=(m:number)=>Math.floor(m/60)+' giờ'+(m%60?' '+m%60+' phút':'');
@@ -23,6 +25,6 @@ export function ShiftPicker({start,finish,rest,extra,end}:{start:string;finish:s
    {parts?<div className="cc-preview">Ca chính · {duration(parts.normal)} {c&&' / Tăng ca chọn thêm · '+duration(parts.extra)}
    <small>Sau 8 giờ thường trong ngày, phần vượt tự chuyển sang tăng ca. Khoảng nghỉ giữa hai khung giờ không tính lương.</small></div>
    :<p role="alert" className="crm-alert">Kiểm tra giờ nghỉ và thứ tự các mốc giờ. Tổng thời gian từ lúc vào đến khi kết thúc phải dưới 24 giờ.</p>}
-   <button disabled={!parts} className="button" type="submit">Lưu chấm công</button>
+   <button disabled={!parts||pending} className="button" type="submit">{pending?'Đang lưu…':'Lưu chấm công'}</button>
  </div>
 }

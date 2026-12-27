@@ -23,3 +23,24 @@
 .crm-v2 .crm .cc-clock select{font-size:16px;padding:1px}
 .crm-v2 .crm .crm-att-dialog .crm-card{padding:12px}
 }
+.crm-v2 .crm .cc-desk{gap:14px}
+.cc-head,.cc-nav,.cc-nav button{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cc-head>div{flex:1;min-width:210px}
+.cc-head small{color:#a34612;font-size:11px;font-weight:800;letter-spacing:.14em}
+.crm-v2 .crm .cc-head h1{margin:4px 0;font-size:clamp(22px,2vw,30px)}
+.crm-v2 .crm .cc-head input{width:auto;min-height:44px;background:white;border-radius:10px}
+.cc-nav{background:#e5eaf1;padding:5px;border-radius:14px;gap:4px;width:fit-content;max-width:100%}
+.cc-nav button{border:0;background:transparent;color:#3b4d64;font-weight:650;padding:11px 18px;border-radius:10px;cursor:pointer}
+.cc-nav svg{width:17px;height:17px}
+.cc-nav button[aria-pressed=true]{background:#fff;color:#a7400b;box-shadow:0 2px 6px #1728411a}
+.cc-wages button{display:grid;grid-template-columns:1fr 1fr 1fr auto;align-items:center;gap:12px;text-align:left;width:100%;border:0;border-top:1px solid #e0e7ef;background:white;padding:18px 10px;color:#283a50;cursor:pointer}
+.cc-wages button:hover{background:#fff6ec}
+.cc-wages b{color:#096550}
+.cc-wages small{color:#586675}
+@media(max-width:720px){
+.cc-nav{width:100%;flex-wrap:nowrap}
+.cc-nav button{flex:1;justify-content:center;padding:12px 1px;gap:4px;font-size:13px}
+.cc-head>div{flex-basis:100%}
+.crm-v2 .crm .cc-head input,.crm-v2 .crm .cc-head button{flex:1;min-width:0;font-size:13px;padding:8px}
+.cc-wages button{grid-template-columns:1fr 1fr;font-size:13px}
+}

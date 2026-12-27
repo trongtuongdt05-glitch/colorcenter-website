@@ -86,7 +86,7 @@ export async function saveAttendance(form:FormData) {
       employee_id:worker.id,daily_rate,break_minutes:parts.break_minutes,overtime_factor:previous?.overtime_factor ?? defaultOvertimeFactor});
   } catch (e) { redirect(retry + (e instanceof SupabaseRecordsError && ['23P01','23505'].includes(e.code??'') ? '&error=overlap':'&error=attendance-save')); }
   revalidatePath('/crm');
-  redirect(target + '&saved=1');
+  redirect('/crm/cham-cong/'+values.work_day);
 }
 
 async function updateArchive(form:FormData,tab:string,table:string) {

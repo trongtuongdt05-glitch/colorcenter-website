@@ -1,8 +1,6 @@
 'use client';
-import {useState} from 'react';
 import {currency} from './model';
-export function MonthPay({month,items}:{month:string;items:{id:string;name:string;count:number;minutes:number;extra:number;basePay:number;extraPay:number}[]}){
- const [id,set]=useState('');
+export function MonthPay({month,items,id,set}:{id:string;set:(v:string)=>void;month:string;items:{id:string;name:string;count:number;minutes:number;extra:number;basePay:number;extraPay:number}[]}){
  const list=items.filter(x=>!id||x.id===id);
  const sum=(k:'count'|'minutes'|'extra'|'basePay'|'extraPay')=>list.reduce((s,x)=>s+x[k],0);
  const duration=(n:number)=>Math.floor(n/60)+' giờ'+(n%60?' '+n%60+' phút':'');

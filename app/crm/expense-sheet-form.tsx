@@ -156,12 +156,19 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,sheet,init
           : <p> {dateSuffix ? 'Không có khoản chi trong khoảng ngày này.' : 'Chưa có khoản chi được ghi nhận cho dự án đã chọn.'}</p>}
       </details>
     </section>}
-    <details className="crm-sheet-settings"><summary>Cấu hình phiếu <span>{details.vat}% VAT · {details.pit}% TNCN · ×{details.overtimeFactor} tăng ca</span></summary>
-      <div className="crm-fields">
-        <label>Hệ số tăng ca<Num label="Hệ số tăng ca" value={details.overtimeFactor} step={.01} max={10} change={value=>set('overtimeFactor',value??0)}/></label>
+    <details className="crm-sheet-settings crm-sheet-config">
+      <summary aria-label="Cấu hình phiếu" title="Cấu hình phiếu"><ActionIcon kind="settings"/></summary>
+      <div className="crm-sheet-config-panel">
+        <h3>Cấu hình phiếu</h3>
+        <div className="crm-fields">
+          <label>VAT vật tư (%)<Num label="VAT vật tư (%)" value={details.vat} step={.01} max={100} change={value=>set('vat',value??0)}/></label>
+          <label>TNCN nhân công (%)<Num label="TNCN nhân công (%)" value={details.pit} step={.01} max={100} change={value=>set('pit',value??0)}/></label>
+          <label>Hệ số tăng ca<Num label="Hệ số tăng ca" value={details.overtimeFactor} step={.01} max={10} change={value=>set('overtimeFactor',value??0)}/></label>
+        </div>
       </div>
     </details>
 
+    <div className="crm-voucher-group crm-voucher-material">
     <section className="crm-sheet-block crm-material-voucher">
       <div className="crm-toolbar"><h3>Phiếu chi vật tư</h3>{sheet && <div className="crm-action-group">
         <ExpenseSheetPng sheet={sheet} project={projectName} scope="materials"/>
@@ -184,7 +191,7 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,sheet,init
       </div>
       <div className="crm-labor-income crm-material-totals">
         <div><span>Trước VAT</span><strong>{currency(totals.material)}</strong></div>
-        <label>VAT (%)<Num label="VAT vật tư (%)" value={details.vat} step={.01} max={100} change={value=>set('vat',value??0)}/></label>
+        <div className="crm-voucher-tax"><span>VAT {details.vat}%</span><strong>{currency(totals.vat)}</strong></div>
         <div><span>Sau VAT</span><strong>{currency(totals.material+totals.vat)}</strong></div>
       </div>
     </section>
@@ -218,7 +225,9 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,sheet,init
     </section>
 
 
-    <section className="crm-sheet-block crm-labor-voucher">
+    </div>
+
+    <section className="crm-sheet-block crm-labor-voucher crm-voucher-labor">
       <datalist id={`labor-crew-${id}`}>{orders.find(order=>order.id===orderId)?.crewNames?.map(name=><option key={name} value={name}/>)}</datalist>
       <div className="crm-labor-header"><h3>Phiếu chi nhân công</h3>
         <div className="crm-action-group"><button type="button" aria-haspopup="dialog" className="button compact outline" onClick={()=>{
@@ -283,7 +292,7 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,sheet,init
       })}
       <div className="crm-labor-income">
         <div><span>Thu nhập trước TNCN</span><strong>{currency(totals.labor)}</strong></div>
-        <label>TNCN (%)<Num label="TNCN nhân công (%)" value={details.pit} step={.01} max={100} change={value=>set('pit',value??0)}/></label>
+        <div className="crm-voucher-tax"><span>TNCN {details.pit}%</span><strong>{currency(totals.pit)}</strong></div>
         <div><span>Thu nhập sau TNCN</span><strong>{currency(totals.labor-totals.pit)}</strong></div>
       </div>
       <div className="crm-action-group crm-labor-actions">
@@ -307,7 +316,6 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,sheet,init
     <h3 id="sheet-summary-title">Tổng hợp phiếu</h3>
     <dl className="crm-sheet-summary">
       {[
-        ['VAT vật tư',totals.vat], ['TNCN giữ lại',totals.pit], ['Lương sau TNCN',totals.labor-totals.pit],
         ['Tổng chi',totals.spent], ['Tổng tạm ứng',totals.advance], ['Tồn quỹ',totals.balance],
       ].map(([label,value])=><div key={label} data-key={label === 'Tổng chi' || label === 'Tổng tạm ứng'} data-negative={label === 'Tồn quỹ' && totals.balance < 0}><dt>{label}</dt><dd>{currency(Number(value))}</dd></div>)}
     </dl>

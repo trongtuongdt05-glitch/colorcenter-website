@@ -11,6 +11,7 @@ const paths = {
   clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7v5l3 2',
   stock:'M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9M8 5l9 5',
   logout:'M10 4H4v16h6m4-12 4 4-4 4m-5-4h12',
+  settings:'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6',
   prev:'m14 6-6 6 6 6',
   next:'m10 6 6 6-6 6',
 } as const;

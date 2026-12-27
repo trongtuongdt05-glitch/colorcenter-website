@@ -628,3 +628,23 @@
 .crm-att-value,.crm-att-numeric{font-variant-numeric:tabular-nums}
 @media(min-width:901px){.crm-att-journal th:nth-child(n+4):nth-child(-n+6),.crm-att-journal .crm-att-numeric{text-align:right}}
 @media(max-width:620px){.crm-att-days>a{align-items:flex-start;align-content:flex-start}.crm-att-day-data{width:100%;justify-content:flex-start;flex-direction:column;align-items:flex-start}.crm-att-extra span{display:none}.crm-att-day-data small{font-size:.66rem}}
+
+.crm-v2 .crm .crm-sheet-config{padding:0;border:0;background:transparent}
+.crm-sheet-config summary{display:grid;place-items:center;list-style:none;margin-left:auto;width:42px;height:42px;border:1px solid #d9e0e8;border-radius:10px;background:#fff;color:#34465c}
+.crm-sheet-config summary::-webkit-details-marker{display:none}
+.crm-sheet-config summary:hover,.crm-sheet-config[open] summary{background:#edf2f7}
+.crm-sheet-config summary:focus-visible{outline:2px solid #24619c;outline-offset:2px}
+.crm-sheet-config-panel{margin-top:8px;padding:14px;border:1px solid #d9e0e8;border-radius:12px;background:#fff}
+.crm-sheet-config-panel h3{margin:0}
+.crm-voucher-group{display:grid;gap:10px;padding:8px;border:1px solid var(--voucher-line);border-radius:13px;background:var(--voucher-tint)}
+.crm-voucher-material{--voucher-ink:#174675;--voucher-line:#cadff3;--voucher-tint:#edf6ff;--voucher-strong:#cfe6fb}
+.crm-voucher-labor{--voucher-ink:#235640;--voucher-line:#cce2d4;--voucher-tint:#eef7f1;--voucher-strong:#d1ead9}
+.crm-v2 .crm :is(.crm-material-voucher,.crm-voucher-labor){border-color:var(--voucher-line)}
+.crm-voucher-material h3,.crm-voucher-material .crm-sheet-line-total strong{color:var(--voucher-ink)}
+.crm-v2 .crm-voucher-labor .crm-labor-header{background:var(--voucher-ink)}
+.crm-v2 .crm-voucher-labor :is(.crm-labor-person,.crm-labor-shift){border-color:var(--voucher-line)}
+.crm-v2 .crm-voucher-labor .crm-labor-shift-head{background:var(--voucher-tint)}
+.crm-v2 .crm :is(.crm-voucher-material,.crm-voucher-labor) .crm-labor-income>div{background:var(--voucher-tint);color:var(--voucher-ink)}
+.crm-v2 .crm :is(.crm-voucher-material,.crm-voucher-labor) .crm-labor-income>div:last-child{background:var(--voucher-strong)}
+.crm-v2 .crm :is(.crm-voucher-material,.crm-voucher-labor) .crm-labor-income strong,.crm-voucher-labor :is(.crm-labor-base,.crm-labor-shift,.crm-labor-subtotal) strong{color:var(--voucher-ink)}
+.crm-v2 .crm :is(.crm-voucher-material,.crm-voucher-labor) .crm-labor-income>.crm-voucher-tax{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;font-size:.82rem}

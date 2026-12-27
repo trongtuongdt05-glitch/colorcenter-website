@@ -108,6 +108,8 @@ export function ProjectOverview({order, payments, expenses, sheets, spent}: {
     </header>
     <dl className="crm-report-metrics" aria-label="Chỉ số chính">{metrics(mainTotals)}</dl>
     <dl className="crm-report-secondary">{metrics(otherTotals)}</dl>
+    <details className="crm-extra crm-order-extra">
+      <summary>Thông tin và nhật ký thu chi</summary>
     <div className="crm-report-details">
       <section><h4>Thông tin công trình</h4><dl>{fields(site)}</dl></section>
       <section><h4>Nhân sự phụ trách</h4><dl>{fields(team)}</dl></section>
@@ -118,6 +120,7 @@ export function ProjectOverview({order, payments, expenses, sheets, spent}: {
       {journal('Khoản thu', received, incomeRows, 'Chưa có khoản thu.')}
       {journal('Khoản chi', spent, expenseRows, spent === null ? 'Chưa tải được dữ liệu chi.' : 'Chưa có khoản chi.')}
     </div>
+    </details>
     {feedback && <p role="status">{feedback}</p>}
   </section>;
 }

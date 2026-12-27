@@ -783,3 +783,18 @@
 .crm-time-select > div { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 4px; }
 .crm-time-select select { padding-inline: 4px; font-variant-numeric: tabular-nums; }
 .crm-labor-base input[readonly] { background: #f4f7f5; }
+
+.crm-order-editor .crm-order-group { min-inline-size: 0; margin: 0; padding: 12px 14px 14px; border: 1px solid #dfe5ed; border-radius: 12px; }
+.crm-order-group legend { padding: 0 6px; color: #29394d; font-weight: 720; }
+.crm-order-editor .crm-order-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.crm-order-extra > .crm-fields { margin-top: 12px; }
+.crm-order-finance > summary { cursor: pointer; font-weight: 700; }
+.crm-order-finance > dl { margin-top: 12px; }
+.crm-order-payment-summary { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 10px 0; }
+.crm-order-payment-summary > div { padding: 10px 12px; border-radius: 8px; background: #f2f5f9; }
+.crm-order-payment-summary > div:nth-child(2) { background: #e9f5ee; color: #205d43; }
+.crm-order-payment-summary > div:last-child { background: #fff3df; color: #754813; }
+.crm-order-payment-summary dd { margin: 2px 0 0; font-weight: 750; overflow-wrap: anywhere; }
+.crm-order-editor .crm-payment-entry { margin-top: 14px; }
+@media (max-width:850px) { .crm-order-editor .crm-order-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width:560px) { .crm-order-editor .crm-order-grid, .crm-order-payment-summary { grid-template-columns: minmax(0,1fr); } }

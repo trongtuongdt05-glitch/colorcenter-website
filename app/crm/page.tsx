@@ -174,11 +174,6 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
     const overdue = due > 0 && Boolean(order.payment_due && order.payment_due < today);
     return {order, paid, due, overdue, spent:spent.get(order.id) ?? 0};
   }) : [];
-  const projectTotals = projectRows.reduce((totals, row) => ({
-    amount:totals.amount + row.order.amount, paid:totals.paid + row.paid,
-    spent:totals.spent + row.spent, due:totals.due + row.due,
-    overdue:totals.overdue + (row.overdue ? row.due : 0),
-  }), {amount:0, paid:0, spent:0, due:0, overdue:0});
   const lockedProjects = new Set(tab === 'expenses' && user.role === 'manager'
     ? orders.filter(order=>expenseLocked(order,today)).map(order=>order.id) : []);
   const sectionTitle = tabs[tab as keyof typeof tabs];
@@ -211,8 +206,8 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
       <div className="crm-toolbar workspace-title"><h1>Dự án</h1><div className="crm-action-group"><ExcelLink href={`/crm/export?${projectExport}`}/>{selected ? <><Link className="button compact outline" href={`/crm?tab=expenses&project=${selected.id}#phieu-chi`}>Xem sổ chi dự án</Link><Link className="button compact outline" href={projectListUrl + dateSuffix}>Quay lại danh sách</Link></> : <Link className="button compact" href="/crm?tab=orders&new=1#don-hang">Thêm đơn</Link>}</div></div>
       {(selected || query.new === '1') && <OrderForm key={selected?.id ?? 'new'} order={selected} employees={(employees ?? []).filter(item=>!item.archived_at || item.id===selected?.assignee_employee_id)} materials={(materials ?? []).filter(item=>!item.archived_at || selected?.material_ids?.includes(item.id))} payments={selectedPayments} today={today} feedback={alerts} paymentId={query.payment}/>}
       {selected && orderExpensesUnavailable && <p role="alert" className="crm-alert">Chưa tải được chi phí dự án. Bạn vẫn có thể xem và lưu đơn hàng.</p>}
-      {selected && <section className="crm-card crm-project-finance">
-        <h2>Tài chính dự án</h2>
+      {selected && <details className="crm-card crm-project-finance crm-order-finance">
+        <summary>Tài chính dự án</summary>
         <dl>{Object.entries({
           'Tổng tiền dự án (trước thuế)':selected.amount,
           'Đã thu':balances.get(selected.id) ?? 0,
@@ -224,7 +219,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
           'Phần doanh nghiệp':projectAmounts(selected,spent.get(selected.id) ?? 0).company,
           }),
         }).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{currency(value)}</dd></div>)}</dl>
-      </section>}
+      </details>}
       {selected && <ProjectOverview order={selected} payments={selectedPayments}
         expenses={expenses.filter(expense => expense.order_id === selected.id)}
         sheets={sheets.filter(sheet => sheet.order_id === selected.id)}
@@ -245,15 +240,6 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
           {(dateFilter.active || dateFilter.error) && <Link className="button compact outline" href={projectListUrl}>Bỏ lọc ngày</Link>}
         </form>
         {dateFilter.error ? <p className="crm-alert" role="alert">{dateFilter.error}</p> : <p className="crm-filter-note">Lọc theo ngày chốt đơn. Số thu chi là lũy kế của các dự án hiển thị.</p>}
-        <div className="crm-project-totals" aria-label="Tổng theo bộ lọc">
-          {[
-            ['Tổng giá trị', currency(projectTotals.amount)],
-            ['Đã thu', currency(projectTotals.paid)],
-            ['Đã chi', orderExpensesUnavailable ? 'Chưa tải được' : currency(projectTotals.spent)],
-            ['Còn phải thu', currency(projectTotals.due)],
-            ['Quá hạn', currency(projectTotals.overdue)],
-          ].map(([label,value])=><div key={label}><span>{label}</span><strong>{value}</strong></div>)}
-        </div>
         <p className="crm-project-count">Hiển thị {projectRows.length} / {orders.length} dự án</p>
         {projectRows.length ? <div className="crm-table crm-project-table"><table><thead><tr>{['Dự án', 'Tiến độ', 'Lịch thi công', 'Giá trị', 'Đã thu', 'Đã chi', 'Còn phải thu'].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead><tbody>
           {projectRows.map(({order, paid, due, overdue, spent}) => <tr key={order.id}>

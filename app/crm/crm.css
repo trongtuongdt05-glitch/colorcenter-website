@@ -572,6 +572,16 @@
 .crm-att-days>a{display:flex;flex-wrap:wrap;align-content:space-between;align-items:center;justify-content:space-between;gap:2px;min-height:54px;padding:8px;border:1px solid #e4d8ce;border-radius:8px;text-decoration:none;background:#fff}
 .crm-att-days>a:hover{background:#fff2e6}
 .crm-att-days>a[aria-current=date]{background:#fce6d4;border-color:#ae5b29;color:#442514}
+.crm-att-days > a[data-worked] {
+  background: color-mix(in srgb, #a7ddb6 var(--attendance-fill), #fff);
+  border-color: color-mix(in srgb, #378452 var(--attendance-fill), #e4d8ce);
+  color: #163b26;
+}
+.crm-att-days > a[data-worked]:hover { border-color: #378452; }
+.crm-att-days > a[data-worked][aria-current=date] {
+  border-color: #286942;
+  box-shadow: inset 0 0 0 1px #286942;
+}
 .crm-att-days small{font-size:.74rem;white-space:nowrap}
 @media(max-width:560px){.crm-att-days{gap:3px}.crm-att-days>a{padding:4px;min-height:44px}}
 

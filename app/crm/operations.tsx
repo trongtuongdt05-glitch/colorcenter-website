@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { crmDateRange } from './date-range';
 import { DateRangeFields } from './date-range-fields';
 import { LaborPrintButton } from './labor-print-button';
@@ -111,9 +112,12 @@ export async function AttendanceList({employees,orders,today,editing,day,staff,o
     own ? allRows<{id:string;balance:number}>('crm_employee_wallet_balances',{id:'eq.'+own.id}).catch(()=>null) : null,
   ]);
   if (!attendance) return <p className="crm-alert">Chưa tải được chấm công. Kiểm tra cập nhật cơ sở dữ liệu CRM.</p>;
-  const counts = new Map<string,{count:number;extraMinutes:number}>();
+  const counts = new Map<string,{count:number;extraMinutes:number;minutesByEmployee:Map<string,number>;maxMinutes:number}>();
   for (const item of attendance) {
-    const day = counts.get(item.work_day) ?? {count:0,extraMinutes:0};
+    const day = counts.get(item.work_day) ?? {count:0,extraMinutes:0,minutesByEmployee:new Map<string,number>(),maxMinutes:0};
+    const minutes = (day.minutesByEmployee.get(item.employee_id) ?? 0) + item.work_minutes;
+    day.minutesByEmployee.set(item.employee_id,minutes);
+    day.maxMinutes = Math.max(day.maxMinutes,minutes);
     day.count++;
     day.extraMinutes += attendancePay(item).extraMinutes;
     counts.set(item.work_day,day);
@@ -157,7 +161,10 @@ export async function AttendanceList({employees,orders,today,editing,day,staff,o
         {Array.from({length:days},(_,index)=>{
           const date = month+'-'+String(index+1).padStart(2,'0');
           const info = counts.get(date);
-          return <Link key={date} href={href(date)+'&open=1'} aria-haspopup="dialog" aria-current={date===chosen?'date':undefined} aria-label={`${dateLabel(date)}, ${info?.count ?? 0} ca${info?.extraMinutes ? ', tăng ca '+hours(info.extraMinutes)+' giờ' : ''}`}>
+          const minutes = info?.maxMinutes ?? 0;
+          const fill = Math.min(minutes / 480,1);
+          const style = minutes ? {'--attendance-fill':fill*100+'%'} as CSSProperties : undefined;
+          return <Link key={date} style={style} data-worked={minutes > 0 || undefined} href={href(date)+'&open=1'} aria-haspopup="dialog" aria-current={date===chosen?'date':undefined} aria-label={`${dateLabel(date)}, ${info?.count ?? 0} ca${minutes ? ', '+(staff ? '' : 'cao nhất ')+hours(minutes)+' giờ thực làm' : ''}${info?.extraMinutes ? ', tăng ca '+hours(info.extraMinutes)+' giờ' : ''}`}>
             <strong>{index+1}</strong>{info && <div className="crm-att-day-data"><small>{info.count} ca</small>{info.extraMinutes > 0 && <small className="crm-att-extra"><span>TC </span>{hours(info.extraMinutes)} giờ</small>}</div>}
           </Link>;
         })}

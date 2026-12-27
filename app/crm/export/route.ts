@@ -2,7 +2,7 @@ import { currentCrmUser } from '../../../lib/crm-auth';
 import { crmDateRange } from '../date-range';
 import { allRows } from '../data';
 import { expenseProjectTotals } from '../expense-projects';
-import { materialAdvanceTotals, materialAmount, overtimeEntryAmount, overtimeHourlyRate, overtimeHours, sheetTotals, wage, type ExpenseSheet } from '../expense-sheet-model';
+import { paymentSourceNames, materialAdvanceTotals, materialAmount, overtimeEntryAmount, overtimeHourlyRate, overtimeHours, sheetTotals, wage, type ExpenseSheet } from '../expense-sheet-model';
 import { customerColumns, customerRows, dateLabel, expenseAmounts, vietnamDay, type Expense, type Order, type Payment } from '../model';
 import { workbook, workbookSheets } from './workbook';
 
@@ -40,8 +40,8 @@ export async function GET(request: Request) {
         file = workbookSheets([
           {name:'Vật tư',rows:[['Dự án','Ngày','Hạng mục','Số lượng','Đơn giá','Thành tiền'],
             ...sheet.details.materials.map(item=>[orders[0].title,date(sheet.expense_day),item.item,item.quantity,item.unitPrice,materialAmount(item)])]},
-          {name:'Tạm ứng vật tư',rows:[['Ngày','Người tạm ứng','Số tiền','Mã quỹ tồn','Ghi chú'],
-            ...sheet.details.advances.filter(row=>row.scope === 'material').map(row=>[date(row.day),row.recipient ?? '',row.amount,row.fundCode ?? '',row.note])]},
+          {name:'Tạm ứng vật tư',rows:[['Ngày','Người tạm ứng','Số tiền','Ghi chú'],
+            ...sheet.details.advances.filter(row=>row.scope === 'material').map(row=>[date(row.day),row.recipient ?? '',row.amount,row.note])]},
           {name:'Tổng hợp',rows:[['Khoản mục','Giá trị'],['Trước VAT',totals.material],['VAT (%)',sheet.details.vat],
             ['Sau VAT',totals.material+totals.vat],['Tạm ứng vật tư',fund.advance],['Tồn quỹ vật tư',fund.balance]]},
         ]);
@@ -74,10 +74,10 @@ export async function GET(request: Request) {
       const names = new Map(orders.map(order => [order.id,order.title]));
       const name = (orderId:string) => names.get(orderId) ?? orderId;
       const expenseTabs = [
-        {name:'Phiếu chi', rows:[['Mã phiếu','Dự án','Ngày','Vật tư','VAT','Nhân công','TNCN','Tổng chi','Tạm ứng','Tồn quỹ'],
+        {name:'Phiếu chi', rows:[['Mã phiếu','Dự án','Ngày','Vật tư','VAT','Nhân công','TNCN','Tổng chi','Tạm ứng','Tồn quỹ','Nguồn chi','Nhân viên thanh toán'],
           ...sheets.map(sheet => {
             const value = sheetTotals(sheet.details);
-            return [sheet.id,name(sheet.order_id),date(sheet.expense_day),value.material,value.vat,value.labor,value.pit,value.spent,value.advance,value.balance];
+            return [sheet.id,name(sheet.order_id),date(sheet.expense_day),value.material,value.vat,value.labor,value.pit,value.spent,value.advance,value.balance,sheet.details.payment ? paymentSourceNames[sheet.details.payment.source] : '',sheet.details.payment?.employeeName ?? ''];
           })]},
         {name:'Vật tư', rows:[['Mã phiếu','Dự án','Ngày','Vật tư','Số lượng','Đơn giá','Thành tiền'],
           ...sheets.flatMap(sheet => sheet.details.materials.map(row=>[sheet.id,name(sheet.order_id),date(sheet.expense_day),row.item,row.quantity,row.unitPrice,materialAmount(row)]))]},

@@ -10,7 +10,7 @@ import { deleteExpense } from './actions';
 import { saveExpenseSheet } from './expense-sheet-actions';
 import { DateField } from './fields';
 import { dateLabel } from './model';
-import { defaultSheet, sheetMoney as currency, materialAmount, materialAdvanceTotals, hoursBetween, overtimeEntryAmount, overtimeHourlyRate, overtimeHours, sheetTotals, wage, type ExpenseSheet, type OvertimeEntry, type SheetDetails } from './expense-sheet-model';
+import { defaultSheet, paymentSourceNames, type PaymentSource, sheetMoney as currency, materialAmount, materialAdvanceTotals, hoursBetween, overtimeEntryAmount, overtimeHourlyRate, overtimeHours, sheetTotals, wage, type ExpenseSheet, type OvertimeEntry, type SheetDetails } from './expense-sheet-model';
 
 type ProjectOption = {id:string; title:string; order_code?:string; crewNames?:string[]};
 
@@ -60,6 +60,8 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,sheet,init
     advances:sheet.details.advances.map(row=>({...row,day:dateLabel(row.day)})),
   } : defaultSheet);
   const totals = sheetTotals(details);
+  const selectedSource = details.payment?.source ?? '';
+  const sourceEmployee = details.payment?.employeeId ?? '';
   const materialFund = materialAdvanceTotals(details);
   const projectName = orders.find(order=>order.id===orderId)?.title ?? '';
   const attendanceUrl = `/crm?tab=attendance&day=${sheet?.expense_day ?? today}`;
@@ -125,7 +127,7 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,sheet,init
     <input type="hidden" name="id" value={id}/>
     <input type="hidden" name="revision" value={sheet?.revision ?? ''}/>
     <input type="hidden" name="details" value={JSON.stringify(details)}/>
-    <div className="crm-sheet-layout">
+    <div className="crm-sheet-layout crm-sheet-layout-wide">
     <div className="crm-stack crm-sheet-editor">
     <div className="crm-fields crm-sheet-meta">
       <label>Dự án<select name="order_id" required aria-invalid={Boolean(errorAt('order_id'))} value={orderId} onChange={event=>{setOrderId(event.currentTarget.value);onProjectChange(event.currentTarget.value);}}>
@@ -168,9 +170,10 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,sheet,init
       </div>
     </details>
 
+    <div className="crm-voucher-pair">
     <div className="crm-voucher-group crm-voucher-material">
     <section className="crm-sheet-block crm-material-voucher">
-      <div className="crm-toolbar"><h3>Phiếu chi vật tư</h3>{sheet && <div className="crm-action-group">
+      <div className="crm-toolbar crm-voucher-title"><h3>Phiếu chi vật tư</h3>{sheet && <div className="crm-action-group">
         <ExpenseSheetPng sheet={sheet} project={projectName} scope="materials"/>
         <ExcelLink href={`/crm/export?type=materials&order=${sheet.order_id}&sheet=${sheet.id}`}/>
       </div>}</div>
@@ -217,7 +220,6 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,sheet,init
         <label>Loại tạm ứng<select value={row.scope ?? ''} onChange={event=>setRow('advances',i,{scope:event.currentTarget.value === 'material' ? 'material' : undefined})}>
           <option value="">Tạm ứng chung</option><option value="material">Tạm ứng vật tư</option>
         </select></label>
-        {row.scope === 'material' && <label>Mã quỹ tồn<input maxLength={60} value={row.fundCode ?? ''} onChange={event=>setRow('advances',i,{fundCode:event.currentTarget.value})}/></label>}
         <label>Ghi chú<input maxLength={500} value={row.note} onChange={e=>setRow('advances',i,{note:e.currentTarget.value})}/></label>
         <div className="crm-sheet-line-total"><button type="button" className="crm-expense-icon crm-expense-delete" aria-label="Bỏ dòng" title="Bỏ dòng" onClick={()=>remove('advances',i)}><ActionIcon kind="delete"/></button></div>
       </div>)}
@@ -227,9 +229,10 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,sheet,init
 
     </div>
 
-    <section className="crm-sheet-block crm-labor-voucher crm-voucher-labor">
+    <div className="crm-voucher-group crm-voucher-labor">
+    <section className="crm-sheet-block crm-labor-voucher">
       <datalist id={`labor-crew-${id}`}>{orders.find(order=>order.id===orderId)?.crewNames?.map(name=><option key={name} value={name}/>)}</datalist>
-      <div className="crm-labor-header"><h3>Phiếu chi nhân công</h3>
+      <div className="crm-labor-header crm-voucher-title"><h3>Phiếu chi nhân công</h3>
         <div className="crm-action-group"><button type="button" aria-haspopup="dialog" className="button compact outline" onClick={()=>{
           setAttendanceOpen(true);
           if (!attendanceDialog.current?.open) attendanceDialog.current?.showModal();
@@ -309,11 +312,32 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,sheet,init
           code={sheet ? sheet.id.slice(0,8).toUpperCase() : 'Chưa lưu'} details={details} gross={totals.labor} tax={totals.pit}/>
       </div>
     </section>
-
+    </div>
+    </div>
 
     </div>
     <aside className="crm-sheet-sidebar" aria-labelledby="sheet-summary-title">
     <h3 id="sheet-summary-title">Tổng hợp phiếu</h3>
+    <div className="crm-fields crm-payment-source">
+      <label>Nguồn chi<select value={selectedSource} onChange={event=>{
+        const source = event.currentTarget.value as PaymentSource | '';
+        set('payment',source ? {source,employeeId:source === 'company' ? undefined : sourceEmployee || undefined,employeeName:source === 'company' ? undefined : details.payment?.employeeName} : undefined);
+      }}>
+        <option value="">Chưa phân loại</option>
+        {Object.entries(paymentSourceNames).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+      </select></label>
+      {(selectedSource === 'advance' || selectedSource === 'employee') && <label>Nhân viên thanh toán<select required value={sourceEmployee} onChange={event=>{
+        const employee = employees.find(item=>item.id===event.currentTarget.value);
+        set('payment',{source:selectedSource,employeeId:employee?.id,employeeName:employee?.name});
+      }}>
+        <option value="">Chọn nhân viên</option>
+        {sourceEmployee && !employees.some(item=>item.id===sourceEmployee) &&
+          <option value={sourceEmployee}>{details.payment?.employeeName ?? 'Nhân viên'} (đã lưu trữ)</option>}
+        {employees.map(employee=><option key={employee.id} value={employee.id}>{employee.code} · {employee.name}</option>)}
+      </select></label>}
+    </div>
+    {selectedSource === 'advance' && <p>Trừ sổ quỹ nhân viên khi lưu: <strong>{currency(totals.spent)}</strong></p>}
+    {selectedSource === 'employee' && <p>Ghi nhận nhân viên chi hộ: <strong>{currency(totals.spent)}</strong></p>}
     <dl className="crm-sheet-summary">
       {[
         ['Tổng chi',totals.spent], ['Tổng tạm ứng',totals.advance], ['Tồn quỹ',totals.balance],

@@ -3,7 +3,10 @@ export type OvertimeEntry = {day:string; hours:number; rate:number|null; note:st
 export type LaborAllowance = {description:string;amount:number};
 export type Labor = {name:string; days:number; dailyRate:number; overtime:number; overtimeRate:number|null; workDay?:string; overtimeEntries?:OvertimeEntry[]; allowances?:LaborAllowance[]};
 export type Advance = {day:string; amount:number; note:string; recipient?:string; employeeId?:string; scope?:'material'; fundCode?:string};
+export const paymentSourceNames = {company:'Quỹ công ty',advance:'Quỹ tạm ứng nhân viên',employee:'Nhân viên chi hộ'} as const;
+export type PaymentSource = keyof typeof paymentSourceNames;
 export type SheetDetails = {
+  payment?:{source:PaymentSource;employeeId?:string;employeeName?:string;amount?:number};
   attendanceId?:string;
   vat:number; pit:number; overtimeFactor:number;
   materials:Material[]; labor:Labor[]; advances:Advance[];
@@ -38,7 +41,8 @@ export function wage(row:Labor, factor:number) {
 export function materialAdvanceTotals(sheet:SheetDetails) {
   const advance = sheet.advances.filter(row=>row.scope === 'material').reduce((sum,row)=>sum+row.amount,0);
   const base = sheet.materials.reduce((sum,row)=>sum+materialAmount(row),0);
-  return {advance,balance:advance-base-Math.round(base*sheet.vat/100)};
+  const fromAdvance = !sheet.payment || sheet.payment.source === 'advance';
+  return {advance,balance:advance-(fromAdvance ? base+Math.round(base*sheet.vat/100) : 0)};
 }
 
 export function sheetTotals(sheet:SheetDetails) {
@@ -48,7 +52,7 @@ export function sheetTotals(sheet:SheetDetails) {
   const pit = Math.round(labor * sheet.pit / 100);
   const advance = sheet.advances.reduce((sum,row)=>sum + row.amount,0);
   const spent = material + vat + labor;
-  return {material, vat, labor, pit, advance, spent, balance:advance-spent};
+  return {material, vat, labor, pit, advance, spent, balance:advance-(!sheet.payment || sheet.payment.source === 'advance' ? spent : 0)};
 }
 
 const ledgerMoney = new Intl.NumberFormat('en-US', {maximumFractionDigits:0});

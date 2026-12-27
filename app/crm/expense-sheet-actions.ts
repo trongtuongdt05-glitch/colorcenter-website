@@ -27,6 +27,11 @@ const shift = z.object({
   return {...entry,hours};
 });
 const sheetSchema = z.object({
+  payment:z.discriminatedUnion('source',[
+    z.object({source:z.literal('company')}),
+    z.object({source:z.literal('advance'),employeeId:uuid}),
+    z.object({source:z.literal('employee'),employeeId:uuid}),
+  ]).optional(),
   vat:z.number().min(0).max(100), pit:z.number().min(0).max(100), overtimeFactor:z.number().min(0).max(10),
   materials:z.array(z.object({materialId:uuid.optional(),item:name,quantity:count.positive(),unitPrice:amount,note})).max(50),
   labor:z.array(z.object({name,days:count,dailyRate:amount,overtime:count,overtimeRate:amount.nullable(),workDay:displayDate.optional(),
@@ -60,6 +65,8 @@ export async function saveExpenseSheet(_previous:ExpenseSheetState, form: FormDa
     return {message:'Kiểm tra các trường được đánh dấu trước khi lưu.',fields};
   }
   const totals = sheetTotals(parsed.data);
+  if (parsed.data.payment && parsed.data.payment.source !== 'company' && !totals.spent)
+    return {message:'Phiếu phải có khoản chi để sử dụng nguồn chi theo nhân viên.'};
   if ((!parsed.data.materials.length && !parsed.data.labor.length && !parsed.data.advances.length) ||
     totals.spent > 1_000_000_000_000 || totals.advance > 1_000_000_000_000)
     return {message:'Thêm ít nhất một dòng hoặc kiểm tra tổng tiền trên phiếu.'};
@@ -67,7 +74,13 @@ export async function saveExpenseSheet(_previous:ExpenseSheetState, form: FormDa
   let stale = false;
   let locked = false;
   try {
-    const employeeIds = [...new Set(parsed.data.advances.flatMap(item=>item.employeeId ? [item.employeeId] : []))];
+    const payment = parsed.data.payment;
+    const payerId = payment && 'employeeId' in payment ? payment.employeeId : undefined;
+    const employeeIds = [...new Set([
+      ...parsed.data.advances.flatMap(item=>item.employeeId ? [item.employeeId] : []),
+      ...(payerId ? [payerId] : []),
+    ])];
+    let employeeName: string | undefined;
     if (employeeIds.length) {
       const employees = await records<{id:string;name:string;archived_at:string|null}>(
         `crm_employees?id=in.(${employeeIds.join(',')})&select=id,name,archived_at`);
@@ -75,6 +88,14 @@ export async function saveExpenseSheet(_previous:ExpenseSheetState, form: FormDa
       const [previous] = revision ? await records<{details:typeof parsed.data}>(
         `crm_expense_sheets?id=eq.${id}&revision=eq.${revision}&select=details`) : [];
       const historicalIds = new Set(previous?.details.advances.map(item=>item.employeeId));
+      if (payerId) {
+        const payer = names.get(payerId);
+        const previousPayment = previous?.details.payment;
+        const oldPayer = previousPayment && 'employeeId' in previousPayment ? previousPayment.employeeId : undefined;
+        if (!payer || (payer.archived_at && oldPayer !== payer.id))
+          return {message:'Nhân viên thanh toán đã rời danh mục. Vui lòng chọn lại.'};
+        employeeName = payer.name;
+      }
       for (const item of parsed.data.advances) {
         if (!item.employeeId) continue;
         const employee = names.get(item.employeeId);
@@ -83,7 +104,10 @@ export async function saveExpenseSheet(_previous:ExpenseSheetState, form: FormDa
         item.recipient = employee.name;
       }
     }
-    const payload = {...fields, details:parsed.data};
+    const payload = {...fields, details:{
+      ...parsed.data,
+      ...(payment ? {payment:{...payment,employeeName,amount:totals.spent}} : {}),
+    }};
     if (revision === '') await records('crm_expense_sheets?on_conflict=id',mutation('POST',{...payload,id},'resolution=ignore-duplicates,return=minimal'));
     else {
       const access = actor.role === 'manager' ? await expenseAccess('crm_expense_sheets',id,fields.order_id) : null;

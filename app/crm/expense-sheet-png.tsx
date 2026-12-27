@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { downloadReportPng, type ReportLine } from './report-png';
 import { dateLabel } from './model';
-import { materialAmount, materialAdvanceTotals, overtimeHours, overtimeEntryAmount, wage, sheetTotals, sheetMoney, type ExpenseSheet } from './expense-sheet-model';
+import { paymentSourceNames, materialAmount, materialAdvanceTotals, overtimeHours, overtimeEntryAmount, wage, sheetTotals, sheetMoney, type ExpenseSheet } from './expense-sheet-model';
 
 export function ExpenseSheetPng({sheet,project,scope='all'}: {sheet:ExpenseSheet;project:string;scope?:'all'|'materials'|'labor'}) {
   const [error,setError] = useState('');
@@ -19,6 +19,7 @@ export function ExpenseSheetPng({sheet,project,scope='all'}: {sheet:ExpenseSheet
         {kind:'meta',text:project || sheet.order_id},
         {kind:'meta',text:'Ngày lập: ' + dateLabel(sheet.expense_day)},
       ];
+      if (d.payment) lines.push({kind:'meta',text:'Nguồn chi: ' + paymentSourceNames[d.payment.source] + (d.payment.employeeName ? ' · ' + d.payment.employeeName : '')});
       if (scope !== 'labor') {
         lines.push({kind:'section',text:'VẬT TƯ · VAT ' + d.vat + '%'},
           ...d.materials.map(row=>({kind:'row' as const,text:`${row.item} · ${row.quantity} × ${sheetMoney(row.unitPrice)} = ${sheetMoney(materialAmount(row))}`})),
@@ -36,7 +37,7 @@ export function ExpenseSheetPng({sheet,project,scope='all'}: {sheet:ExpenseSheet
       }
       if (scope !== 'labor') {
         lines.push({kind:'section',text:'TẠM ỨNG'},
-          ...d.advances.filter(row=>scope==='all' || row.scope==='material').map(row=>({kind:'row' as const,text:`${dateLabel(row.day)}${row.recipient ? ' · ' + row.recipient : ''} · ${sheetMoney(row.amount)}${row.fundCode ? ' · Quỹ ' + row.fundCode : ''}${row.note ? ' · ' + row.note : ''}`})));
+          ...d.advances.filter(row=>scope==='all' || row.scope==='material').map(row=>({kind:'row' as const,text:`${dateLabel(row.day)}${row.recipient ? ' · ' + row.recipient : ''} · ${sheetMoney(row.amount)}${row.note ? ' · ' + row.note : ''}`})));
       }
       if (scope === 'materials') lines.push(summary('Tạm ứng vật tư',fund.advance),summary('Tồn quỹ vật tư',fund.balance));
       if (scope === 'all') lines.push(summary('Tổng chi',totals.spent),summary('Tổng tạm ứng',totals.advance),summary('Tồn quỹ',totals.balance));

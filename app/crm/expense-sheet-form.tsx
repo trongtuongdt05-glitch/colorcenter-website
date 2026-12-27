@@ -66,7 +66,9 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,walletBala
   const wallet = sourceEmployee && walletBalances && selectedSource === 'advance'
     ? advanceWalletPreview(walletBalances[sourceEmployee] ?? 0,sourceEmployee,details,sheet?.details) : null;
   const materialFund = materialAdvanceTotals(details);
-  const projectName = orders.find(order=>order.id===orderId)?.title ?? '';
+  const project = orders.find(order=>order.id===orderId);
+  const projectName = project?.title ?? '';
+  const employeeNames = new Set(employees.map(employee=>employee.name));
   const printRef = useRef<HTMLDivElement>(null);
   const [printDay,setPrintDay] = useState<string|null>(sheet?.expense_day ?? today);
   const [printing,setPrinting] = useState(false);
@@ -204,7 +206,10 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,walletBala
 
     <div className="crm-voucher-group crm-voucher-labor">
     <section className="crm-sheet-block crm-labor-voucher">
-      <datalist id={`labor-crew-${id}`}>{orders.find(order=>order.id===orderId)?.crewNames?.map(name=><option key={name} value={name}/>)}</datalist>
+      <datalist id={`labor-crew-${id}`}>
+        {employees.map(employee=><option key={employee.id} value={employee.name} label={employee.code}/>)}
+        {project?.crewNames?.filter(name=>!employeeNames.has(name)).map(name=><option key={name} value={name}/>)}
+      </datalist>
       <div className="crm-labor-header crm-voucher-title"><h3><ActionIcon kind="people"/> Phiếu chi nhân công</h3>
         {sheet && <ExpenseSheetPng sheet={sheet} project={projectName} scope="labor"/>}
       </div>
@@ -215,7 +220,7 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,walletBala
         function updateShifts(entries:OvertimeEntry[]) {setRow('labor',i,{overtimeEntries:entries});}
         return <article className="crm-labor-person" key={i}>
           <div className="crm-labor-base">
-            <label>Nhân công<input list={`labor-crew-${id}`} required value={row.name} maxLength={160} onChange={e=>setRow('labor',i,{name:e.currentTarget.value})}/>{errorAt(`labor.${i}.name`) && <small className="crm-sheet-error">{errorAt(`labor.${i}.name`)}</small>}</label>
+            <label>Nhân công<input list={`labor-crew-${id}`} placeholder="Chọn hoặc nhập tên" autoComplete="off" required value={row.name} maxLength={160} onChange={e=>setRow('labor',i,{name:e.currentTarget.value})}/>{errorAt(`labor.${i}.name`) && <small className="crm-sheet-error">{errorAt(`labor.${i}.name`)}</small>}</label>
             <DateField label="Ngày thi công" required displayValue={row.workDay ?? ''} onDisplayChange={workDay=>setRow('labor',i,{workDay})}/>
             <label>Ngày công<Num label="Ngày công" value={row.days} step={.01} max={10000} change={value=>setRow('labor',i,{days:value??0})}/></label>
             <label>Đơn giá công<Num money label="Đơn giá công" value={row.dailyRate} change={value=>setRow('labor',i,{dailyRate:value??0})}/></label>

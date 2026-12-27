@@ -6,7 +6,7 @@ import { useFormStatus } from 'react-dom';
 import { deleteExpense } from './actions';
 import { saveExpenseSheet } from './expense-sheet-actions';
 import { DateField } from './fields';
-import { dateLabel, parseDisplayDate } from './model';
+import { dateLabel } from './model';
 import { defaultSheet, sheetMoney as currency, materialAmount, overtimeEntryAmount, overtimeHourlyRate, overtimeHours, sheetTotals, wage, type ExpenseSheet, type OvertimeEntry, type SheetDetails } from './expense-sheet-model';
 
 type ProjectOption = {id:string; title:string; order_code?:string; crewNames?:string[]};
@@ -23,7 +23,8 @@ function Num({label,value,change,step=1,max=1_000_000_000_000,placeholder,money 
   const input = <input aria-invalid={Boolean(error)} aria-label={label} type="text" inputMode={step === 1 ? 'numeric' : 'decimal'} value={formatted}
     onBlur={()=>setFraction('')} placeholder={placeholder}
     onChange={event=>{
-      const raw = event.currentTarget.value.replaceAll(',','');
+      const entered = event.currentTarget.value;
+      const raw = money && /^\d{1,3}(?:\.\d{3})+$/.test(entered) ? entered.replaceAll('.','') : entered.replaceAll(',','');
       const precision = step === .001 ? 3 : step === 1 ? 0 : 2;
       if (!(precision ? new RegExp(`^\\d*(?:\\.\\d{0,${precision}})?$`) : /^\d*$/).test(raw)) return;
       const next = raw === '' ? null : Number(raw);
@@ -157,7 +158,7 @@ export function ExpenseSheetForm({id,today,orders,sheet,initialProjectId,onProje
         return <article className="crm-labor-person" key={i}>
           <div className="crm-labor-base">
             <label>Nhân công<input list={`labor-crew-${id}`} required value={row.name} maxLength={160} onChange={e=>setRow('labor',i,{name:e.currentTarget.value})}/>{errorAt(`labor.${i}.name`) && <small className="crm-sheet-error">{errorAt(`labor.${i}.name`)}</small>}</label>
-            <label>Ngày thi công<input type="date" required value={parseDisplayDate(row.workDay ?? '') ?? ''} onChange={e=>setRow('labor',i,{workDay:dateLabel(e.currentTarget.value)})}/></label>
+            <DateField label="Ngày thi công" required displayValue={row.workDay ?? ''} onDisplayChange={workDay=>setRow('labor',i,{workDay})}/>
             <label>Ngày công<Num label="Ngày công" value={row.days} step={.01} max={10000} change={value=>setRow('labor',i,{days:value??0})}/></label>
             <label>Đơn giá công<Num money label="Đơn giá công" value={row.dailyRate} change={value=>setRow('labor',i,{dailyRate:value??0})}/></label>
             <div><span>Tiền công</span><strong>{currency(pay.base)}</strong></div>
@@ -170,7 +171,7 @@ export function ExpenseSheetForm({id,today,orders,sheet,initialProjectId,onProje
             {shifts.map((shift,j)=>{
               const change=(patch:Partial<OvertimeEntry>)=>updateShifts(shifts.map((entry,k)=>j===k?{...entry,...patch}:entry));
               return <div className="crm-labor-shift" key={j}>
-                <label>Ngày tăng ca<input type="date" required value={parseDisplayDate(shift.day) ?? ''} onChange={e=>change({day:dateLabel(e.currentTarget.value)})}/></label>
+                <DateField label="Ngày tăng ca" required displayValue={shift.day} onDisplayChange={day=>change({day})}/>
                 <label>Số giờ<Num label="Số giờ tăng ca" value={shift.hours} max={10000} step={.01} change={value=>change({hours:value??0})} error={errorAt(`labor.${i}.overtimeEntries.${j}.hours`)}/></label>
                 <label>Đơn giá/giờ<Num money label="Đơn giá tăng ca mỗi giờ" value={shift.rate} placeholder={String(overtimeHourlyRate(row,details.overtimeFactor))} change={value=>change({rate:value})}/></label>
                 <div><span>Thành tiền</span><strong>{currency(row.overtimeEntries ? overtimeEntryAmount(shift,row,details.overtimeFactor) : pay.extra)}</strong></div>
@@ -213,12 +214,8 @@ export function ExpenseSheetForm({id,today,orders,sheet,initialProjectId,onProje
     <section className="crm-sheet-block"><h3>Tạm ứng</h3>
       {details.advances.map((row,i)=><div className="crm-sheet-row" key={i}>
         <label>Tên người tạm ứng<input maxLength={160} value={row.recipient ?? ''} onChange={e=>setRow('advances',i,{recipient:e.currentTarget.value})}/></label>
-        <label>Ngày<input type="text" inputMode="numeric" placeholder="dd/mm/yyyy" maxLength={10} required value={row.day}
-          onChange={event=>{
-            const digits = event.currentTarget.value.replace(/\D/g,'').slice(0,8);
-            const day = [digits.slice(0,2),digits.slice(2,4),digits.slice(4)].filter(Boolean).join('/');
-            setRow('advances',i,{day});
-          }}/>{errorAt(`advances.${i}.day`) && <small className="crm-sheet-error">{errorAt(`advances.${i}.day`)}</small>}</label>
+        <div><DateField label="Ngày tạm ứng" required displayValue={row.day} onDisplayChange={day=>setRow('advances',i,{day})}/>
+          {errorAt(`advances.${i}.day`) && <small className="crm-sheet-error">{errorAt(`advances.${i}.day`)}</small>}</div>
         <label>Số tiền<Num money label="Số tiền tạm ứng" error={errorAt(`advances.${i}.amount`)} value={row.amount} change={value=>setRow('advances',i,{amount:value??0})}/></label>
         <label>Ghi chú<input maxLength={500} value={row.note} onChange={e=>setRow('advances',i,{note:e.currentTarget.value})}/></label>
         <div className="crm-sheet-line-total"><button type="button" className="crm-expense-icon crm-expense-delete" aria-label="Bỏ dòng" title="Bỏ dòng" onClick={()=>remove('advances',i)}><ActionIcon kind="delete"/></button></div>

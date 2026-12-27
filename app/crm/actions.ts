@@ -13,8 +13,8 @@ const id = z.string().uuid();
 const text = z.string().trim();
 const date = text.transform(value => parseDisplayDate(value)).pipe(z.string());
 const optionalDate = text.transform(value => value ? parseDisplayDate(value) ?? undefined : null).pipe(z.string().nullable());
-const money = text.regex(/^(?:\d{1,13}|\d{1,3}(?:\.\d{3}){1,4})$/)
-  .transform(value => Number(value.replaceAll('.', ''))).pipe(z.number().max(1_000_000_000_000));
+const money = text.regex(/^(?:\d{1,13}|\d{1,3}(?:\.\d{3}){1,4}|\d{1,3}(?:,\d{3}){1,4})$/)
+  .transform(value => Number(value.replace(/[.,]/g, ''))).pipe(z.number().max(1_000_000_000_000));
 const percentage = text.regex(/^\d{1,3}(?:[.,]\d{1,2})?$/)
   .transform(value => Number(value.replace(',', '.'))).pipe(z.number().max(100));
 const order = z.object({

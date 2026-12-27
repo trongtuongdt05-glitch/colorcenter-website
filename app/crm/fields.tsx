@@ -2,22 +2,29 @@
 import { readCrew, writeCrew } from './crew';
 import { ActionIcon } from './action-icon';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { areaExpenseTotal, expenseArea, parseDimension, currency, dateLabel, installationEnd, parseDisplayDate } from './model';
 
-export function DateField({name, initial, label, required, onValue}: {
-  name:string; initial?:string|null; label:string; required?:boolean; onValue?:(iso:string|null)=>void;
+export function DateField({name, initial, label, required, onValue, displayValue, onDisplayChange}: {
+  name?:string; initial?:string|null; label:string; required?:boolean; onValue?:(iso:string|null)=>void;
+  displayValue?:string; onDisplayChange?:(value:string)=>void;
 }) {
   const picker = useRef<HTMLInputElement>(null);
-  const [value, setValue] = useState(initial ? dateLabel(initial) : '');
+  const field = useRef<HTMLInputElement>(null);
+  const [localValue, setValue] = useState(initial ? dateLabel(initial) : '');
+  const value = displayValue ?? localValue;
+  useEffect(()=>{
+    field.current?.setCustomValidity(value && !parseDisplayDate(value) ? 'Nhập ngày hợp lệ theo định dạng dd/mm/yyyy.' : '');
+  },[value]);
   function change(next:string) {
-    setValue(next);
+    if (displayValue === undefined) setValue(next);
+    onDisplayChange?.(next);
     onValue?.(parseDisplayDate(next));
   }
   return <div className="crm-date-field">
     <label>{label}
-      <input name={name} value={value} placeholder="dd/mm/yyyy" inputMode="numeric" required={required}
+      <input ref={field} name={name} value={value} placeholder="dd/mm/yyyy" inputMode="numeric" required={required}
         pattern={String.raw`[0-9]{2}\/[0-9]{2}\/[0-9]{4}`} maxLength={10} onChange={event => {
           const input = event.currentTarget;
           const digits = input.value.replace(/\D/g, '').slice(0,8);
@@ -29,7 +36,7 @@ export function DateField({name, initial, label, required, onValue}: {
     <div className="crm-picker">
       <input type="date" ref={picker} tabIndex={-1} aria-hidden="true" value={parseDisplayDate(value) ?? ''}
         onChange={event => {
-          picker.current?.closest('.crm-date-field')?.querySelector<HTMLInputElement>('input:not([type=date])')?.setCustomValidity('');
+          field.current?.setCustomValidity('');
           change(event.currentTarget.value ? dateLabel(event.currentTarget.value) : '');
         }}/>
       <button type="button" aria-label={`Chọn ${label.toLowerCase()} trên lịch`} onClick={() => {
@@ -47,8 +54,8 @@ export function DateField({name, initial, label, required, onValue}: {
 
 export function MoneyField({label, initial, name = "amount", onValue}: {label:string; initial?:number; name?:string; onValue?:(value:number)=>void}) {
   const [digits, setDigits] = useState(initial == null ? '' : String(initial));
-  return <label>{label}<input name={name} inputMode="numeric" required placeholder="100.000"
-    value={digits.replace(/\B(?=(\d{3})+(?!\d))/g,'.')} onChange={event => {
+  return <label>{label}<input name={name} inputMode="numeric" required placeholder="100,000"
+    value={digits.replace(/\B(?=(\d{3})+(?!\d))/g,',')} onChange={event => {
       const next = event.currentTarget.value.replace(/\D/g,'').slice(0,13);
       setDigits(next);
       onValue?.(Number(next));

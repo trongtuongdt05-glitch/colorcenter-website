@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { readCrew } from './crew';
 import Link from 'next/link';
 import { DateRangeFields } from './date-range-fields';
 import { crmDateRange } from './date-range';
@@ -21,7 +22,7 @@ export function ExpenseSheets({orders,sheets,expenses,legacyUnavailable,today,se
   const range = crmDateRange(from,to);
   const selected = sheets.find(sheet=>sheet.id===selectedId);
   const lockedEdit = selected && lockedProjects.has(selected.order_id);
-  const projects = orders.filter(order=>!selected || !lockedProjects.has(order.id)).map(({id,title,order_code})=>({id,title,order_code}));
+  const projects = orders.filter(order=>!selected || !lockedProjects.has(order.id)).map(({id,title,order_code,crew})=>({id,title,order_code,crewNames:[...new Set(readCrew(crew).map(worker=>worker.name))]}));
   const names = new Map(orders.map(order=>[order.id,order.title]));
   const initialProjectId = projectId && names.has(projectId) ? projectId : undefined;
   const [activeProject,setActiveProject] = useState(selected?.order_id ?? initialProjectId ?? '');

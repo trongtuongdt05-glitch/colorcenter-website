@@ -543,3 +543,22 @@
 @media(hover:hover){.crm-v2 .crm-table tbody tr:hover{background:#f8fafc}.crm-v2 .crm-job-footer select:hover{border-color:var(--tone-fg,#526174)}}
 @media(max-width:760px){.crm-v2 .crm.workspace-content{padding:16px 12px 28px}.crm-v2 .crm-team-board .crm-job{padding:15px}.crm-v2 .workspace-tabs a{padding-inline:10px;font-size:.8rem}.crm-v2 .crm-table :is(th,td){padding:10px}.crm-v2 .crm :is(input:not([type=hidden]),select,textarea){font-size:16px}.crm-v2 .crm .button{min-height:44px}.crm-v2 .crm-team-summary button{padding:12px}}
 @media(prefers-reduced-motion:reduce){.crm-v2 *,.crm-signin *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+.crm-labor-voucher{padding:0;overflow:hidden;border-color:#c7d8ef;background:#f5f9ff}
+.crm-labor-voucher>p{margin:14px}
+.crm-labor-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:14px;color:#fff;background:linear-gradient(110deg,#123e7e,#1269ac)}
+.crm-labor-header h3{margin:0;color:#fff}
+.crm-labor-person{margin:12px;padding:12px;background:white;border:1px solid #d7e3f2;border-radius:10px}
+.crm-labor-base,.crm-labor-shift{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));align-items:end;gap:9px}
+.crm-labor-base label,.crm-labor-shift label{min-width:0;font-size:.85rem}
+.crm-labor-base :is(input,label),.crm-labor-shift :is(input,label){min-width:0}
+.crm-labor-base strong,.crm-labor-shift strong,.crm-labor-income strong{display:block;color:#173c71;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.crm-labor-shift-head{margin-top:14px;padding:8px;background:#e8f1ff;border-radius:8px}
+.crm-labor-shift-head h4{margin:0}
+.crm-labor-shift{padding:8px 0;border-bottom:1px solid #dbe7f5}
+.crm-labor-subtotal{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:8px;color:#173c71}
+.crm-labor-income{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:8px;margin:12px}
+.crm-labor-income>div,.crm-labor-income>label{padding:10px;border-radius:8px;background:#e8f1ff}
+.crm-labor-income>div:last-child{background:#ffebe9}
+.crm-labor-income>div:last-child strong{color:#9c2c24}
+.crm-labor-actions{padding:0 12px 12px}

@@ -2,7 +2,7 @@ import { currentCrmUser } from '../../../lib/crm-auth';
 import { crmDateRange } from '../date-range';
 import { allRows } from '../data';
 import { expenseProjectTotals } from '../expense-projects';
-import { materialAmount, overtimeHours, sheetTotals, wage, type ExpenseSheet } from '../expense-sheet-model';
+import { materialAmount, overtimeEntryAmount, overtimeHourlyRate, overtimeHours, sheetTotals, wage, type ExpenseSheet } from '../expense-sheet-model';
 import { customerColumns, customerRows, dateLabel, expenseAmounts, vietnamDay, type Expense, type Order, type Payment } from '../model';
 import { workbook, workbookSheets } from './workbook';
 
@@ -26,7 +26,28 @@ export async function GET(request: Request) {
     if (id && !orders.length) return new Response('Không tìm thấy dự án.', {status:404, headers});
     let file: Buffer;
     let filename = 'KhachHang';
-    if (type === 'projects' || type === 'expenses') {
+    if (type === 'labor') {
+      const sheetId = params.get('sheet');
+      if (!id || !sheetId || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(sheetId))
+        return new Response('Thiếu mã phiếu chi hợp lệ.', {status:400,headers});
+      const [sheet] = await allRows<ExpenseSheet>('crm_expense_sheets',{id:'eq.' + sheetId,order_id:'eq.' + id});
+      if (!sheet) return new Response('Không tìm thấy phiếu chi.', {status:404,headers});
+      const {labor,overtimeFactor,pit} = sheet.details;
+      const totals = sheetTotals(sheet.details);
+      filename = 'PhieuChiNhanCong';
+      file = workbookSheets([
+        {name:'Nhân công',rows:[['Dự án','Nhân công','Ngày thi công','Ngày công','Đơn giá công','Tiền công','Giờ tăng ca','Tiền tăng ca','Thu nhập trước thuế'],
+          ...labor.map(row=>{
+            const pay=wage(row,overtimeFactor);
+            return [orders[0].title,row.name,date(row.workDay ?? sheet.expense_day),row.days,row.dailyRate,pay.base,overtimeHours(row),pay.extra,pay.gross];
+          })]},
+        {name:'Tăng ca',rows:[['Nhân công','Ngày tăng ca','Số giờ','Đơn giá giờ','Thành tiền','Ghi chú'],
+          ...labor.flatMap(row=>row.overtimeEntries?.map(entry=>[
+            row.name,date(entry.day),entry.hours,entry.rate ?? overtimeHourlyRate(row,overtimeFactor),overtimeEntryAmount(entry,row,overtimeFactor),entry.note,
+          ]) ?? (row.overtime > 0 ? [[row.name,'',overtimeHours(row),overtimeHourlyRate(row,overtimeFactor),wage(row,overtimeFactor).extra,'Tăng ca tổng hợp từ phiếu cũ']] : []))]},
+        {name:'Tổng hợp',rows:[['Nội dung','Giá trị'],['Thu nhập trước TNCN',totals.labor],['TNCN (%)',pit],['Thuế giữ lại',totals.pit],['Thu nhập sau TNCN',totals.labor-totals.pit]]},
+      ]);
+    } else if (type === 'projects' || type === 'expenses') {
       const related: Record<string,string> = id ? {order_id:'eq.' + id} : {};
       const [allSheets,allExpenses,payments] = await Promise.all([
         allRows<ExpenseSheet>('crm_expense_sheets', related),

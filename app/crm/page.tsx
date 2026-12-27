@@ -1,3 +1,5 @@
+import { planningTaxRate } from './workspace-tax';
+import { WorkspaceNav } from './workspace-nav';
 import {crmPath} from './paths';
 import { ActionIcon, type ActionIconKind } from './action-icon';
 import { EmployeeWallet } from './employee-wallet';
@@ -16,7 +18,6 @@ import { ExpenseSheets } from './expense-sheets';
 import type { ExpenseSheet } from './expense-sheet-model';
 import { expenseProjectTotals } from './expense-projects';
 import { TeamWork } from './team-work';
-import { TabPending } from './tab-pending';
 import { allRows } from './data';
 import { currency, dateLabel, installDuration, orderUrl, stages, summarize, vietnamDay, projectAmounts, type Order, type Payment, type Expense } from './model';
 import { OrderForm } from './order-form';
@@ -29,6 +30,7 @@ import { ProjectOverview } from './project-overview';
 import { WorkDashboard } from './work-dashboard';
 import './crm.css';
 import './phase.css';
+import './workspace-refresh.css';
 import {FinancialPanel,StaffSummary,StockSummary} from './panels';
 
 export const dynamic = "force-dynamic";
@@ -67,12 +69,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
     : query.error === 'dates' ? 'Nhập ngày bắt đầu và số ngày thi công hợp lệ.' : query.error === 'input' ? 'Vui lòng kiểm tra các trường và thử lại.' : 'Chưa lưu được. Vui lòng thử lại.';
   const alerts = <>{query.error && <p role="alert" className="crm-alert">{error}</p>}{(query.saved === '1' || query.deleted === '1') && <p role="status" className="crm-status">{query.deleted === '1' ? 'Đã xóa dự án.' : 'Đã lưu thay đổi.'}</p>}</>;
   const header = <AdminBar area="crm" actions={user.role === 'senior' && <Link className="button compact outline" href="/crm/tai-khoan"><ActionIcon kind="account"/> Tài khoản</Link>}>
-    <nav className="workspace-tabs crm-nav-groups" aria-label="Mục CRM">
-      <div className="crm-nav-main">{Object.entries(availableTabs).filter(([key])=>!['accounts','customers','employees','materials'].includes(key)).map(([key,label]) =>
-        <Link key={key} href={crmPath(key)} aria-current={activeTab === key ? 'page' : undefined}><ActionIcon kind={navIcons[key]}/><span>{label}</span><TabPending/></Link>)}</div>
-      {!staff && <div className="crm-nav-catalog" aria-label="Danh mục">{(['customers','employees','materials'] as const).map(key=>
-        <Link key={key} href={crmPath(key)} aria-current={activeTab === key ? 'page' : undefined}><ActionIcon kind={navIcons[key]}/><span>{tabs[key]}</span><TabPending/></Link>)}</div>}
-    </nav>
+    <WorkspaceNav items={Object.entries(availableTabs).map(([key,label])=>({key,label,href:crmPath(key),icon:navIcons[key] ?? 'account'}))} active={activeTab}/>
   </AdminBar>;
   const identity = <div className="crm-identity"><span className="crm-eyebrow">CRM COLOR C</span><span>{user.name} · {crmRoleNames[user.role]}</span></div>;
   if (activeTab === 'fund') {
@@ -200,7 +197,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
       <div className="crm-metrics">{[
         ['Giá trị dự án chốt', currency(summary.booked)], ['Đã thu trong kỳ', currency(summary.collected)],
         ['Còn phải thu đến cuối kỳ', currency(summary.outstanding)],
-        ['Thực chi trong kỳ', orderExpensesUnavailable || legacyExpensesUnavailable ? 'Chưa tải được' : currency(spending)],
+        ['Chi phí ghi nhận trong kỳ', orderExpensesUnavailable || legacyExpensesUnavailable ? 'Chưa tải được' : currency(spending)],
       ].map(([label, value],index) => <section className="crm-card" data-tone={['blue','green','amber','violet'][index]} key={label}><p>{label}</p><strong>{value}</strong></section>)}</div>
       <FinancialPanel profit={summary.booked-periodOrders.reduce((n,o)=>n+(spent.get(o.id)??0),0)} booked={summary.booked} received={summary.collected} spent={orderExpensesUnavailable||legacyExpensesUnavailable?null:spending} due={summary.outstanding} orders={orders} paid={balances} cutoff={end<today?end:today}/>
       <section className="crm-card crm-stage-chart"><h2>Tiến độ đơn chốt trong kỳ</h2>
@@ -232,7 +229,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
       {selected && <ProjectOverview order={selected} payments={selectedPayments}
         expenses={expenses.filter(expense => expense.order_id === selected.id)}
         sheets={sheets.filter(sheet => sheet.order_id === selected.id)}
-        spent={orderExpensesUnavailable ? null : spent.get(selected.id) ?? 0}/>}
+        taxRate={planningTaxRate()} spent={orderExpensesUnavailable || legacyExpensesUnavailable ? null : spent.get(selected.id) ?? 0}/>}
       {selected && user.role === 'senior' && <section className="crm-card crm-order-delete">
         <form action={deleteOrder}>
           <input type="hidden" name="id" value={selected.id}/>

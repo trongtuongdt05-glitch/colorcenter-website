@@ -1,0 +1,22 @@
+.crm-v2.workspace-shell{font-family:'Be Vietnam Pro',sans-serif;--workspace-accent:#f97316;--workspace-bg:#f5f7fa}
+.crm-v2 .cc-workspace-nav{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;align-items:center}
+.crm-v2 .cc-workspace-nav a,.crm-v2 .cc-nav-toggle{display:flex;align-items:center;gap:12px;min-height:44px;padding:10px 13px;border-radius:9px;text-decoration:none;color:#475569;font-size:13px;font-weight:700;white-space:nowrap;border:0;background:transparent;cursor:pointer}
+.crm-v2 .cc-workspace-nav a[aria-current=page]{background:#fff0e5;color:#9a3412}
+.crm-v2 .cc-workspace-nav a:hover{background:#f1f5f9}
+.crm-v2 .cc-workspace-nav svg{width:19px;height:19px;flex:none}
+.crm-v2 .cc-nav-toggle{display:none}
+.crm-v2 .crm-identity{color:#64748b}
+.crm-v2 .crm .crm-card{box-shadow:0 2px 8px #17203308;border-radius:14px}
+.crm-v2 .crm-project-money{font-variant-numeric:tabular-nums;text-align:right}
+@media(min-width:1024px){
+.crm-v2:has(.cc-workspace-nav){display:grid;grid-template-columns:240px minmax(0,1fr);align-items:start}
+.crm-v2:has(.cc-workspace-nav[data-collapsed=true]){grid-template-columns:76px minmax(0,1fr)}
+.crm-v2:has(.cc-workspace-nav)>.workspace-bar{height:100dvh;overflow-y:auto;border-right:1px solid #e2e8f0;border-bottom:0;display:flex;flex-direction:column;gap:16px;padding:16px 10px;background:#fff}
+.crm-v2:has(.cc-workspace-nav) .workspace-top{display:flex;flex-direction:column;align-items:flex-start;padding:0;gap:8px}
+.crm-v2:has(.cc-workspace-nav) .workspace-actions{margin:0;display:flex;flex-wrap:wrap;gap:4px}
+.crm-v2 .cc-workspace-nav{flex-direction:column;align-items:stretch;padding:0;overflow:visible}
+.crm-v2 .cc-nav-toggle{display:flex;color:#64748b}
+.crm-v2:has(.cc-workspace-nav[data-collapsed=true]) :is(.workspace-brand strong,.workspace-actions a,.workspace-logout span,.cc-workspace-nav span){display:none}
+.crm-v2:has(.cc-workspace-nav[data-collapsed=true]) .cc-workspace-nav a{justify-content:center;padding:10px}
+.crm-v2:has(.cc-workspace-nav)>.workspace-content{min-width:0;width:100%;max-width:none;padding:28px}
+}

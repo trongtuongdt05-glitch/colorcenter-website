@@ -10,13 +10,13 @@ import { downloadReportPng, type ReportLine } from './report-png';
 const date = (value?: string | null) => value ? dateLabel(value) : '';
 const money = (value: number | null) => value === null ? 'Chưa tải được' : sheetMoney(value);
 
-export function ProjectOverview({order, payments, expenses, sheets, spent}: {
-  order: Order; payments: Payment[]; expenses: Expense[]; sheets: ExpenseSheet[]; spent: number | null;
+export function ProjectOverview({order, payments, expenses, sheets, spent, taxRate}: {
+  order: Order; payments: Payment[]; expenses: Expense[]; sheets: ExpenseSheet[]; spent: number | null; taxRate: number | null;
 }) {
   const [capturing, setCapturing] = useState(false);
   const [feedback, setFeedback] = useState('');
   const received = payments.reduce((total, payment) => total + payment.amount, 0);
-  const forecast = spent === null ? null : projection(order.amount,received,spent);
+  const forecast = spent === null ? null : projection(order.amount,received,spent,taxRate);
   const profit=forecast?.profit??null;
   const tax = forecast?.tax??null;
   const site = [['Khách hàng', order.customer], ['Số điện thoại', order.phone], ['Địa chỉ', order.address], ['Nguồn', order.source]];
@@ -30,10 +30,10 @@ export function ProjectOverview({order, payments, expenses, sheets, spent}: {
   const mainTotals: [string, number | null][] = [
     ['Thực thu', received], ['Tổng chi', spent],
     ['Còn phải thu', Math.max(0, order.amount - received)],
-    ['Dòng tiền ròng',forecast?.cash??null],
+    ['Chênh lệch thu và chi phí ghi nhận',forecast?.cash??null],
   ];
   const otherTotals: [string, number | null][] = [
-    ['Lãi dự kiến trước thuế', profit], ['Lãi dự kiến sau thuế',forecast?.after??null], ['Thuế TNDN dự tính (27%)', tax],
+    ['Lãi dự kiến trước thuế', profit], ['Lãi dự kiến sau thuế',forecast?.after??null], [taxRate === null ? 'Dự phòng thuế (chưa cấu hình)' : `Dự phòng thuế nội bộ (${taxRate}%)`, tax],
     ['Giá trị dự án trước thuế', order.amount],
   ];
   type Transaction = {id:string; day:string; note:string; amount:number; detail?:string};

@@ -4,11 +4,11 @@ import {attendancePay,type Attendance,type Employee,type StockMaterial} from './
 import {currency,dateLabel,orderUrl,type Order} from './model';
 
 export function FinancialPanel({profit,received,spent,due,booked,orders,paid,cutoff}:{profit:number;received:number;spent:number|null;due:number;booked:number;orders:Order[];paid:Map<string,number>;cutoff:string}){
- const values:[string,number|null,string][]=[['Chốt mới',booked,'#6376cd'],['Thực thu',received,'#13846c'],['Thực chi',spent,'#e67b38'],['Lãi dự kiến',spent===null?null:profit,profit<0?'#ec6577':'#70bcad'],['Còn thu',due,'#bf5360']];
+ const values:[string,number|null,string][]=[['Chốt mới',booked,'#6376cd'],['Thực thu',received,'#13846c'],['Chi phí ghi nhận',spent,'#e67b38'],['Lãi dự kiến',spent===null?null:profit,profit<0?'#ec6577':'#70bcad'],['Còn thu',due,'#bf5360']];
  const max=Math.max(1,...values.map(v=>Math.abs(v[1]??0)));
  const late=orders.filter(o=>o.payment_due&&o.payment_due<cutoff&&o.closed_day<=cutoff&&o.amount>(paid.get(o.id)??0)).sort((a,b)=>a.payment_due!.localeCompare(b.payment_due!));
  return <div className="cc-split">
- <section className="cc-flow"><small>DÒNG TIỀN RÒNG TRONG KỲ</small><h2>{spent===null?'Thiếu dữ liệu chi':currency(received-spent)}</h2>
+ <section className="cc-flow"><small>CHÊNH LỆCH THU VÀ CHI PHÍ TRONG KỲ</small><h2>{spent===null?'Thiếu dữ liệu chi':currency(received-spent)}</h2>
  {values.map(([label,n,color])=><div className="cc-bar" key={label}><span>{label}</span><i><i style={{width:100*Math.abs(n??0)/max+'%',background:color}}/></i><b>{n===null?'—':currency(n)}</b></div>)}
  <small>Lãi trước thuế của dự án chốt trong kỳ, trừ chi phí ghi nhận đến cuối kỳ. Công nợ tính lũy kế.</small></section>
  <section className="crm-card cc-due"><h2>Quá hạn thu · {late.length}</h2>

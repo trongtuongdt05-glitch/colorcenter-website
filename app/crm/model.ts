@@ -117,10 +117,10 @@ export function projectAmounts(order: Order, spent: number) {
   return {net, commission, company:net - commission};
 }
 
-export function projection(amount:number,received:number,spent:number) {
+export function projection(amount:number,received:number,spent:number, rate:number|null = null) {
   const profit=amount-spent;
-  const tax=Math.round(Math.max(0,profit)*27/100);
-  return {profit,tax,after:profit-tax,cash:received-spent,due:Math.max(0,amount-received)};
+  const tax=rate !== null && Number.isFinite(rate) && rate >= 0 && rate <= 100 ? Math.round(Math.max(0,profit)*rate/100) : null;
+  return {profit,tax,after:tax === null ? null : profit-tax,cash:received-spent,due:Math.max(0,amount-received)};
 }
 export function profiles(orders:Order[]) {
   const groups=new Map<string,Order[]>();

@@ -1,3 +1,4 @@
+import { planningTaxRate } from '../workspace-tax';
 import { currentCrmUser } from '../../../lib/crm-auth';
 import { crmDateRange } from '../date-range';
 import { allRows } from '../data';
@@ -104,12 +105,12 @@ export async function GET(request: Request) {
           .sort((a,b)=>b.closed_day.localeCompare(a.closed_day));
         const paid = new Map<string,number>();
         for (const payment of payments) paid.set(payment.order_id,(paid.get(payment.order_id) ?? 0) + payment.amount);
-        file = workbookSheets([{name:'Dự án', rows:[['Mã dự án','Tên dự án','Khách hàng','SĐT','Địa chỉ','Tiến độ','Bắt đầu thi công','Kết thúc thi công','Hạn bảo hành','Giá trị trước thuế','Đã thu','Đã chi','Còn phải thu','Dòng tiền ròng','Lãi dự kiến trước thuế','Thuế dự tính 27%','Lãi dự kiến sau thuế'],
+        file = workbookSheets([{name:'Dự án', rows:[['Mã dự án','Tên dự án','Khách hàng','SĐT','Địa chỉ','Tiến độ','Bắt đầu thi công','Kết thúc thi công','Hạn bảo hành','Giá trị trước thuế','Đã thu','Đã chi','Còn phải thu','Chênh lệch thu và chi phí ghi nhận','Lãi dự kiến trước thuế','Dự phòng thuế nội bộ','Lãi dự kiến sau thuế'],
           ...matching.map(order=>{
             const received = paid.get(order.id) ?? 0;
             const spent = totals.get(order.id)?.spent ?? 0;
-            const {profit,tax,cash,after}=projection(order.amount,received,spent);
-            return [order.order_code ?? '',order.title,order.customer,order.phone,order.address,order.status,date(order.install_day),date(order.install_end_day),date(order.warranty_until),order.amount,received,spent,Math.max(0,order.amount-received),cash,profit,tax,after];
+            const {profit,tax,cash,after}=projection(order.amount,received,spent,planningTaxRate());
+            return [order.order_code ?? '',order.title,order.customer,order.phone,order.address,order.status,date(order.install_day),date(order.install_end_day),date(order.warranty_until),order.amount,received,spent,Math.max(0,order.amount-received),cash,profit,tax ?? "Chưa cấu hình",after ?? "Chưa cấu hình"];
           })]}, ...(id ? [{name:'Khoản thu', rows:[['Ngày','Ghi chú','Số tiền'],
             ...payments.map(payment=>[date(payment.paid_day),payment.note ?? '',payment.amount])]}, ...expenseTabs] : [])]);
       }

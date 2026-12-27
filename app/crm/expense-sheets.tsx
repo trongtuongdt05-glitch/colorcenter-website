@@ -29,11 +29,12 @@ export function ExpenseSheets({orders,materials,employees,sheets,expenses,legacy
   const [activeProject,setActiveProject] = useState(selected?.order_id ?? initialProjectId ?? '');
   const dateSuffix = range.active ? '&' + range.query : '';
   const periodSheets = sheets.filter(sheet => range.includes(sheet.expense_day));
+  const attendanceSheets = periodSheets.filter(sheet=>sheet.details.attendanceId).sort((a,b)=>b.expense_day.localeCompare(a.expense_day));
   const periodExpenses = expenses.filter(expense => range.includes(expense.expense_day));
   const projectTotals = Object.fromEntries(expenseProjectTotals(periodSheets, periodExpenses));
   const projectEntries: Record<string, {id:string;day:string;label:string;amount:number;legacy?:boolean;locked?:boolean}[]> = {};
   for (const sheet of periodSheets) (projectEntries[sheet.order_id] ??= []).push({
-    id:sheet.id, day:sheet.expense_day, label:expenseSheetTitle(names.get(sheet.order_id)), amount:sheetTotals(sheet.details).spent,
+    id:sheet.id, day:sheet.expense_day, label:sheet.details.attendanceId ? `Chấm công · ${sheet.details.labor[0]?.name || names.get(sheet.order_id) || "Ca làm"}` : expenseSheetTitle(names.get(sheet.order_id)), amount:sheetTotals(sheet.details).spent,
   });
   for (const expense of periodExpenses) (projectEntries[expense.order_id] ??= []).push({
     id:expense.id, day:expense.expense_day, legacy:true, locked:lockedProjects.has(expense.order_id), label:expense.note || 'Chi phí lịch sử', amount:expenseAmounts(expense).net,
@@ -57,7 +58,7 @@ export function ExpenseSheets({orders,materials,employees,sheets,expenses,legacy
       {(lockedEdit || !orders.length) && <div className="crm-toolbar"><h2>{selected ? 'Sửa phiếu chi' : 'Lập phiếu chi'}</h2>
         {selected && <Link className="button compact outline" href={`/crm?tab=expenses${dateSuffix}#phieu-chi`}>Lập phiếu mới</Link>}
       </div>}
-      {lockedEdit ? <p role="status">{selected?.details.attendanceId ? <>Phiếu tự đồng bộ từ <Link href={`/crm?tab=attendance&edit=${selected.id}`}>Chấm công</Link>.</> : 'Phiếu chi bị khóa trong thời gian thi công.'}</p> : orders.length ? <ExpenseSheetForm key={selected ? selected.id + ':' + selected.revision : 'new:' + (initialProjectId ?? '')} id={selected?.id ?? newId} today={today} walletBalances={walletBalances} orders={projects} materials={materials} employees={employees} sheet={selected} initialProjectId={initialProjectId} onProjectChange={setActiveProject} dateSuffix={dateSuffix} projectTotals={projectTotals} projectEntries={projectEntries} legacyUnavailable={legacyUnavailable}/>
+      {lockedEdit ? <p role="status">{selected?.details.attendanceId ? <>Phiếu tự đồng bộ từ <Link href={`/crm?tab=attendance&edit=${selected.id}`}>Chấm công</Link>.</> : 'Phiếu chi bị khóa trong thời gian thi công.'}</p> : orders.length ? <ExpenseSheetForm key={selected ? selected.id + ':' + selected.revision : 'new:' + (initialProjectId ?? '')} id={selected?.id ?? newId} today={today} walletBalances={walletBalances} orders={projects} materials={materials} employees={employees} sheet={selected} initialProjectId={initialProjectId} onProjectChange={setActiveProject} dateSuffix={dateSuffix} projectTotals={projectTotals} projectEntries={projectEntries} attendanceSheets={attendanceSheets} legacyUnavailable={legacyUnavailable}/>
         : <p>Thêm dự án để lập phiếu chi.</p>}
     </section>
     <section className="crm-card crm-ledger-journal" id="phieu-da-luu">

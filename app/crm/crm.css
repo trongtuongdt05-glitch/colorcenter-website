@@ -716,3 +716,21 @@
 .crm-advance-metrics strong, .crm-personal-fund strong { display: block; font-variant-numeric: tabular-nums; }
 .crm-personal-fund h2 { margin: 0 0 4px; }
 .crm-personal-fund strong { font-size: 1.25rem; }
+
+.crm-attendance-expenses {
+  margin: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--voucher-line);
+  border-radius: 8px;
+  background: var(--voucher-tint);
+}
+.crm-attendance-expenses summary { cursor: pointer; font-weight: 650; font-variant-numeric: tabular-nums; }
+.crm-attendance-expenses ul { margin: 8px 0 0; padding: 0; list-style: none; }
+.crm-attendance-expenses li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--voucher-line);
+}

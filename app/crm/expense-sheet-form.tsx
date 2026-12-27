@@ -48,11 +48,12 @@ function SaveSheet() {
   return <button className="button" disabled={pending}>{pending ? 'Đang lưu…' : 'Lưu phiếu chi'}</button>;
 }
 
-export function ExpenseSheetForm({id,today,orders,materials,employees,walletBalances,sheet,initialProjectId,onProjectChange,dateSuffix,projectTotals,projectEntries,legacyUnavailable}: {id:string;today:string;orders:ProjectOption[];materials:StockMaterial[];employees:Pick<Employee,'id'|'name'|'code'>[];walletBalances:Record<string,number>|null;sheet?:ExpenseSheet;initialProjectId?:string;onProjectChange:(id:string)=>void;dateSuffix:string;projectTotals:Record<string,{spent:number;advance:number;balance:number;count:number}>;projectEntries:Record<string,{id:string;day:string;label:string;amount:number;legacy?:boolean;locked?:boolean}[]>;legacyUnavailable:boolean}) {
+export function ExpenseSheetForm({id,today,orders,materials,employees,walletBalances,sheet,initialProjectId,onProjectChange,dateSuffix,projectTotals,projectEntries,attendanceSheets,legacyUnavailable}: {id:string;today:string;orders:ProjectOption[];materials:StockMaterial[];employees:Pick<Employee,'id'|'name'|'code'>[];walletBalances:Record<string,number>|null;sheet?:ExpenseSheet;initialProjectId?:string;onProjectChange:(id:string)=>void;dateSuffix:string;projectTotals:Record<string,{spent:number;advance:number;balance:number;count:number}>;projectEntries:Record<string,{id:string;day:string;label:string;amount:number;legacy?:boolean;locked?:boolean}[]>;attendanceSheets:ExpenseSheet[];legacyUnavailable:boolean}) {
   const [state, action] = useActionState(saveExpenseSheet,{});
   const [orderId,setOrderId] = useState(sheet?.order_id ?? initialProjectId ?? '');
   const saved = projectTotals[orderId] ?? {spent:0,advance:0,balance:0,count:0};
   const entries = projectEntries[orderId] ?? [];
+  const syncedLabor = attendanceSheets.filter(sheet=>sheet.order_id===orderId);
   const errorAt = (path:string) => state.fields?.[path];
   const [details, setDetails] = useState(() => sheet ? {
     ...sheet.details,
@@ -268,14 +269,23 @@ export function ExpenseSheetForm({id,today,orders,materials,employees,walletBala
       })}
       <div className="crm-sheet-subtotal"><AddRow label="Thêm nhân công" disabled={details.labor.length>=50} onClick={()=>set('labor',[...details.labor,{name:'',days:1,dailyRate:0,overtime:0,overtimeRate:null,workDay:dateLabel(today),overtimeEntries:[]}])}/></div>
       <div className="crm-labor-income">
-        <div><span>Thu nhập trước TNCN</span><strong>{currency(totals.labor)}</strong></div>
+        <div><span>Tổng</span><strong>{currency(totals.labor)}</strong></div>
         <div className="crm-voucher-tax"><span>TNCN {details.pit}%</span><strong>{currency(totals.pit)}</strong></div>
-        <div><span>Thu nhập sau TNCN</span><strong>{currency(totals.labor-totals.pit)}</strong></div>
+        <div><span>Tổng sau TNCN</span><strong>{currency(totals.labor-totals.pit)}</strong></div>
       </div>
       <div className="crm-action-group crm-labor-actions">
         <button type="button" className="button compact outline" disabled={!details.labor.length || printing} onClick={printLabor}>{printing ? 'Đang chuẩn bị…' : 'In phiếu nhân công'}</button>
         {sheet && <ExcelLink href={`/crm/export?type=labor&order=${sheet.order_id}&sheet=${sheet.id}`}/>}
       </div>
+      {orderId && <details className="crm-attendance-expenses">
+        <summary>Ca đã đồng bộ · {syncedLabor.length} · {currency(syncedLabor.reduce((sum,sheet)=>sum+sheetTotals(sheet.details).spent,0))}</summary>
+        {syncedLabor.length ? <ul>{syncedLabor.map(sheet=><li key={sheet.id}>
+          <Link href={`/crm?tab=attendance&edit=${sheet.details.attendanceId}`}>
+            {sheet.details.labor[0]?.name || 'Ca làm'} · {dateLabel(sheet.expense_day)}
+          </Link>
+          <strong>{currency(sheetTotals(sheet.details).spent)}</strong>
+        </li>)}</ul> : <p>Chưa có ca đồng bộ trong khoảng ngày đang xem.</p>}
+      </details>}
       {printError && <p role="alert">{printError}</p>}
       <div ref={printRef} hidden>
         <LaborPrint project={orders.find(order=>order.id===orderId)?.title ?? ''} day={printDay ? dateLabel(printDay) : ''}

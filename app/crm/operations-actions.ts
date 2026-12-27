@@ -1,5 +1,5 @@
 'use server';
-import { clock24, defaultOvertimeFactor } from './operations-model';
+import { shiftParts, clock24, defaultOvertimeFactor } from './operations-model';
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -20,8 +20,10 @@ const material = z.object({id:editId,name:text(140).min(1),unit:text(30).min(1),
 const attendance = z.object({
   id:editId,employee_id:id.optional(),order_id:id,work_day:text(10).transform(parseDisplayDate).pipe(z.string()),
   start_time:z.string().regex(clock24),
-  end_time:z.string().regex(clock24),
-  note:text(500),
+  shift_finish:z.string().regex(clock24),
+  extra_start:z.string().regex(clock24).optional().default(''),
+  extra_end:z.string().regex(clock24).optional().default(''),
+  rest:z.coerce.number().int().min(0).max(720),
 });
 async function authorize() {
   const user = await currentCrmUser();
@@ -66,9 +68,8 @@ export async function saveAttendance(form:FormData) {
   const retry = target + '&open=1' + (key && actor.role !== 'staff' ? '&edit=' + key : '');
   if (actor.role === 'staff' && key) redirect(retry + '&error=attendance-own');
   if (actor.role !== 'staff' && !employee_id) redirect(retry + '&error=input');
-  const minutes = (value:string) => Number(value.slice(0,2))*60 + Number(value.slice(3));
-  const elapsed = (minutes(values.end_time)-minutes(values.start_time)+1440)%1440;
-  if (!elapsed) redirect(retry + '&error=attendance-hours');
+  const parts=shiftParts(values.start_time,values.shift_finish,values.rest,values.extra_start,values.extra_end);
+  if(!parts) redirect(retry+'&error=attendance-hours');
   if (key && actor.role === 'manager') {
     const access = await expenseAccess('crm_expense_sheets',key,values.order_id).catch(()=>null);
     if (!access) redirect(url + '&error=attendance-save');
@@ -80,8 +81,9 @@ export async function saveAttendance(form:FormData) {
     if (!worker) throw new Error('Không tìm thấy nhân viên.');
     const [previous] = key ? await records<Attendance>('crm_attendance?id=eq.' + key) : [];
     const daily_rate = previous?.employee_id === worker.id ? previous.daily_rate : worker.daily_rate;
-    await store('crm_attendance',key,{...values,employee_id:worker.id,daily_rate,
-      break_minutes:previous?.break_minutes ?? 0,overtime_factor:previous?.overtime_factor ?? defaultOvertimeFactor});
+    await store('crm_attendance',key,{work_day:values.work_day,order_id:values.order_id,start_time:values.start_time,
+      shift_finish:values.shift_finish,extra_start:values.extra_start||null,end_time:values.extra_end||values.shift_finish,
+      employee_id:worker.id,daily_rate,break_minutes:parts.break_minutes,overtime_factor:previous?.overtime_factor ?? defaultOvertimeFactor});
   } catch (e) { redirect(retry + (e instanceof SupabaseRecordsError && ['23P01','23505'].includes(e.code??'') ? '&error=overlap':'&error=attendance-save')); }
   revalidatePath('/crm');
   redirect(target + '&saved=1');

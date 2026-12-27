@@ -1,3 +1,6 @@
+import {MonthPay} from './month-pay';
+import {ShiftPicker} from './shift-picker';
+import './shift.css';
 import type { CSSProperties } from 'react';
 import { crmDateRange } from './date-range';
 import { DateRangeFields } from './date-range-fields';
@@ -9,7 +12,7 @@ import { sheetMoney } from './expense-sheet-model';
 import { AttendanceDialog } from './attendance-dialog';
 import Link from 'next/link';
 import { allRows } from './data';
-import { MoneyField, TimeField } from './fields';
+import { MoneyField } from './fields';
 import { CatalogRemove } from './catalog-remove';
 import { archiveEmployee, archiveMaterial, saveAttendance, saveEmployee, saveMaterial } from './operations-actions';
 import type { Attendance, Employee, StockMaterial } from './operations-model';
@@ -142,6 +145,17 @@ export async function AttendanceList({employees,orders,today,editing,day,staff,o
       source:orderNames.get(item.order_id) ?? 'Ca chấm công',
     };
   });
+  const monthRows=attendance.filter(a=>a.work_day.startsWith(month+'-'));
+  const totals=employees.filter(e=>!e.archived_at||monthRows.some(a=>a.employee_id===e.id)).map(e=>{
+    const entries=monthRows.filter(a=>a.employee_id===e.id).map(attendancePay);
+    return {id:e.id,name:e.code+' · '+e.name,count:entries.length,
+      minutes:entries.reduce((s,x)=>s+x.regularMinutes,0),extra:entries.reduce((s,x)=>s+x.extraMinutes,0),
+      basePay:entries.reduce((s,x)=>s+x.base,0),extraPay:entries.reduce((s,x)=>s+x.extra,0)};
+  });
+  const finish=(row?.shift_finish??row?.end_time??'17:00').slice(0,5);
+  const extra=row?.extra_start?.slice(0,5)??'';
+  const mins=(v:string)=>Number(v.slice(0,2))*60+Number(v.slice(3));
+  const rest=(row?.break_minutes??60)-(extra?(mins(extra)-mins(finish)+1440)%1440:0);
   return <div className="crm-stack">
     {own && <section className="crm-card crm-toolbar crm-personal-fund" aria-label="Tồn quỹ của tôi">
       <div>
@@ -150,6 +164,7 @@ export async function AttendanceList({employees,orders,today,editing,day,staff,o
       </div>
       <Link className="button compact outline" href="/crm?tab=fund"><ActionIcon kind="wallet"/> Xem sổ quỹ</Link>
     </section>}
+    <MonthPay key={month} month={month.slice(5)+'/'+year} items={totals}/>
     <section className="crm-card crm-att-calendar" aria-label="Lịch chấm công">
       <div className="crm-toolbar"><h2>Tháng {number}/{year}</h2><div className="crm-action-group">
         <Link className="button compact outline" href={href(previous)} aria-label="Tháng trước" title="Tháng trước"><ActionIcon kind="prev"/></Link>
@@ -174,18 +189,15 @@ export async function AttendanceList({employees,orders,today,editing,day,staff,o
     {(open || row) && <AttendanceDialog key={row?.id ?? chosen} closeHref={href(chosen)}>
     <section className="crm-card">
       <h2 id="attendance-dialog-title">{row ? 'Sửa ca làm' : 'Ghi ca làm'} · {dateLabel(chosen)}</h2>
-      <p>8 giờ bằng 1 công. Giờ vượt 8 giờ được tính tăng ca. Ca kết thúc sớm hơn giờ bắt đầu sẽ tính qua đêm.</p>
       {!employees.length || !orders.length ? <p>{staff ? 'Chưa có dự án để chấm công.' : 'Thêm nhân viên và dự án để chấm công.'}</p> :
-        <form className="crm-fields" action={saveAttendance} key={row?.id ?? chosen}>
+        <form className="crm-fields cc-shift-form" action={saveAttendance} key={row?.id ?? chosen}>
           <input type="hidden" name="id" value={row?.id ?? ''}/>
           <input type="hidden" name="work_day" value={dateLabel(chosen)}/>
           {own ? <p>Nhân viên: <strong>{own.code} · {own.name}</strong></p> :
             <label>Nhân viên<select name="employee_id" required defaultValue={row?.employee_id ?? ''}><option value="">Chọn nhân viên</option>{employees.filter(item=>!item.archived_at || item.id === row?.employee_id).map(item=><option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}</select></label>}
           <label>Dự án<select name="order_id" required defaultValue={row?.order_id ?? ''}><option value="">Chọn dự án</option>{orders.map(item=><option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
-          <TimeField label="Bắt đầu" name="start_time" required initial={row?.start_time.slice(0,5) ?? '08:00'}/>
-          <TimeField label="Kết thúc" name="end_time" required initial={row?.end_time.slice(0,5) ?? '17:00'}/>
-          <label>Ghi chú<input name="note" maxLength={500} defaultValue={row?.note}/></label>
-          <div className="crm-full crm-action-group"><button className="button">Lưu chấm công</button>{row && <Link href={href(chosen)+'&open=1'}>Thêm ca mới</Link>}</div>
+          <ShiftPicker start={row?.start_time.slice(0,5)??'08:00'} finish={finish} rest={rest} extra={extra} end={extra?row!.end_time.slice(0,5):''}/>
+          {row&&<Link href={href(chosen)+'&open=1'}>Thêm ca mới</Link>}
         </form>}
     </section></AttendanceDialog>}
     <section className="crm-card crm-att-journal" id="ca-lam">
@@ -214,7 +226,7 @@ export async function AttendanceList({employees,orders,today,editing,day,staff,o
           return <tr key={item.id}>
             <td data-label="Nhân viên"><strong>{employeeNames.get(item.employee_id)}</strong></td>
             <td data-label="Dự án">{orderNames.get(item.order_id)}</td>
-            <td data-label="Ca làm"><span className="crm-att-value">{item.start_time.slice(0,5)}–{item.end_time.slice(0,5)}</span><small>{range.active && dateLabel(item.work_day)+' · '}{hours(item.work_minutes)} giờ thực làm</small></td>
+            <td data-label="Ca làm"><span className="crm-att-value">{item.start_time.slice(0,5)}–{(item.shift_finish??item.end_time).slice(0,5)}</span>{item.extra_start&&<small>TC {item.extra_start.slice(0,5)}–{item.end_time.slice(0,5)}</small>}<small>{range.active && dateLabel(item.work_day)+' · '}{hours(item.work_minutes)} giờ thực làm</small></td>
             <td data-label="Công thường" className="crm-att-numeric"><span className="crm-att-value">{hours(pay.regularMinutes)} giờ · {decimal.format(pay.regularMinutes/480)} công</span>{!staff && <small>{sheetMoney(pay.base)}</small>}</td>
             <td data-label="Tăng ca" className="crm-att-numeric"><span className="crm-att-value">{hours(pay.extraMinutes)} giờ</span>{!staff && <small>{sheetMoney(pay.extra)}</small>}</td>
             {!staff && <>

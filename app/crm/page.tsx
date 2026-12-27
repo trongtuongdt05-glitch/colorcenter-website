@@ -1,3 +1,5 @@
+import { AttendanceList, EmployeeList, MaterialList } from './operations';
+import type { Employee, StockMaterial } from './operations-model';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AdminBar } from '../_components/admin-bar';
@@ -25,7 +27,7 @@ import './crm.css';
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: 'CRM | Color Center', robots: { index: false, follow: false } };
-const tabs = { overview: 'Tổng quan', orders: 'Dự án', expenses: 'Sổ chi', calendar: 'Lịch triển khai', customers: 'Lead/Khách hàng' };
+const tabs = { overview: 'Tổng quan', orders: 'Dự án', expenses: 'Sổ chi', calendar: 'Lịch triển khai', customers: 'Lead/Khách hàng', employees:'Nhân viên', attendance:'Chấm công', materials:'Kho vật tư' };
 export default async function Crm({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const user = await currentCrmUser();
   const query = await searchParams;
@@ -44,7 +46,9 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
   const staff = user.role === 'staff';
   const availableTabs = staff ? {orders:'Công việc'} : user.role === 'senior' ? {...tabs, accounts:'Tài khoản'} : tabs;
   const activeTab = Object.keys(availableTabs).find(key => key === query.tab) ?? (staff ? 'orders' : 'overview');
-  const error = query.error === 'expense-locked' ? 'Quản lý không thể sửa hoặc xóa khoản chi trong thời gian thi công dự án.'
+  const error = query.error === 'attendance-hours' ? 'Giờ bắt đầu, kết thúc và thời gian nghỉ không hợp lệ.'
+    : query.error === 'attendance-save' ? 'Chưa lưu được ca làm. Kiểm tra ca có bị trùng và cơ sở dữ liệu đã cập nhật.'
+    : query.error === 'expense-locked' ? 'Quản lý không thể sửa hoặc xóa khoản chi trong thời gian thi công dự án.'
     : query.error === 'sheet-input' ? 'Kiểm tra dự án, ngày và dữ liệu các dòng trước khi lưu phiếu.'
     : query.error === 'sheet-stale' ? 'Phiếu vừa được thay đổi ở phiên khác. Kiểm tra lại dữ liệu mới trước khi lưu.'
     : query.error === 'order-linked' ? 'Dự án có khoản thu hoặc khoản chi liên kết nên chưa thể xóa.'
@@ -53,8 +57,8 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
     : query.error === 'order-permission' ? 'CRM chưa có quyền lưu đơn trong Supabase. Kiểm tra cấu hình khóa máy chủ và quyền bảng crm_orders.'
     : query.error === 'dates' ? 'Nhập ngày bắt đầu và số ngày thi công hợp lệ.' : query.error === 'input' ? 'Vui lòng kiểm tra các trường và thử lại.' : 'Chưa lưu được. Vui lòng thử lại.';
   const alerts = <>{query.error && <p role="alert" className="crm-alert">{error}</p>}{(query.saved === '1' || query.deleted === '1') && <p role="status" className="crm-status">{query.deleted === '1' ? 'Đã xóa dự án.' : 'Đã lưu thay đổi.'}</p>}</>;
-  const header = <AdminBar area="crm">
-    <nav className="workspace-tabs" aria-label="Mục CRM">{Object.entries(availableTabs).map(([key,label]) =>
+  const header = <AdminBar area="crm" actions={user.role === 'senior' && <Link className="button compact outline" href="/crm?tab=accounts">Tài khoản</Link>}>
+    <nav className="workspace-tabs" aria-label="Mục CRM">{Object.entries(availableTabs).filter(([key])=>key !== 'accounts').map(([key,label]) =>
       <Link key={key} href={`/crm?tab=${key}`} aria-current={activeTab === key ? 'page' : undefined}>{label}<TabPending/></Link>)}</nav>
   </AdminBar>;
   const identity = <div className="crm-identity"><span className="crm-eyebrow">CRM COLOR C</span><span>{user.name} · {crmRoleNames[user.role]}</span></div>;
@@ -64,6 +68,23 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
   </main>;
   const tab = activeTab as keyof typeof tabs;
   const today = vietnamDay(new Date());
+  const wantEmployees = tab === 'orders' || tab === 'employees' || tab === 'attendance';
+  const wantMaterials = tab === 'orders' || tab === 'expenses' || tab === 'materials';
+  const [employees,materials] = await Promise.all([
+    wantEmployees ? allRows<Employee>('crm_employees').catch(()=>null) : [],
+    wantMaterials ? allRows<StockMaterial>('crm_materials').catch(()=>null) : [],
+  ]);
+  if (tab === 'employees' || tab === 'attendance' || tab === 'materials') {
+    const operationOrders = tab === 'attendance' && employees ? await allRows<Order>('crm_orders').catch(()=>null) : [];
+    const unavailable = (tab === 'materials' && !materials) || (tab !== 'materials' && !employees) || !operationOrders;
+    return <main className="workspace-shell crm-v2">{header}<div className="crm workspace-content">
+      {identity}<h1>{tabs[tab]}</h1>{alerts}
+      {unavailable ? <p className="crm-alert">Chưa tải được danh mục. Kiểm tra cấu hình cơ sở dữ liệu CRM.</p>
+        : tab === 'employees' ? <EmployeeList employees={employees ?? []} editing={query.edit}/>
+        : tab === 'materials' ? <MaterialList materials={materials ?? []} editing={query.edit}/>
+        : <AttendanceList employees={employees ?? []} orders={operationOrders} today={today} editing={query.edit}/>}
+    </div></main>;
+  }
   const range = query.range === 'day' || query.range === 'week' || query.range === 'year' ? query.range : 'month';
   const day = Date.parse(today + 'T00:00:00Z');
   const monday = day - ((new Date(day).getUTCDay() + 6) % 7) * 86400000;
@@ -168,7 +189,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
     </>}
     {tab === 'orders' && <>
       <div className="crm-toolbar workspace-title"><h1>Dự án</h1><div className="crm-action-group"><ExcelLink href={`/crm/export?${projectExport}`}/>{selected ? <><Link className="button compact outline" href={`/crm?tab=expenses&project=${selected.id}#phieu-chi`}>Xem sổ chi dự án</Link><Link className="button compact outline" href={projectListUrl + dateSuffix}>Quay lại danh sách</Link></> : <Link className="button compact" href="/crm?tab=orders&new=1#don-hang">Thêm đơn</Link>}</div></div>
-      {(selected || query.new === '1') && <OrderForm key={selected?.id ?? 'new'} order={selected} payments={selectedPayments} today={today} feedback={alerts} paymentId={query.payment}/>}
+      {(selected || query.new === '1') && <OrderForm key={selected?.id ?? 'new'} order={selected} employees={employees ?? []} materials={materials ?? []} payments={selectedPayments} today={today} feedback={alerts} paymentId={query.payment}/>}
       {selected && orderExpensesUnavailable && <p role="alert" className="crm-alert">Chưa tải được chi phí dự án. Bạn vẫn có thể xem và lưu đơn hàng.</p>}
       {selected && <section className="crm-card crm-project-finance">
         <h2>Tài chính dự án</h2>
@@ -238,7 +259,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
     </>}
     {tab === 'expenses' && <>
       {orderExpensesUnavailable ? <p role="alert" className="crm-alert">Chưa tải được phiếu chi. Kiểm tra migration crm-expense-sheets.sql trên Supabase.</p>
-        : <ExpenseSheets key={JSON.stringify([query.sheet,query.project,query.from,query.to,query.allSheets])} newId={crypto.randomUUID()} orders={orders} sheets={sheets} expenses={expenses} legacyUnavailable={legacyExpensesUnavailable} today={today} selectedId={query.sheet} projectId={query.project} from={query.from} to={query.to} showAll={query.allSheets === '1'} lockedProjects={lockedProjects}/>}
+        : <ExpenseSheets key={JSON.stringify([query.sheet,query.project,query.from,query.to,query.allSheets])} newId={crypto.randomUUID()} orders={orders} materials={materials ?? []} sheets={sheets} expenses={expenses} legacyUnavailable={legacyExpensesUnavailable} today={today} selectedId={query.sheet} projectId={query.project} from={query.from} to={query.to} showAll={query.allSheets === '1'} lockedProjects={lockedProjects}/>}
     </>}
     {tab === 'customers' && <CustomerTable orders={orders}/>}
     {tab === 'calendar' && <MonthCalendar orders={orders} today={today} requestedMonth={query.month}/>}

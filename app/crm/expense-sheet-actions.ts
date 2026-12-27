@@ -18,7 +18,7 @@ const name = z.string().trim().min(1).max(160);
 const note = z.string().trim().max(500);
 const sheetSchema = z.object({
   vat:z.number().min(0).max(100), pit:z.number().min(0).max(100), overtimeFactor:z.number().min(0).max(10),
-  materials:z.array(z.object({item:name,quantity:count.positive(),unitPrice:amount,note})).max(50),
+  materials:z.array(z.object({materialId:uuid.optional(),item:name,quantity:count.positive(),unitPrice:amount,note})).max(50),
   labor:z.array(z.object({name,days:count,dailyRate:amount,overtime:count,overtimeRate:amount.nullable(),workDay:displayDate.optional(),
     overtimeEntries:z.array(z.object({day:displayDate,hours:count.positive(),rate:amount.nullable(),note})).max(50).optional()})).max(50),
   advances:z.array(z.object({day:displayDate,amount:amount.positive(),note,recipient:z.string().trim().max(160).optional()})).max(50),
@@ -64,7 +64,7 @@ export async function saveExpenseSheet(_previous:ExpenseSheetState, form: FormDa
       locked = access?.locked ?? false;
       if (!locked) {
         const scope = access ? '&order_id=eq.' + access.orderId : '';
-        const rows = await records(`crm_expense_sheets?id=eq.${id}&revision=eq.${revision}${scope}`,mutation('PATCH',{...payload,revision:Number(revision)+1},'return=representation'));
+        const rows = await records(`crm_expense_sheets?id=eq.${id}&revision=eq.${revision}&details->>attendanceId=is.null${scope}`,mutation('PATCH',{...payload,revision:Number(revision)+1},'return=representation'));
         stale = rows.length === 0;
       }
     }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import type { StockMaterial } from './operations-model';
 import { readCrew } from './crew';
 import Link from 'next/link';
 import { DateRangeFields } from './date-range-fields';
@@ -15,13 +16,13 @@ import { DeleteExpenseButton } from './delete-expense-button';
 import { expenseSheetTitle, sheetTotals, sheetMoney as currency, type ExpenseSheet } from './expense-sheet-model';
 import { dateLabel, expenseAmounts, type Expense, type Order } from './model';
 
-export function ExpenseSheets({orders,sheets,expenses,legacyUnavailable,today,selectedId,projectId,from,to,newId,showAll,lockedProjects}: {
-  orders:Order[]; sheets:ExpenseSheet[]; expenses:Expense[]; legacyUnavailable:boolean; today:string;
+export function ExpenseSheets({orders,materials,sheets,expenses,legacyUnavailable,today,selectedId,projectId,from,to,newId,showAll,lockedProjects}: {
+  orders:Order[]; materials:StockMaterial[]; sheets:ExpenseSheet[]; expenses:Expense[]; legacyUnavailable:boolean; today:string;
   selectedId?:string; projectId?:string; from?:string; to?:string; newId:string; showAll:boolean; lockedProjects:ReadonlySet<string>;
 }) {
   const range = crmDateRange(from,to);
   const selected = sheets.find(sheet=>sheet.id===selectedId);
-  const lockedEdit = selected && lockedProjects.has(selected.order_id);
+  const lockedEdit = selected && (lockedProjects.has(selected.order_id) || selected.details.attendanceId);
   const projects = orders.filter(order=>!selected || !lockedProjects.has(order.id)).map(({id,title,order_code,crew})=>({id,title,order_code,crewNames:[...new Set(readCrew(crew).map(worker=>worker.name))]}));
   const names = new Map(orders.map(order=>[order.id,order.title]));
   const initialProjectId = projectId && names.has(projectId) ? projectId : undefined;
@@ -56,7 +57,7 @@ export function ExpenseSheets({orders,sheets,expenses,legacyUnavailable,today,se
       <div className="crm-toolbar"><h2>{selected ? 'Sửa phiếu chi' : 'Lập phiếu chi'}</h2>
         {selected && <Link className="button compact outline" href={`/crm?tab=expenses${dateSuffix}#phieu-chi`}>Lập phiếu mới</Link>}
       </div>
-      {lockedEdit ? <p role="status">Phiếu chi bị khóa trong thời gian thi công.</p> : orders.length ? <ExpenseSheetForm key={selected ? selected.id + ':' + selected.revision : 'new:' + (initialProjectId ?? '')} id={selected?.id ?? newId} today={today} orders={projects} sheet={selected} initialProjectId={initialProjectId} onProjectChange={setActiveProject} dateSuffix={dateSuffix} projectTotals={projectTotals} projectEntries={projectEntries} legacyUnavailable={legacyUnavailable}/>
+      {lockedEdit ? <p role="status">{selected?.details.attendanceId ? <>Phiếu tự đồng bộ từ <Link href={`/crm?tab=attendance&edit=${selected.id}`}>Chấm công</Link>.</> : 'Phiếu chi bị khóa trong thời gian thi công.'}</p> : orders.length ? <ExpenseSheetForm key={selected ? selected.id + ':' + selected.revision : 'new:' + (initialProjectId ?? '')} id={selected?.id ?? newId} today={today} orders={projects} materials={materials} sheet={selected} initialProjectId={initialProjectId} onProjectChange={setActiveProject} dateSuffix={dateSuffix} projectTotals={projectTotals} projectEntries={projectEntries} legacyUnavailable={legacyUnavailable}/>
         : <p>Thêm dự án để lập phiếu chi.</p>}
     </section>
     <section className="crm-card crm-ledger-journal" id="phieu-da-luu">
@@ -78,7 +79,8 @@ export function ExpenseSheets({orders,sheets,expenses,legacyUnavailable,today,se
       {rows.length ? <div className="crm-table crm-sheet-journal"><table><thead><tr>{['Ngày','Chứng từ','Tổng chi','Tạm ứng','Tồn quỹ','Thao tác'].map(label=><th scope="col" key={label}>{label}</th>)}</tr></thead><tbody>
         {listed.map(entry=>{
           const record = entry.record;
-          const locked = lockedProjects.has(record.order_id);
+          const synced = entry.kind === 'sheet' && Boolean(entry.record.details.attendanceId);
+          const locked = lockedProjects.has(record.order_id) || synced;
           const title = names.get(record.order_id) || record.order_id;
           const totals = entry.kind === 'sheet' ? sheetTotals(entry.record.details) : null;
           const spent = entry.kind === 'legacy' ? expenseAmounts(entry.record).net : totals?.spent ?? 0;
@@ -86,7 +88,7 @@ export function ExpenseSheets({orders,sheets,expenses,legacyUnavailable,today,se
           return <tr key={entry.kind + ':' + record.id}>
             <td data-label="Ngày">{dateLabel(record.expense_day)}</td>
             <td data-label="Chứng từ"><div className="crm-ledger-item">
-              <span data-legacy={entry.kind === 'legacy'}>{entry.kind === 'sheet' ? 'Phiếu chi' : 'Chi phí lịch sử'}</span>
+              <span data-legacy={entry.kind === 'legacy'}>{synced ? 'Chấm công' : entry.kind === 'sheet' ? 'Phiếu chi' : 'Chi phí lịch sử'}</span>
               {entry.kind === 'sheet' && !locked ? <Link href={editUrl}>{title}</Link> : <strong>{title}</strong>}
               {entry.kind === 'legacy' && entry.record.note && <small>{entry.record.note}</small>}
             </div></td>
@@ -95,7 +97,7 @@ export function ExpenseSheets({orders,sheets,expenses,legacyUnavailable,today,se
             <td data-label="Tồn quỹ"><strong data-negative={Boolean(totals && totals.balance < 0)}>{totals ? currency(totals.balance) : '—'}</strong></td>
             <td data-label="Thao tác"><div className="crm-expense-actions">
               {entry.kind === 'sheet' && <ExpenseSheetPng sheet={entry.record} project={title}/>}
-              {locked ? <span>Khóa chỉnh sửa</span> : <>
+              {synced ? <Link href={`/crm?tab=attendance&edit=${record.id}`}>Xem ca làm</Link> : locked ? <span>Khóa chỉnh sửa</span> : <>
                 {entry.kind === 'sheet' && <Link className="crm-expense-icon" href={editUrl} aria-label="Sửa phiếu chi" title="Sửa phiếu chi"><ActionIcon kind="edit"/></Link>}
                 <form action={entry.kind === 'sheet' ? deleteExpenseSheet : deleteExpense}><input name="id" type="hidden" value={record.id}/><DeleteExpenseButton/></form>
               </>}

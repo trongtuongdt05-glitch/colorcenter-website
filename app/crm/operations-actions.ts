@@ -1,0 +1,72 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { z } from 'zod';
+import { currentCrmUser } from '../../lib/crm-auth';
+import { mutation, records } from '../../lib/supabase';
+import { expenseAccess } from './expense-lock';
+import { parseDisplayDate } from './model';
+import type { Attendance, Employee } from './operations-model';
+
+const id = z.string().uuid();
+const editId = id.or(z.literal(''));
+const money = z.string().regex(/^(?:\d+|\d{1,3}(?:,\d{3})+)$/).transform(value=>Number(value.replaceAll(',',''))).pipe(z.number().int().min(0).max(1_000_000_000));
+const text = (n:number) => z.string().trim().max(n);
+const numeric = (max:number) => z.string().regex(/^\d+(?:\.\d{1,3})?$/).transform(Number).pipe(z.number().min(0).max(max));
+const employee = z.object({id:editId,name:text(100).min(1),phone:text(32),daily_rate:money});
+const material = z.object({id:editId,name:text(140).min(1),unit:text(30).min(1),stock:numeric(999_999_999_999),unit_price:money});
+const attendance = z.object({
+  id:editId,employee_id:id,order_id:id,work_day:text(10).transform(parseDisplayDate).pipe(z.string()),
+  start_time:z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
+  end_time:z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
+  break_minutes:numeric(720).pipe(z.number().int()),overtime_factor:numeric(10),note:text(500),
+});
+async function authorize() {
+  const user = await currentCrmUser();
+  if (!user || user.role === 'staff') redirect('/crm');
+  return user;
+}
+async function store(table:string, key:string, values:object) {
+  const path = key ? table + '?id=eq.' + key : table;
+  const rows = await records(path,mutation(key ? 'PATCH' : 'POST',values,'return=representation'));
+  if (!rows.length) throw new Error('Không tìm thấy bản ghi.');
+}
+async function saveCatalog(tab:string, table:string, schema:typeof employee | typeof material, form:FormData) {
+  await authorize();
+  const url = '/crm?tab=' + tab;
+  const parsed = schema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) redirect(url + '&error=input');
+  const {id:key,...values} = parsed.data;
+  try { await store(table,key,values); }
+  catch { redirect(url + '&error=save'); }
+  revalidatePath('/crm');
+  redirect(url + '&saved=1');
+}
+export async function saveEmployee(form:FormData) { await saveCatalog('employees','crm_employees',employee,form); }
+export async function saveMaterial(form:FormData) { await saveCatalog('materials','crm_materials',material,form); }
+
+export async function saveAttendance(form:FormData) {
+  const actor = await authorize();
+  const url = '/crm?tab=attendance';
+  const parsed = attendance.safeParse(Object.fromEntries(form));
+  if (!parsed.success) redirect(url + '&error=input');
+  const {id:key,...values} = parsed.data;
+  const minutes = (value:string) => Number(value.slice(0,2))*60 + Number(value.slice(3));
+  const elapsed = (minutes(values.end_time)-minutes(values.start_time)+1440)%1440;
+  if (elapsed <= values.break_minutes) redirect(url + '&error=attendance-hours');
+  if (key && actor.role === 'manager') {
+    const access = await expenseAccess('crm_expense_sheets',key,values.order_id).catch(()=>null);
+    if (!access) redirect(url + '&error=attendance-save');
+    if (access.locked) redirect(url + '&error=expense-locked');
+  }
+  try {
+    const [worker] = await records<Employee>('crm_employees?id=eq.' + values.employee_id);
+    if (!worker) throw new Error('Không tìm thấy nhân viên.');
+    const [previous] = key ? await records<Attendance>('crm_attendance?id=eq.' + key) : [];
+    const daily_rate = previous?.employee_id === worker.id ? previous.daily_rate : worker.daily_rate;
+    await store('crm_attendance',key,{...values,daily_rate});
+  } catch { redirect(url + '&error=attendance-save'); }
+  revalidatePath('/crm');
+  redirect(url + '&saved=1');
+}

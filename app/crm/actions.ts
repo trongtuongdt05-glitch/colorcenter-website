@@ -3,6 +3,8 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { readCrew, writeCrew } from './crew';
+import type { Employee, StockMaterial } from './operations-model';
 import { designUrl } from './design-url';
 import { expenseAccess } from './expense-lock';
 import { currentCrmUser } from '../../lib/crm-auth';
@@ -40,7 +42,33 @@ export async function saveOrder(form: FormData) {
     redirect('/crm?tab=orders&' + formTarget + '&error=dates#don-hang');
 
   try {
-    const schedule = {install_end_day:end, handover_day:end};
+    const assignment: {assignee_employee_id?:string|null;material_ids?:string[]} = {};
+    if (form.has('assignee_employee_id')) {
+      const selected = id.or(z.literal('')).parse(form.get('assignee_employee_id'));
+      assignment.assignee_employee_id = selected || null;
+      if (selected) {
+        const [employee] = await records<Employee>('crm_employees?id=eq.' + selected);
+        if (!employee) throw new Error('Employee missing');
+        fields.assignee = employee.name;
+      }
+    }
+    const crew = readCrew(fields.crew);
+    const employeeIds = [...new Set(crew.flatMap(row=>row.employeeId ? [id.parse(row.employeeId)] : []))];
+    if (employeeIds.length) {
+      const employees = await records<Employee>('crm_employees?id=in.(' + employeeIds.join(',') + ')');
+      const names = new Map(employees.map(employee=>[employee.id,employee.name]));
+      if (names.size !== employeeIds.length) throw new Error('Crew member missing');
+      fields.crew = writeCrew(crew.map(row=>row.employeeId ? {...row,name:names.get(row.employeeId)!} : row));
+    }
+    if (form.has('materials_present')) {
+      const chosen = [...new Set(z.array(id).parse(form.getAll('material_ids')))];
+      if (chosen.length) {
+        const materials = await records<StockMaterial>('crm_materials?id=in.(' + chosen.join(',') + ')&select=id');
+        if (materials.length !== chosen.length) throw new Error('Material missing');
+      }
+      assignment.material_ids = chosen;
+    }
+    const schedule = {...assignment,install_end_day:end, handover_day:end};
     if (editing) {
       const [previous] = await records<Order>(`crm_orders?id=eq.${orderId}&select=install_day,handover_day,designer`);
       if (previous?.designer && !designUrl(previous.designer) && !fields.designer) fields.designer = previous.designer;

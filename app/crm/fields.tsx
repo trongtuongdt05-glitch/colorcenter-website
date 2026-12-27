@@ -1,4 +1,5 @@
 'use client';
+import type { Employee } from './operations-model';
 import { readCrew, writeCrew } from './crew';
 import { ActionIcon } from './action-icon';
 
@@ -107,25 +108,31 @@ export function OrderSubmit({editing}: {editing:boolean}) {
   </button>;
 }
 
-export function CrewFields({initial}: {initial?:string}) {
+export function CrewFields({initial,employees=[]}: {initial?:string;employees?:Employee[]}) {
   const [rows, setRows] = useState(() => initial ? readCrew(initial).map(row=>({
-    name:row.name, commission:row.commission === null ? '' : String(row.commission),
-  })) : [{name:'',commission:''}]);
+    name:row.name, employeeId:row.employeeId ?? '', commission:row.commission === null ? '' : String(row.commission),
+  })) : [{name:'',commission:'',employeeId:''}]);
   const update = (index:number, patch:Partial<(typeof rows)[number]>) =>
     setRows(previous=>previous.map((row,i)=>i === index ? {...row,...patch} : row));
   return <fieldset className="crm-full crm-crew-fields">
     <legend>Thợ thi công</legend>
     <input type="hidden" name="crew" value={writeCrew(rows.map(row=>({
-      name:row.name, commission:row.commission === '' ? null : Number(row.commission),
+      name:row.name, employeeId:row.employeeId || undefined, commission:row.commission === '' ? null : Number(row.commission),
     })))}/>
     {rows.map((row,index)=><div className="crm-crew-row" key={index}>
+      <div>{employees.length > 0 && <label>Chọn từ danh sách nhân viên<select value={row.employeeId} onChange={event=>{
+        const employee = employees.find(item=>item.id === event.currentTarget.value);
+        update(index,employee ? {employeeId:employee.id,name:employee.name} : {employeeId:''});
+      }}><option value="">Nhập tên thủ công</option>
+        {employees.map(employee=><option key={employee.id} value={employee.id}>{employee.code} · {employee.name}</option>)}
+      </select></label>}
       <label>Tên thợ<input aria-label={`Tên thợ ${index + 1}`} placeholder="Tên thợ thi công" maxLength={160} value={row.name}
-        required={row.commission !== ''} onChange={event=>update(index,{name:event.currentTarget.value})}/></label>
+        required={row.commission !== ''} readOnly={Boolean(row.employeeId && employees.length)} onChange={event=>update(index,{name:event.currentTarget.value,employeeId:''})}/></label></div>
       <label>Hoa hồng (%)<input aria-label={`Hoa hồng thợ ${index + 1} (%)`} type="number" min="0" max="100" step=".01"
         value={row.commission} onChange={event=>update(index,{commission:event.currentTarget.value})}/></label>
       <button type="button" className="plain" onClick={()=>setRows(previous=>previous.filter((_,i)=>i!==index))}>Bỏ</button>
     </div>)}
-    <button type="button" className="button outline compact" disabled={rows.length>=18} onClick={()=>setRows(previous=>[...previous,{name:'',commission:''}])}>+ Thêm thợ</button>
+    <button type="button" className="button outline compact" disabled={rows.length>=18} onClick={()=>setRows(previous=>[...previous,{name:'',commission:'',employeeId:''}])}>+ Thêm thợ</button>
   </fieldset>;
 }
 

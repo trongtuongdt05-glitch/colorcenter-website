@@ -2,6 +2,7 @@ export const sources = ['Giới thiệu', 'Facebook', 'Website', 'Zalo'] as cons
 export const stages = ['Đã chốt','Chờ duyệt thiết kế','Đang gia công','Chờ thi công','Đang thi công','Đã bàn giao'] as const;
 
 export type Order = {
+  assignee_employee_id?:string|null; material_ids?:string[];
   order_code?:string; designer?:string; crew?:string; acceptance_day?:string|null; warranty_until?:string|null;
   advance?:number; commission_pct?:number;
   id:string; source?:typeof sources[number]|null; lead_id:string|null; title:string; customer:string; phone:string; address:string; assignee:string;
@@ -71,14 +72,14 @@ export function installationEnd(start: string, days: number) {
   return /^\d{4}-\d{2}-\d{2}$/.test(end) ? end : null;
 }
 
-export const customerColumns = ['Tên KH/Công trình', 'SĐT', 'Ngày ký nghiệm thu', 'Hạn bảo hành', 'Hạng mục / Ghi chú', 'Nguồn'];
+export const customerColumns = ['Tên KH/Công trình', 'SĐT', 'Hạn bảo hành', 'Hạng mục / Ghi chú', 'Nguồn'];
 
 export function customerRows(orders: Order[]) {
   return [...orders].sort((a, b) => b.closed_day.localeCompare(a.closed_day)).map(order => {
     return {
       id: order.id,
       address: order.address,
-      cells: [order.title || order.customer, order.phone, order.acceptance_day ? dateLabel(order.acceptance_day) : '', order.warranty_until ? dateLabel(order.warranty_until) : '', order.notes, order.source ?? (order.lead_id ? 'Website' : 'Chưa xác định')],
+      cells: [order.title || order.customer, order.phone, order.warranty_until ? dateLabel(order.warranty_until) : '', order.notes, order.source ?? (order.lead_id ? 'Website' : 'Chưa xác định')],
     };
   });
 }

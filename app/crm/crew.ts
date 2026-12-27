@@ -1,4 +1,4 @@
-export type CrewMember = {name:string; commission:number|null};
+export type CrewMember = {name:string; commission:number|null; employeeId?:string};
 
 const prefix = 'crew-v1:';
 

@@ -1,3 +1,4 @@
+import type { Employee, StockMaterial } from './operations-model';
 import { ActionIcon } from './action-icon';
 import { DesignLink } from './design-link';
 import { designUrl } from './design-url';
@@ -6,7 +7,7 @@ import { savePayment, deletePayment, saveOrder } from './actions';
 import { DateField, MoneyField, ScheduleFields, OrderSubmit, CrewFields, DeletePaymentButton } from './fields';
 import { currency, dateLabel, installDuration, orderUrl, sources, stages, type Order, type Payment } from './model';
 
-export function OrderForm({order, payments, today, feedback, paymentId}: {order?:Order;payments:Payment[];today:string;feedback?:React.ReactNode;paymentId?:string}) {
+export function OrderForm({order, payments, today, feedback, paymentId, employees, materials}: {order?:Order;payments:Payment[];today:string;feedback?:React.ReactNode;paymentId?:string;employees:Employee[];materials:StockMaterial[]}) {
   const paymentToEdit = payments.find(payment => payment.id === paymentId);
   return <section className="crm-card crm-order-editor" id="don-hang">
     <div className="crm-toolbar">
@@ -21,11 +22,22 @@ export function OrderForm({order, payments, today, feedback, paymentId}: {order?
       <label>Tên KH/Công trình<input name="title" required maxLength={200} defaultValue={order?.title}/></label>
       <label>Số điện thoại<input name="phone" type="tel" maxLength={32} defaultValue={order?.phone}/></label>
       <label>Địa chỉ công trình<input name="address" maxLength={300} defaultValue={order?.address}/></label>
-      <label>Người phụ trách<input name="assignee" maxLength={100} defaultValue={order?.assignee}/></label>
+      {employees.length > 0 && <label>Chọn người phụ trách<select name="assignee_employee_id" defaultValue={order?.assignee_employee_id ?? ''}>
+        <option value="">Dùng tên nhập bên dưới</option>{employees.map(employee=><option key={employee.id} value={employee.id}>{employee.code} · {employee.name}</option>)}
+      </select></label>}
+      <label>{employees.length ? 'Tên người phụ trách (nhập tay)' : 'Người phụ trách'}<input name="assignee" maxLength={100} defaultValue={order?.assignee}/></label>
       <label>Trạng thái<select name="status" defaultValue={order?.status}>{stages.map(stage=><option key={stage}>{stage}</option>)}</select></label>
       <label>Nguồn<select name="source" defaultValue={order?.source ?? ''}><option value="">Chưa xác định</option>{sources.map(source => <option key={source}>{source}</option>)}</select></label>
       <label className="crm-design-field">Link thiết kế<input name="designer" type="url" maxLength={2048} placeholder="https://drive.google.com/…" defaultValue={designUrl(order?.designer) ? order?.designer : ''}/><small>Dán đường dẫn Google Drive hoặc URL thiết kế.</small>{order?.designer && <DesignLink value={order.designer}/>}</label>
-      <CrewFields initial={order?.crew}/>
+      <CrewFields initial={order?.crew} employees={employees}/>
+      {materials.length > 0 && <details className="crm-full crm-extra" open={Boolean(order?.material_ids?.length)}>
+        <summary>Vật tư dự kiến</summary>
+        <input type="hidden" name="materials_present" value="1"/>
+        <div className="crm-material-options">{materials.map(item=><label key={item.id}>
+          <input type="checkbox" name="material_ids" value={item.id} defaultChecked={order?.material_ids?.includes(item.id)}/>
+          {item.code} · {item.name} ({item.unit})
+        </label>)}</div>
+      </details>}
       <label>Hoa hồng quản lý (%)<input name="commission_pct" type="number" min="0" max="100" step=".01" required defaultValue={order?.commission_pct ?? 0}/></label>
       <MoneyField label="Tổng tiền dự án trước thuế (₫)" initial={order?.amount ?? 0}/>
       <h3 className="crm-full">Lịch thi công và thanh toán</h3>

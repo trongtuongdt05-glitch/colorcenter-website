@@ -3,8 +3,9 @@ import { DesignLink } from './design-link';
 
 import { readCrew } from './crew';
 import { useState } from 'react';
-import { projection, dateLabel, expenseAmounts, stageTone, type Expense, type Order, type Payment } from './model';
+import { projectFinancials, dateLabel, expenseAmounts, stageTone, type Expense, type Order, type Payment } from './model';
 import { expenseSheetDescription, sheetMoney, sheetTotals, type ExpenseSheet } from './expense-sheet-model';
+import { expenseProjectTotals } from './expense-projects';
 import { downloadReportPng, type ReportLine } from './report-png';
 
 const date = (value?: string | null) => value ? dateLabel(value) : '';
@@ -16,7 +17,7 @@ export function ProjectOverview({order, payments, expenses, sheets, spent, taxRa
   const [capturing, setCapturing] = useState(false);
   const [feedback, setFeedback] = useState('');
   const received = payments.reduce((total, payment) => total + payment.amount, 0);
-  const forecast = spent === null ? null : projection(order.amount,received,spent,taxRate);
+  const forecast = spent === null ? null : projectFinancials(order,received,spent,taxRate);
   const profit=forecast?.profit??null;
   const tax = forecast?.tax??null;
   const site = [['Khách hàng', order.customer], ['Số điện thoại', order.phone], ['Địa chỉ', order.address], ['Nguồn', order.source]];
@@ -28,14 +29,21 @@ export function ProjectOverview({order, payments, expenses, sheets, spent, taxRa
     ['Ngày khảo sát', date(order.survey_day)], ['Ngày nghiệm thu', date(order.acceptance_day)],
   ];
   const mainTotals: [string, number | null][] = [
-    ['Thực thu', received], ['Tổng chi', spent],
+    ['Thực thu', received], ['Chi phí ghi nhận', spent],
     ['Còn phải thu', Math.max(0, order.amount - received)],
     ['Chênh lệch thu và chi phí ghi nhận',forecast?.cash??null],
   ];
   const otherTotals: [string, number | null][] = [
-    ['Lãi dự kiến trước thuế', profit], ['Lãi dự kiến sau thuế',forecast?.after??null], [taxRate === null ? 'Dự phòng thuế (chưa cấu hình)' : `Dự phòng thuế nội bộ (${taxRate}%)`, tax],
+    ['Lãi trước hoa hồng', forecast?.beforeCommission??null], ['Hoa hồng quản lý dự kiến', forecast?.commission??null], ['Lãi dự kiến trước thuế', profit], ['Lãi dự kiến sau thuế',forecast?.after??null], [taxRate === null ? 'Dự phòng thuế (chưa cấu hình)' : `Dự phòng thuế nội bộ (${taxRate}%)`, tax],
     ['Giá trị dự án trước thuế', order.amount],
   ];
+  const breakdown = expenseProjectTotals(sheets,expenses).get(order.id);
+  const rawCostTotals: [string, number][] = [
+    ['Vật tư trước VAT', breakdown?.material??0], ['VAT vật tư ghi nhận', breakdown?.vat??0],
+    ['Nhân công gross', breakdown?.labor??0], ['TNCN giữ lại (tham chiếu)', breakdown?.pit??0],
+    ['Chi phí lịch sử', breakdown?.legacy??0],
+  ];
+  const costTotals: [string, number | null][] = rawCostTotals.map(([label,value]) => [label, spent === null ? null : value]);
   type Transaction = {id:string; day:string; note:string; amount:number; detail?:string};
   const incomeRows: Transaction[] = payments.map(({id, paid_day, note, amount}) => ({id, day: paid_day, note: note || 'Khoản thu', amount}));
   const expenseRows: Transaction[] = [
@@ -65,7 +73,7 @@ export function ProjectOverview({order, payments, expenses, sheets, spent, taxRa
         {kind:'section', text:'KHOẢN CHI'},
         ...journalLines(expenseRows, spent === null ? 'Chưa tải được dữ liệu chi.' : 'Chưa có khoản chi.'),
         {kind:'section', text:'TỔNG HỢP'},
-        ...[...mainTotals, ...otherTotals].map(([label,value]): ReportLine => ({kind:'summary', text:`${label} · ${money(value)}`})),
+        ...[...mainTotals, ...otherTotals, ...costTotals].map(([label,value]): ReportLine => ({kind:'summary', text:`${label} · ${money(value)}`})),
       ], `tong-quan-du-an-${order.id.slice(0,8)}.png`);
       setFeedback('Đã tạo ảnh tổng quan.');
     } catch {
@@ -97,7 +105,7 @@ export function ProjectOverview({order, payments, expenses, sheets, spent, taxRa
     <header className="crm-report-header">
       <div>
         <h2 id="crm-project-overview-title">Tổng quan dự án</h2>
-        <h3 className="crm-report-title">{order.title}</h3><small>Lãi dự kiến dựa trên giá trị chốt và chi phí đã ghi nhận. Dòng tiền ròng bằng thực thu trừ thực chi.</small>
+        <h3 className="crm-report-title">{order.title}</h3><small>Lãi dự kiến dựa trên giá trị chốt và chi phí đã ghi nhận. Chưa có đủ dữ liệu thanh toán để xác định dòng tiền ròng. VAT chưa được xác nhận khấu trừ.</small>
         <div className="crm-report-meta"><span>{order.order_code || 'Mã dự án chưa cập nhật'}</span>
           {order.status && <span className="crm-report-stage" data-tone={stageTone(order.status)}>{order.status}</span>}
         </div>
@@ -109,6 +117,8 @@ export function ProjectOverview({order, payments, expenses, sheets, spent, taxRa
     </header>
     <dl className="crm-report-metrics" aria-label="Chỉ số chính">{metrics(mainTotals)}</dl>
     <dl className="crm-report-secondary">{metrics(otherTotals)}</dl>
+    <h4>Cơ cấu chi phí ghi nhận</h4><dl className="crm-report-secondary">{metrics(costTotals)}</dl>
+    <small>TNCN giữ lại đã nằm trong lương gross, không cộng thêm vào chi phí. Hoa hồng dự kiến tính theo cơ chế hiện tại; cần đối soát nếu đã nhập phiếu chi hoa hồng.</small>
     <details className="crm-extra crm-order-extra">
       <summary>Thông tin và nhật ký thu chi</summary>
     <div className="crm-report-details">

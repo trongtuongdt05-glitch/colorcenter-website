@@ -199,7 +199,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
         ['Còn phải thu đến cuối kỳ', currency(summary.outstanding)],
         ['Chi phí ghi nhận trong kỳ', orderExpensesUnavailable || legacyExpensesUnavailable ? 'Chưa tải được' : currency(spending)],
       ].map(([label, value],index) => <section className="crm-card" data-tone={['blue','green','amber','violet'][index]} key={label}><p>{label}</p><strong>{value}</strong></section>)}</div>
-      <FinancialPanel profit={summary.booked-periodOrders.reduce((n,o)=>n+(spent.get(o.id)??0),0)} booked={summary.booked} received={summary.collected} spent={orderExpensesUnavailable||legacyExpensesUnavailable?null:spending} due={summary.outstanding} orders={orders} paid={balances} cutoff={end<today?end:today}/>
+      <FinancialPanel profit={periodOrders.reduce((n,o)=>n+projectAmounts(o,spent.get(o.id)??0).company,0)} booked={summary.booked} received={summary.collected} spent={orderExpensesUnavailable||legacyExpensesUnavailable?null:spending} due={summary.outstanding} orders={orders} paid={balances} cutoff={end<today?end:today}/>
       <section className="crm-card crm-stage-chart"><h2>Tiến độ đơn chốt trong kỳ</h2>
         {stages.map(stage=>{
           const count = periodOrders.filter(order=>order.status === stage).length;
@@ -219,7 +219,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
           'Đã thu':balances.get(selected.id) ?? 0,
           'Còn phải thu':Math.max(0,selected.amount - (balances.get(selected.id) ?? 0)),
           ...(orderExpensesUnavailable ? {} : {
-          'Đã chi':spent.get(selected.id) ?? 0,
+          'Chi phí ghi nhận':spent.get(selected.id) ?? 0,
           'Lãi dự kiến trước hoa hồng và thuế':projectAmounts(selected,spent.get(selected.id) ?? 0).net,
           'Hoa hồng quản lý':projectAmounts(selected,spent.get(selected.id) ?? 0).commission,
           'Phần doanh nghiệp':projectAmounts(selected,spent.get(selected.id) ?? 0).company,

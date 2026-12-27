@@ -132,3 +132,11 @@ export function profiles(orders:Order[]) {
   }
   return Array.from(groups,([key,jobs])=>({key,jobs,names:[...new Set(jobs.map(o=>o.customer).filter(Boolean))].join(' / ')||jobs[0].title,total:jobs.reduce((n,o)=>n+o.amount,0)}));
 }
+
+// Management estimate: legacy contract values and recorded costs are preserved.
+export function projectFinancials(order: Order, received: number, spent: number, rate: number | null) {
+  const {net, commission, company} = projectAmounts(order, spent);
+  const estimate = projection(order.amount, received, spent + commission, rate);
+  return {...estimate, beforeCommission:net, commission, profit:company, cash:received-spent,
+    margin:order.amount > 0 ? company / order.amount * 100 : null};
+}

@@ -617,3 +617,14 @@
 .crm-wallet-metrics dt{color:#695344;font-size:.86rem}
 .crm-wallet-metrics dd{margin:4px 0 0;font-size:clamp(1.08rem,2vw,1.35rem);font-weight:760;font-variant-numeric:tabular-nums}
 .crm-wallet-metrics div:last-child{background:#e8f4ed;color:#245b43}
+
+.crm-v2 .crm-nav-groups a,.crm-v2 .workspace-actions a,.crm-v2 .workspace-logout{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.crm-v2 .crm-nav-groups svg,.crm-v2 .workspace-actions svg{flex:none;width:16px;height:16px}
+.crm-att-day-data{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:3px 7px;min-width:0}
+.crm-att-extra{color:#78451f;font-weight:700}
+.crm-att-journal .crm-toolbar h2,.crm-att-journal .crm-toolbar p{margin:0}
+.crm-att-journal .crm-toolbar p{color:#665b53;font-size:.86rem;margin-top:4px}
+.crm-att-journal td small{display:block;color:#665b53;font-size:.8rem;margin-top:3px}
+.crm-att-value,.crm-att-numeric{font-variant-numeric:tabular-nums}
+@media(min-width:901px){.crm-att-journal th:nth-child(n+4):nth-child(-n+6),.crm-att-journal .crm-att-numeric{text-align:right}}
+@media(max-width:620px){.crm-att-days>a{align-items:flex-start;align-content:flex-start}.crm-att-day-data{width:100%;justify-content:flex-start;flex-direction:column;align-items:flex-start}.crm-att-extra span{display:none}.crm-att-day-data small{font-size:.66rem}}

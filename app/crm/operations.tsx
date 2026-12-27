@@ -1,3 +1,6 @@
+import { ActionIcon } from './action-icon';
+import { attendancePay } from './operations-model';
+import { sheetMoney } from './expense-sheet-model';
 import { AttendanceDialog } from './attendance-dialog';
 import Link from 'next/link';
 import { allRows } from './data';
@@ -26,7 +29,7 @@ export function EmployeeList({employees,editing,archived=false}: {employees:Empl
       </div>
     <div className="crm-table"><table><thead><tr><th>Mã NV</th><th>Họ tên</th><th>Điện thoại</th><th>Đơn giá công</th><th/></tr></thead><tbody>
       {employees.map(item=><tr key={item.id}><td data-label="Mã NV"><span className="crm-catalog-code">{item.code}</span></td><td data-label="Họ tên"><strong>{item.name}</strong></td><td data-label="Điện thoại">{item.phone || '—'}</td><td data-label="Đơn giá công">{currency(item.daily_rate)}</td><td data-label="Thao tác"><div className="crm-action-group crm-catalog-actions"><Link className="button compact outline" href={`/crm?tab=fund&employee=${item.id}`}>Sổ quỹ</Link>
-          {!archived && <Link className="button compact outline" href={`/crm?tab=employees&edit=${item.id}`}>Sửa</Link>}
+          {!archived && <Link className="crm-expense-icon" aria-label="Sửa nhân viên" title="Sửa nhân viên" href={`/crm?tab=employees&edit=${item.id}`}><ActionIcon kind="edit"/></Link>}
           <form action={archiveEmployee}><input type="hidden" name="id" value={item.id}/>
             {archived ? <><input type="hidden" name="restore" value="1"/><button className="button compact outline">Khôi phục</button></> : <CatalogRemove name={item.name}/>}
           </form>
@@ -55,7 +58,7 @@ export function MaterialList({materials,editing,archived=false}: {materials:Stoc
       </div>
     <div className="crm-table"><table><thead><tr><th>Mã vật tư</th><th>Tên vật tư</th><th>Tồn kho</th><th>Đơn giá</th><th/></tr></thead><tbody>
       {materials.map(item=><tr key={item.id}><td data-label="Mã vật tư"><span className="crm-catalog-code">{item.code}</span></td><td data-label="Vật tư"><strong>{item.name}</strong></td><td data-label="Tồn kho">{item.stock} {item.unit}</td><td data-label="Đơn giá">{currency(item.unit_price)}</td><td data-label="Thao tác"><div className="crm-action-group crm-catalog-actions">
-          {!archived && <Link className="button compact outline" href={`/crm?tab=materials&edit=${item.id}`}>Sửa</Link>}
+          {!archived && <Link className="crm-expense-icon" aria-label="Sửa vật tư" title="Sửa vật tư" href={`/crm?tab=materials&edit=${item.id}`}><ActionIcon kind="edit"/></Link>}
           <form action={archiveMaterial}><input type="hidden" name="id" value={item.id}/>
             {archived ? <><input type="hidden" name="restore" value="1"/><button className="button compact outline">Khôi phục</button></> : <CatalogRemove name={item.name}/>}
           </form>
@@ -85,27 +88,34 @@ export async function AttendanceList({employees,orders,today,editing,day,staff,o
   if (own) filters.employee_id = 'eq.' + own.id;
   const attendance = await allRows<Attendance>('crm_attendance',filters).catch(()=>null);
   if (!attendance) return <p className="crm-alert">Chưa tải được chấm công. Kiểm tra cập nhật cơ sở dữ liệu CRM.</p>;
-  const counts = new Map<string,number>();
-  for (const item of attendance) counts.set(item.work_day,(counts.get(item.work_day) ?? 0)+1);
+  const counts = new Map<string,{count:number;extraMinutes:number}>();
+  for (const item of attendance) {
+    const day = counts.get(item.work_day) ?? {count:0,extraMinutes:0};
+    day.count++;
+    day.extraMinutes += attendancePay(item).extraMinutes;
+    counts.set(item.work_day,day);
+  }
   const rows = attendance.filter(item=>item.work_day===chosen).sort((a,b)=>a.start_time.localeCompare(b.start_time));
   const employeeNames = new Map(employees.map(item=>[item.id,item.name]));
   const orderNames = new Map(orders.map(item=>[item.id,item.title]));
   const decimal = new Intl.NumberFormat('vi-VN',{maximumFractionDigits:3});
+  const hours = (minutes:number)=>decimal.format(minutes/60);
+  const chosenTotal = counts.get(chosen);
   return <div className="crm-stack">
     <section className="crm-card crm-att-calendar" aria-label="Lịch chấm công">
       <div className="crm-toolbar"><h2>Tháng {number}/{year}</h2><div className="crm-action-group">
-        <Link className="button compact outline" href={href(previous)} aria-label="Tháng trước">‹</Link>
+        <Link className="button compact outline" href={href(previous)} aria-label="Tháng trước" title="Tháng trước"><ActionIcon kind="prev"/></Link>
         <Link className="button compact outline" href={href(today)}>Hôm nay</Link>
-        <Link className="button compact outline" href={href(next)} aria-label="Tháng sau">›</Link>
+        <Link className="button compact outline" href={href(next)} aria-label="Tháng sau" title="Tháng sau"><ActionIcon kind="next"/></Link>
       </div></div>
       <div className="crm-att-days">
         {['T2','T3','T4','T5','T6','T7','CN'].map(label=><span key={label}>{label}</span>)}
         {Array.from({length:offset},(_,index)=><span key={'empty'+index} aria-hidden="true"/>)}
         {Array.from({length:days},(_,index)=>{
           const date = month+'-'+String(index+1).padStart(2,'0');
-          const count = counts.get(date) ?? 0;
-          return <Link key={date} href={href(date)+'&open=1'} aria-haspopup="dialog" aria-current={date===chosen?'date':undefined} aria-label={`${dateLabel(date)}, ${count} ca`}>
-            <strong>{index+1}</strong>{count > 0 && <small>{count} ca</small>}
+          const info = counts.get(date);
+          return <Link key={date} href={href(date)+'&open=1'} aria-haspopup="dialog" aria-current={date===chosen?'date':undefined} aria-label={`${dateLabel(date)}, ${info?.count ?? 0} ca${info?.extraMinutes ? ', tăng ca '+hours(info.extraMinutes)+' giờ' : ''}`}>
+            <strong>{index+1}</strong>{info && <div className="crm-att-day-data"><small>{info.count} ca</small>{info.extraMinutes > 0 && <small className="crm-att-extra"><span>TC </span>{hours(info.extraMinutes)} giờ</small>}</div>}
           </Link>;
         })}
       </div>
@@ -127,13 +137,24 @@ export async function AttendanceList({employees,orders,today,editing,day,staff,o
           <div className="crm-full crm-action-group"><button className="button">Lưu chấm công</button>{row && <Link href={href(chosen)+'&open=1'}>Thêm ca mới</Link>}</div>
         </form>}
     </section></AttendanceDialog>}
-    <section className="crm-card"><h2>Các ca ngày {dateLabel(chosen)}</h2>
-      {rows.length ? <div className="crm-table"><table><thead><tr><th>Nhân viên</th><th>Dự án</th><th>Ca làm</th><th>Công</th><th>Tăng ca</th>{!staff && <><th>Chi phí</th><th>Thao tác</th></>}</tr></thead><tbody>
+    <section className="crm-card crm-att-journal">
+      <div className="crm-toolbar"><div><h2>Các ca ngày {dateLabel(chosen)}</h2>
+        {!!chosenTotal && <p>{chosenTotal.count} ca · Tăng ca {hours(chosenTotal.extraMinutes)} giờ</p>}
+      </div><Link className="button compact outline" href={href(chosen)+'&open=1'} aria-haspopup="dialog"><ActionIcon kind="clock"/> Ghi ca</Link></div>
+      {rows.length ? <div className="crm-table"><table><thead><tr><th>Nhân viên</th><th>Dự án</th><th>Ca làm</th><th>Công thường</th><th>Tăng ca</th>{!staff && <><th>Tổng tiền</th><th>Thao tác</th></>}</tr></thead><tbody>
         {rows.map(item=>{
-          const regular = Math.min(480,item.work_minutes);
-          const extra = Math.max(0,item.work_minutes-480);
-          const total = Math.round(regular*item.daily_rate/480) + Math.round(extra*Math.round(item.daily_rate*item.overtime_factor)/480);
-          return <tr key={item.id}><td data-label="Nhân viên">{employeeNames.get(item.employee_id)}</td><td data-label="Dự án">{orderNames.get(item.order_id)}</td><td data-label="Ca làm">{item.start_time.slice(0,5)}–{item.end_time.slice(0,5)}</td><td data-label="Công">{decimal.format(regular/480)}</td><td data-label="Tăng ca">{decimal.format(extra/60)} giờ</td>{!staff && <><td data-label="Chi phí">{currency(total)}</td><td><Link href={`${href(chosen)}&edit=${item.id}`}>Sửa</Link></td></>}</tr>;
+          const pay = attendancePay(item);
+          return <tr key={item.id}>
+            <td data-label="Nhân viên"><strong>{employeeNames.get(item.employee_id)}</strong></td>
+            <td data-label="Dự án">{orderNames.get(item.order_id)}</td>
+            <td data-label="Ca làm"><span className="crm-att-value">{item.start_time.slice(0,5)}–{item.end_time.slice(0,5)}</span><small>{hours(item.work_minutes)} giờ thực làm</small></td>
+            <td data-label="Công thường" className="crm-att-numeric"><span className="crm-att-value">{hours(pay.regularMinutes)} giờ · {decimal.format(pay.regularMinutes/480)} công</span>{!staff && <small>{sheetMoney(pay.base)}</small>}</td>
+            <td data-label="Tăng ca" className="crm-att-numeric"><span className="crm-att-value">{hours(pay.extraMinutes)} giờ</span>{!staff && <small>{sheetMoney(pay.extra)}</small>}</td>
+            {!staff && <>
+              <td data-label="Tổng tiền" className="crm-att-numeric"><strong className="crm-att-value">{sheetMoney(pay.total)}</strong></td>
+              <td data-label="Thao tác"><Link className="crm-expense-icon" aria-label="Sửa ca làm" title="Sửa ca làm" href={`${href(chosen)}&edit=${item.id}`}><ActionIcon kind="edit"/></Link></td>
+            </>}
+          </tr>;
         })}
       </tbody></table></div> : <p>Chưa có ca làm trong ngày này.</p>}
     </section>

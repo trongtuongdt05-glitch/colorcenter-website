@@ -1,3 +1,4 @@
+import { ActionIcon, type ActionIconKind } from './action-icon';
 import { EmployeeWallet } from './employee-wallet';
 import { AttendanceList, EmployeeList, MaterialList } from './operations';
 import type { Employee, StockMaterial } from './operations-model';
@@ -29,6 +30,7 @@ import './crm.css';
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: 'CRM | Color Center', robots: { index: false, follow: false } };
 const tabs = { overview: 'Tổng quan', orders: 'Dự án', expenses: 'Sổ chi', calendar: 'Lịch triển khai', customers: 'Lead/Khách hàng', employees:'Nhân viên', attendance:'Chấm công', materials:'Kho vật tư' };
+const navIcons:Record<string,ActionIconKind> = {overview:'dashboard',orders:'project',expenses:'wallet',calendar:'calendar',customers:'people',attendance:'clock',employees:'account',materials:'stock',fund:'wallet'};
 export default async function Crm({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const user = await currentCrmUser();
   const query = await searchParams;
@@ -60,12 +62,12 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
     : query.error === 'order-permission' ? 'CRM chưa có quyền lưu đơn trong Supabase. Kiểm tra cấu hình khóa máy chủ và quyền bảng crm_orders.'
     : query.error === 'dates' ? 'Nhập ngày bắt đầu và số ngày thi công hợp lệ.' : query.error === 'input' ? 'Vui lòng kiểm tra các trường và thử lại.' : 'Chưa lưu được. Vui lòng thử lại.';
   const alerts = <>{query.error && <p role="alert" className="crm-alert">{error}</p>}{(query.saved === '1' || query.deleted === '1') && <p role="status" className="crm-status">{query.deleted === '1' ? 'Đã xóa dự án.' : 'Đã lưu thay đổi.'}</p>}</>;
-  const header = <AdminBar area="crm" actions={user.role === 'senior' && <Link className="button compact outline" href="/crm?tab=accounts">Tài khoản</Link>}>
+  const header = <AdminBar area="crm" actions={user.role === 'senior' && <Link className="button compact outline" href="/crm?tab=accounts"><ActionIcon kind="account"/> Tài khoản</Link>}>
     <nav className="workspace-tabs crm-nav-groups" aria-label="Mục CRM">
       <div className="crm-nav-main">{Object.entries(availableTabs).filter(([key])=>!['accounts','employees','materials'].includes(key)).map(([key,label]) =>
-        <Link key={key} href={`/crm?tab=${key}`} aria-current={activeTab === key ? 'page' : undefined}>{label}<TabPending/></Link>)}</div>
+        <Link key={key} href={`/crm?tab=${key}`} aria-current={activeTab === key ? 'page' : undefined}><ActionIcon kind={navIcons[key]}/><span>{label}</span><TabPending/></Link>)}</div>
       {!staff && <div className="crm-nav-catalog" aria-label="Danh mục">{(['employees','materials'] as const).map(key=>
-        <Link key={key} href={`/crm?tab=${key}`} aria-current={activeTab === key ? 'page' : undefined}>{tabs[key]}<TabPending/></Link>)}</div>}
+        <Link key={key} href={`/crm?tab=${key}`} aria-current={activeTab === key ? 'page' : undefined}><ActionIcon kind={navIcons[key]}/><span>{tabs[key]}</span><TabPending/></Link>)}</div>}
     </nav>
   </AdminBar>;
   const identity = <div className="crm-identity"><span className="crm-eyebrow">CRM COLOR C</span><span>{user.name} · {crmRoleNames[user.role]}</span></div>;

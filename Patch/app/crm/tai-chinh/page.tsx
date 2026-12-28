@@ -1,3 +1,4 @@
+import {Workspace8} from '../workspace8'
 import {redirect} from 'next/navigation'
 import {currentCrmUser} from '../../../lib/crm-auth'
 import {load,period} from './data'
@@ -15,12 +16,11 @@ export default async function Finance({searchParams}:{searchParams:Promise<Recor
  if(!user||user.role==='staff')redirect('/crm')
  const q=await searchParams,{key,start,end}=period(q.period)
  const r=await load(key).catch(()=>null)
- if(!r)return <main className="pay"><a href="/crm">← CRM</a><p>Chưa tải đủ dữ liệu. Kiểm tra hai migration lương, tài chính và quyền đọc dữ liệu CRM.</p></main>
+ if(!r)return <div className="c8frame"><Workspace8 role={user.role} name={user.name} active="finance"/><main className="pay"><a href="/crm">← CRM</a><p>Chưa tải đủ dữ liệu. Kiểm tra hai migration lương, tài chính và quyền đọc dữ liệu CRM.</p></main></div>
  const names=new Map(r.orders.map(o=>[o.id,o.title]))
  const reversed=new Set(r.entries.map(e=>e.reversal))
  const today=vietnamDay(new Date())
- return <main className="pay finance">
- <nav><a href="/crm">← Tổng quan</a> · <a href="/crm/luong">Quyết toán lương</a> · <a href="/crm/so-chi">Sổ chi</a></nav>
+ return <div className="c8frame"><Workspace8 role={user.role} name={user.name} active="finance"/><main className="pay finance">
  <h1>Tài chính công ty</h1>
  <form><input type="month" aria-label="Tháng" name="period" defaultValue={key.length===7?key:key+'-01'} required/><button>Xem tháng</button><a href={'?period='+key.slice(0,4)}>Cả năm {key.slice(0,4)}</a><a href={'/crm/tai-chinh/excel?period='+key}>Xuất Excel ↓</a></form>
  <p>{dateLabel(start)} – {dateLabel(end)} · Báo cáo quản trị, đơn vị đồng</p>
@@ -42,5 +42,5 @@ export default async function Finance({searchParams}:{searchParams:Promise<Recor
  {i===3&&user.owner&&<details><summary>Đảo bút toán nhập sai</summary><p>Ghi số âm vào ngày gốc, giữ lịch sử. Báo cáo cũ sẽ thay đổi.</p>
  {r.entries.filter(e=>!e.reversal&&!reversed.has(e.id)).map(e=><form key={e.id} action={save}><input type="hidden" name="id" value={crypto.randomUUID()}/><input type="hidden" name="period" value={key}/><input type="hidden" name="reverse" value={e.id}/>{e.ref} · {e.note} · {currency(e.amount)}<input required name="note" maxLength={250} placeholder="Lý do"/><label><input type="checkbox" required name="agree"/> Xác nhận</label><button>Đảo</button></form>)}</details>}
  </details></section>)}
- </main>
+ </main></div>
 }

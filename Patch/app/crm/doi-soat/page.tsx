@@ -1,3 +1,4 @@
+import {Workspace8} from '../workspace8'
 import {redirect} from 'next/navigation'
 import {currentCrmUser} from '../../../lib/crm-auth'
 import {currency,dateLabel} from '../model'
@@ -16,8 +17,7 @@ export default async function Review({searchParams}:{searchParams:Promise<Record
  const list=filter(issues,group,level,term)
  const params=new URLSearchParams({month,group,level,q:term})
  const base='/crm/doi-soat?month='+month
- return <main className="pay review">
- <nav><a href="/crm">← Tổng quan</a> · <a href={'/crm/luong?month='+month}>Quyết toán lương</a> · <a href={'/crm/tai-chinh?period='+month}>Tài chính</a></nav>
+ return <div className="c8frame"><Workspace8 role={user.role} name={user.name} active="audit"/><main className="pay review">
  <h1>Đối soát tháng {month.slice(5)}/{month.slice(0,4)}</h1>
  <p>{dateLabel(start)} – {dateLabel(end)} · Kỳ lương {locked===undefined?'chưa xác định':locked?'đã khóa':'đang mở'}</p>
  {missing.length>0&&<p role="alert">Thiếu dữ liệu · {missing.join(', ')}. Kết quả chưa đầy đủ, tạm ngưng xuất Excel.</p>}
@@ -35,5 +35,5 @@ export default async function Review({searchParams}:{searchParams:Promise<Record
  {list.map((r,i)=><tr key={i}><td data-level={r.level}>{levels[r.level]}</td><td>{dateLabel(r.day)}</td><td>{r.name}<small>{groups[r.group]} · {r.title}</small></td><td>{r.amount===null?'—':currency(r.amount)}</td><td><a href={r.href}>Mở →</a></td></tr>)}
  </tbody></table></div>}
  </section>
- <small>Đối chiếu thủ công trước khi sửa. Nhân công nhập tay được so theo mã nhân viên, dự án và ngày. Khoản còn phải trả không đồng nghĩa với sai lệch. Chênh lệch ca bằng chi phí trên phiếu trừ tiền công theo ca.</small></main>
+ <small>Đối chiếu thủ công trước khi sửa. Nhân công nhập tay được so theo mã nhân viên, dự án và ngày. Khoản còn phải trả không đồng nghĩa với sai lệch. Chênh lệch ca bằng chi phí trên phiếu trừ tiền công theo ca.</small></main></div>
 }

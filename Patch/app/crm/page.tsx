@@ -1,6 +1,7 @@
+import {Trend8} from "./trend8";
 import {assignedTitles} from './assignments';
 import { planningTaxRate } from './workspace-tax';
-import { WorkspaceNav } from './workspace-nav';
+import {Workspace8} from './workspace8';
 import {crmPath} from './paths';
 import { ActionIcon, type ActionIconKind } from './action-icon';
 import { EmployeeWallet } from './employee-wallet';
@@ -8,7 +9,7 @@ import { AttendanceList, EmployeeList, MaterialList } from './operations';
 import type { Employee, StockMaterial } from './operations-model';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { AdminBar } from '../_components/admin-bar';
+import '../_components/admin-workspace.css';
 import { crmRoleNames, currentCrmUser } from '../../lib/crm-auth';
 import { Accounts } from './accounts';
 import { expenseLocked } from './expense-lock';
@@ -43,7 +44,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
   const query = await searchParams;
   if (!user) return <main className="workspace-shell crm-signin">
     <section className="crm-card">
-      <span className="crm-eyebrow">COLOR C · CRM</span><h1>Đăng nhập</h1>
+      <span className="crm-eyebrow">COLOR C · WORKSPACE</span><h1>Đăng nhập</h1>
       {query.loi && <p role="alert" className="crm-alert">{query.loi === 'cau-hinh' ? 'CRM chưa được cấu hình.' : 'Không đăng nhập được. Kiểm tra email và mật khẩu.'}</p>}
       <form action="/api/admin-session" method="post" className="crm-stack">
         <input type="hidden" name="area" value="crm"/>
@@ -69,10 +70,8 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
     : query.error === 'order-permission' ? 'CRM chưa có quyền lưu đơn trong Supabase. Kiểm tra cấu hình khóa máy chủ và quyền bảng crm_orders.'
     : query.error === 'wallet-balance' ? 'Số tiền hoàn ứng vượt quá số dư tạm ứng hiện có.' : query.error === 'dates' ? 'Nhập ngày bắt đầu và số ngày thi công hợp lệ.' : query.error === 'input' ? 'Vui lòng kiểm tra các trường và thử lại.' : 'Chưa lưu được. Vui lòng thử lại.';
   const alerts = <>{query.error && <p role="alert" className="crm-alert">{error}</p>}{(query.saved === '1' || query.deleted === '1') && <p role="status" className="crm-status">{query.deleted === '1' ? 'Đã xóa dự án.' : 'Đã lưu thay đổi.'}</p>}</>;
-  const header = <AdminBar area="crm" actions={user.role === 'senior' && <Link className="button compact outline" href="/crm/tai-khoan"><ActionIcon kind="account"/> Tài khoản</Link>}>
-    <WorkspaceNav items={[...Object.entries(availableTabs).map(([key,label])=>({key,label,href:crmPath(key),icon:navIcons[key] ?? 'account'})),...staff?[]:[{key:'audit',label:'Đối soát',href:'/crm/doi-soat',icon:'dashboard' as const},{key:'finance',label:'Tài chính',href:'/crm/tai-chinh',icon:'wallet' as const},{key:'payroll',label:'Quyết toán lương',href:'/crm/luong',icon:'people' as const}]]} active={activeTab}/>
-  </AdminBar>;
-  const identity = <div className="crm-identity"><span className="crm-eyebrow">CRM COLOR C</span><span>{user.name} · {crmRoleNames[user.role]}</span></div>;
+  const header = <Workspace8 role={user.role} name={user.name} active={activeTab}/>;
+  const identity = <div className="crm-identity"><span className="crm-eyebrow">COLOR C  /  WORKSPACE</span><span>{user.name} · {crmRoleNames[user.role]}</span></div>;
   if (activeTab === 'fund') {
     const employeeId = staff ? user.id : query.employee;
     const valid = employeeId && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(employeeId);
@@ -195,14 +194,15 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
         <Link key={key} href={crmPath(tab)+'?range='+key} aria-current={range === key ? 'page' : undefined}>{label}</Link>)}</nav>
     </div>}
     {tab === 'overview' && <>
-      <Link className="button compact outline" href="/crm/tai-chinh">Kế toán · Sổ quỹ và lợi nhuận →</Link>
+      <div className="c8quick"><Link href="/crm?tab=orders&new=1#don-hang">＋ Tạo dự án</Link><Link href="/crm/so-chi">Lập phiếu chi</Link><Link href="/crm/cham-cong">Ghi ca</Link><Link href="/crm/doi-soat">Đối soát →</Link></div>
       <div className="crm-metrics">{[
         ['Giá trị dự án chốt', currency(summary.booked)], ['Đã thu trong kỳ', currency(summary.collected)],
         ['Còn phải thu đến cuối kỳ', currency(summary.outstanding)],
         ['Chi phí ghi nhận trong kỳ', orderExpensesUnavailable || legacyExpensesUnavailable ? 'Chưa tải được' : currency(spending)],
       ].map(([label, value],index) => <section className="crm-card" data-tone={['blue','green','amber','violet'][index]} key={label}><p>{label}</p><strong>{value}</strong></section>)}</div>
+      <Trend8 orders={orders} payments={payments} start={start} end={end}/>
       <FinancialPanel profit={periodOrders.reduce((n,o)=>n+projectAmounts(o,spent.get(o.id)??0).company,0)} booked={summary.booked} received={summary.collected} spent={orderExpensesUnavailable||legacyExpensesUnavailable?null:spending} due={summary.outstanding} orders={orders} paid={balances} cutoff={end<today?end:today}/>
-      <section className="crm-card crm-stage-chart"><h2>Tiến độ đơn chốt trong kỳ</h2>
+      <section className="crm-card crm-stage-chart"><h2>Tiến độ đơn chốt trong kỳ · {periodOrders.length}</h2>
         {stages.map(stage=>{
           const count = periodOrders.filter(order=>order.status === stage).length;
           return <div key={stage}><span>{stage}</span><meter min={0} max={Math.max(1,periodOrders.length)} value={count} aria-label={stage}/><strong>{count}</strong></div>;

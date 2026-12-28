@@ -1,12 +1,19 @@
-# Color C Workspace • Phase 7 • Đối soát
-Nếu đã cài đầy đủ Phase 6, chỉ chép Patch/app/crm/page.tsx và toàn bộ Patch/app/crm/doi-soat vào app/crm trên nhánh thử. Không cần chạy SQL mới. Nếu chưa cài Phase 6, đọc PHASE6.md và làm theo hướng dẫn của bản đó với thư mục Patch trong gói này. Giữ bản sao repository và database.
+# Color C Workspace • Phase 8
+## Nếu đã cài Phase 7
+Không chạy SQL. Chép bảy file sau từ Patch/app/crm vào app/crm trên branch Preview, giữ nguyên cấu trúc thư mục.
+
+- page.tsx
+- luong/page.tsx
+- doi-soat/page.tsx
+- tai-chinh/page.tsx
+- workspace8.tsx
+- workspace8.css
+- trend8.tsx
+
+Không có thay đổi cơ sở dữ liệu, phân quyền hay công thức tài chính ở bước này. Nếu có tùy chỉnh sau Phase 7, so sánh trước khi ghi đè.
+## Nếu đang ở Phase 6
+Chép cả Patch/app vào gốc source đã cài đủ Phase 6. Nếu ở bản 4B Export, Payroll hoặc Phase 5 thì xem PHASE6.md về cài SQL trước. Không upload các thư mục Rollback, Preview, Tests hay SQL lên app.
 ## Sử dụng
-Từ menu Đối soát hoặc /crm/doi-soat. Admin và quản lý xem, lọc, xuất Excel. Nhân viên không truy cập. Trang không ghi dữ liệu. Chọn tháng và bấm Lọc. Chọn thẻ mức độ để đổi nhanh, thao tác này bỏ bộ lọc khác. Mở hồ sơ để kiểm tra nguồn trước khi xử lý.
-- Sai lệch gồm chồng ca (kể cả qua tháng), thiếu/trùng phiếu, sai ngày hoặc công trình, sai tiền, số dư ứng hoặc lương âm.
-- Cần kiểm tra gồm phí thiếu nguồn, nhân công nhập tay cùng ngày có ca cho cùng nhân viên và dự án, khoản ứng không gắn hồ sơ và nợ quá hạn. Chỉ phát hiện trùng tiềm năng theo ID, không tự sửa.
-- Cần theo dõi gồm ứng chưa hoàn, chi hộ chưa trả, lương còn trả hoặc khách trả trước. Ngày cuối kỳ là mốc đối chiếu số dư. Lương tính cả tháng. Sổ quỹ cá nhân mở từ liên kết hiển thị lũy kế hiện tại, có thể khác kỳ đã chọn. Một phiếu có thể có nhiều cảnh báo, không cộng dồn các dòng.
-- Mỗi lần xuất truy vấn lại dữ liệu. Nếu có người chỉnh sửa cùng lúc, kết quả có thể thay đổi. Khi một nguồn không tải được, báo cáo một phần có cảnh báo và Excel bị chặn. Không thể xác nhận dữ liệu chưa từng nhập vào CRM hay giao dịch ngoài hệ thống.
+Dùng Ctrl+K hoặc Command+K để tìm chức năng. Có thể gõ không dấu rồi Enter mở mục đầu tiên. Trên điện thoại bấm Menu. Trạng thái thu gọn được nhớ trên thiết bị. Biểu đồ theo ngày ở tuần và tháng, theo tháng ở năm. Chế độ hôm nay chỉ dùng số tổng. Dữ liệu chốt lấy theo ngày chốt, thực thu theo ngày thu. Chọn cột hoặc mở bảng bên dưới để xem chính xác. Ảnh trong Preview dùng dữ liệu giả lập.
 ## Khôi phục
-Revert commit. Nếu đang dùng Phase 6, có thể chép Rollback-Phase6/app/crm/page.tsx về app/crm và xóa riêng thư mục doi-soat mới. Khi trở về các bản cũ hơn cũng cần bỏ doi-soat và xem PHASE6.md.
-## Kiểm thử
-Build production, kiểm tra API ba vai trò và nguồn lỗi mô phỏng, mở Excel và thử lọc trên Chromium 390px, 1366px. Tests/review-test.cjs dùng cùng cấu trúc build CommonJS như Tests/audit-test.cjs, biên dịch doi-soat/checks.ts với --strict. Chưa chạy trên database thật.
+Ưu tiên revert commit. Nếu từ Phase 7, chép Rollback-Phase7/app vào gốc, sau đó xóa riêng workspace8.tsx, workspace8.css và trend8.tsx. Không xóa thư mục CRM. Nếu từ phiên bản cũ hơn hãy revert commit cài gói này để tránh trộn phiên bản.

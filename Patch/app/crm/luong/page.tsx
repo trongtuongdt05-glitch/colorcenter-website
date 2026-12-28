@@ -1,3 +1,4 @@
+import {Workspace8} from '../workspace8'
 import {audit} from './audit'
 export const dynamic = "force-dynamic";
 import {currentCrmUser} from '../../../lib/crm-auth'
@@ -12,7 +13,7 @@ export default async function Payroll({searchParams}:{searchParams:Promise<Recor
  if(!user||user.role==='staff')redirect('/crm')
  const q=await searchParams,month=monthOf(q.month)
  const data=await loadPay(month).catch(()=>null)
- if(!data)return <main className="pay"><a href="/crm/cham-cong">← Chấm công</a><p>Không tải được kỳ lương. Kiểm tra kết nối, crm_daily_shifts và colorc-pay.sql.</p></main>
+ if(!data)return <div className="c8frame"><Workspace8 role={user.role} name={user.name} active="payroll"/><main className="pay"><a href="/crm/cham-cong">← Chấm công</a><p>Không tải được kỳ lương. Kiểm tra kết nối, crm_daily_shifts và colorc-pay.sql.</p></main></div>
  const {people,rows,names,events,locked}=data
  const keys=Object.keys(labels) as (keyof typeof labels)[]
  const total=(key:keyof typeof labels)=>rows.reduce((s,r)=>s+r[key],0)
@@ -20,8 +21,7 @@ export default async function Payroll({searchParams}:{searchParams:Promise<Recor
  const check=await audit(month).catch(()=>null)
  const settled=!!check&&!check.issues.length&&rows.length>0&&rows.every(r=>r.due===0)
  function fields(){return <><input type="hidden" name="month" value={month}/><input type="hidden" name="id" value={crypto.randomUUID()}/><input name="memo" required maxLength={250} placeholder="Lý do hoặc mã chứng từ" aria-label="Lý do hoặc mã chứng từ"/><label><input type="checkbox" name="confirm" required/> Xác nhận</label></>}
- return <main className="pay">
- <a href={'/crm/cham-cong/'+month+'-01'}>← Chấm công</a> · <a href={"/crm/tai-chinh?period="+month}>Tài chính</a>
+ return <div className="c8frame"><Workspace8 role={user.role} name={user.name} active="payroll"/><main className="pay">
  <h1>Quyết toán lương · {month.split('-').reverse().join('/')}</h1>
  <form><input type="month" name="month" defaultValue={month} required/><button>Xem kỳ</button><a href={'/crm/luong/excel?month='+month}>Xuất Excel</a><strong>{locked?'Đã khóa':'Đang mở'}</strong></form>
  {q.failed&&<p role="alert">Chưa ghi được. Kiểm tra số dư, trạng thái kỳ và lịch sử trước khi thử lại.</p>}
@@ -43,5 +43,5 @@ export default async function Payroll({searchParams}:{searchParams:Promise<Recor
  {user.owner&&<section><h2>{locked?'Mở lại kỳ':'Khóa kỳ lương'}</h2><p>Khóa kỳ sẽ chặn thay đổi ca làm và sổ lương tháng này. Chỉ khóa khi không còn sai lệch và mỗi nhân viên có số dư bằng 0.</p>
  <form action={recordPay}><input type="hidden" name="amount" value="0"/>{fields()}<button disabled={!locked&&!settled} name="kind" value={locked?'open':'lock'}>{locked?'Mở khóa':'Khóa kỳ'}</button></form></section>}
  <section><h2>Lịch sử kỳ lương</h2>{events.map(e=><p key={e.id}>{new Date(e.created_at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})} · {e.employee&&names.get(e.employee)} · {kinds[e.kind]} · {currency(e.amount)} · {e.memo}</p>)}</section>
- </main>
+ </main></div>
 }

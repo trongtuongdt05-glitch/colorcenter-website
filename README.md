@@ -1,55 +1,13 @@
-# Color Center trên Vercel
-
-Bản Next.js này gồm website, ảnh bìa 3 tấm, dải logo đối tác, CPanel và biểu mẫu báo giá.
-Vercel chạy website. Supabase lưu nội dung, ảnh tải lên, tài khoản quản trị và yêu cầu báo giá.
-
-## 1. Tạo dự án Supabase
-
-Tạo một dự án Supabase cho Color Center. Trong SQL Editor, chạy nội dung của `supabase/setup.sql`.
-Trong Authentication → Users, tạo tài khoản quản trị bằng email và mật khẩu. Xác nhận email tài khoản.
-Trong Authentication → Providers, tắt đăng ký công khai nếu chỉ dùng một tài khoản quản trị.
-
-## 2. Đưa mã nguồn lên GitHub và kết nối Vercel
-
-Giải nén và đưa toàn bộ nội dung trong thư mục dự án lên một repository GitHub. Trong Vercel,
-chọn Add New → Project, nhập repository, chọn framework Next.js, Root Directory là thư mục có
-`package.json`, và Node.js 22.x. Thêm các biến dưới đây trước khi Deploy.
-Có thể dùng `npm install`, `npm run build`, `npm start` để chạy thử trên máy.
-
-| Biến | Giá trị |
-| --- | --- |
-| SUPABASE_URL | Project URL, dạng https://your-project.supabase.co |
-| SUPABASE_PUBLISHABLE_KEY | Publishable key, hoặc khóa anon cũ |
-| SUPABASE_SECRET_KEY | Secret key, hoặc khóa service_role cũ. Đánh dấu Sensitive trong Vercel |
-| ADMIN_EMAIL | Đúng email đã tạo trong Authentication |
-| RESEND_API_KEY | Tùy chọn, API key gửi thư Resend. Đánh dấu Sensitive |
-| LEAD_FROM_EMAIL | Tùy chọn, địa chỉ gửi trên tên miền đã xác minh với Resend |
-
-Nhập biến vào Vercel. Giữ khóa bí mật trong cấu hình máy chủ và tránh đưa vào Git.
-Khi thêm hoặc đổi biến sau lần Deploy đầu, triển khai lại để áp dụng.
-
-## 3. Kiểm tra sau khi triển khai
-
-- Mở địa chỉ Vercel và kiểm tra trang chủ, dịch vụ, dự án và liên hệ.
-- Vào /cpanel, đăng nhập bằng tài khoản Supabase. Thử lưu nội dung và tải ảnh (tối đa 4 MB).
-- Gửi một yêu cầu báo giá thử rồi kiểm tra danh sách trong CPanel.
-- Muốn nhận thông báo email, cấu hình hai biến Resend và nhập email nhận trong CPanel → Email nhận lead.
-- Chỉ chuyển tên miền colorcenter.com.vn sau khi đã kiểm tra bản Vercel.
-
-Nội dung mặc định và ảnh có trong mã nguồn được đóng gói. Bản này dùng dữ liệu Supabase mới.
-Nội dung đã lưu trong CPanel cũ, ảnh tải vào kho cũ và các yêu cầu báo giá cũ cần di chuyển riêng.
-
-## Cập nhật dự án và thư viện ảnh
-
-Mở trực tiếp /cpanel → Dự án. Mỗi dự án có một ảnh đại diện và tối đa 12 ảnh thư viện.
-Chọn nhiều ảnh từ máy trong một lần rồi bấm Lưu thay đổi sau khi tải xong.
-Nếu đã có nội dung lưu trong Supabase, dùng nút Thêm dự án mẫu để thêm Con Cưng và Medical Gym.
-Hai hồ sơ mẫu dùng logo làm hình minh họa. Có thể thay bằng ảnh thực tế khi có tư liệu.
-Bản cập nhật dùng các bảng và kho ảnh hiện tại. Giữ nguyên biến môi trường khi triển khai lại.
-
-## Edit Media
-
-Vào CPanel → Edit Media để tải logo và khung video rồi lưu. Dùng PNG hoặc WebP trong suốt cho logo và khung.
-Khung nên có kích thước 1080 × 1920 px và phần giữa trong suốt. Trình biên tập nằm tại /editmedia.
-Ảnh xuất PNG. Video xuất MP4 hoặc WebM tùy trình duyệt, giữ âm thanh nguồn và xử lý theo thời lượng phát.
-Video và ảnh nguồn được xử lý trên thiết bị. Khổ đầu ra 1080 × 1920 px, ảnh ngang được cắt từ giữa để lấp đầy khung.
+# Color C • Quyết toán lương
+Dành cho source (5) đã cài Phase 4B Export. Chỉ tải thư mục app bên trong Patch lên gốc GitHub. Không đưa Rollback lên cùng.
+1. Sao lưu và chạy trên Supabase thử nghiệm trước. Kiểm tra bằng SELECT work_day,employee_id,regular_minutes,work_minutes,daily_rate,overtime_factor FROM public.crm_daily_shifts LIMIT 1;
+Nếu thiếu view hoặc cột, dừng cài và lấy định nghĩa view đang dùng cho chấm công. Source ZIP không kèm định nghĩa này.
+2. Chạy SQL/colorc-pay.sql trong SQL Editor. Migration dùng giao dịch, thêm bảng, view và trigger, không xóa lịch sử. Preview cần trỏ tới database thử nghiệm.
+3. Deploy Patch qua nhánh Preview. Vào Chấm công → Quyết toán và thanh toán lương. Admin xác định bằng ADMIN_EMAIL, quản lý xem và xuất, nhân viên không vào trang quyết toán.
+4. Chọn tháng. Kiểm tra ca chính và tăng ca. Ghi từng khoản kèm mã chứng từ riêng. Số dư bằng lương ca cộng thưởng và phụ cấp trừ TNCN nhập tay, khấu trừ, ứng lương và các đợt đã trả. Ứng bị giới hạn bởi số dư hiện có. Hệ thống không tự nhập thanh toán cũ. Không ghi cùng giao dịch hai lần với hai phiếu khác nhau. Không sửa/xóa bút toán đã ghi trên giao diện.
+5. Chọn tên và in bằng Ctrl+P. Kiểm tra Excel. Đối soát hết trước khi khóa. Khóa theo tháng của ngày bắt đầu ca, áp dụng toàn công ty. Nếu sửa ca khi đã khóa, trang chấm công cũ có thể báo lỗi lưu chung. Admin mở lại từ trang quyết toán có ghi lý do. Tránh thao tác đồng thời khi chốt.
+6. Sau khi thử đạt, lặp lại SQL trên production rồi merge. Không phát sinh phiếu chi dự án khi trả lương. Các khoản bổ sung không tự phân bổ về dự án. Số liệu dựa trên view ca hiện hành, không phải ảnh chụp bất biến khi thay đổi định nghĩa view.
+## Khôi phục
+Revert commit hoặc khôi phục attendance-desk.tsx từ Rollback và xóa riêng thư mục app/crm/luong mới. Giữ SQL và lịch sử để bảo toàn khóa kỳ. Nếu cần mở khóa, dùng Admin trước khi gỡ giao diện.
+## Kiểm thử
+Tại gốc gói đã giải nén, cài npm install @electric-sql/pglite và chạy node Tests/test.mjs. Test chạy trong bộ nhớ với dữ liệu giả, không cần tài khoản Supabase.

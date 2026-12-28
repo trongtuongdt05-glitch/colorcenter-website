@@ -1,18 +1,12 @@
-# Color C Workspace • Phase 6
-Gói tích hợp dành cho source (5) + Export 4B, Payroll 4B hoặc Phase 5. Chỉ chép Patch/app vào thư mục gốc dự án. Không chép SQL, Tests, Rollback vào app. Đọc PHASE5.md và LUONG.md để xem quy tắc nghiệp vụ. Dùng thứ tự SQL bên dưới thay cho hướng dẫn cũ.
-
-## Cài đặt
-Sao lưu dữ liệu, dùng bản sao Supabase và Vercel Preview riêng trước. Trong Supabase SQL Editor chạy từng tệp theo thứ tự. Dừng nếu có lỗi.
-1. SQL/00-check.sql chỉ đọc. Nếu kết quả có Missing prerequisite, cần bổ sung đúng bảng/view của bản gốc trước.
-2. SQL/phase6-shifts.sql. Nếu đã có crm_daily_shifts, script giữ view và trigger hiện hữu rồi kiểm tra cột, không ép thay công thức. Nếu thiếu, script tạo view, bổ sung giờ tan ca và tăng ca, thay trigger đồng bộ ca mặc định. Cần crm_attendance theo schema crm-operations.sql gốc. Không tự tính lại dữ liệu lịch sử hàng loạt. Khi thêm, sửa hoặc xóa ca, cơ chế mới tính lại những ca liên quan của cùng nhân viên và ngày, có thể làm đổi chi phí ngày đó. Ngày làm là ngày bắt đầu ca. Đủ 480 phút thường, phần vượt tính tăng ca. Khung tăng ca riêng tính tăng ca ngay. Kiểm tra chồng ca trên toàn khoảng từ vào ca đến hết tăng ca, gồm cả giờ nghỉ.
-3. SQL/colorc-pay.sql kể cả khi đã cài bản 4B để có mã lỗi khóa kỳ mới. SQL/colorc-finance.sql nếu chưa cài Phase 5.
-4. SQL/phase6-wallet.sql. Chặn thao tác dẫn tới số dư ứng âm, kể cả sửa hoặc xóa phiếu ứng. Ví âm từ trước phải được đối soát và bù đủ. Kiểm tra số dư tổng, không kiểm tra âm tại từng mốc lịch sử.
-5. SQL/05-verify.sql chỉ đọc. Đối chiếu mọi dòng có số lượng khác 0. Xem thêm Quyết toán lương → Đối soát nhân công theo tháng. Không tự xóa ca, chỉnh phiếu sai hoặc mở khóa.
-6. Deploy Patch/app. Kiểm tra ba vai trò, thử hai ca 5 giờ cùng ngày, một ca qua đêm, thanh toán hai đợt, thử khóa/mở và hoàn ứng. Kiểm tra Excel và số cuối kỳ trước khi triển khai chính thức.
-
-## Lưu ý
-Chốt lương trên ứng dụng kiểm tra ca và phiếu tự động trước khi gửi lệnh. Đây là hai bước, nên không thay đổi dữ liệu trong lúc đối soát. Chốt SQL vẫn kiểm tra số dư theo nhân viên. Chưa nhận diện dòng nhân công nhập thủ công trùng ca. Không dùng TNDN dự phòng để kê khai. Không có kết nối chuyển tiền hay xuất hóa đơn điện tử.
+# Color C Workspace • Phase 7 • Đối soát
+Nếu đã cài đầy đủ Phase 6, chỉ chép Patch/app/crm/page.tsx và toàn bộ Patch/app/crm/doi-soat vào app/crm trên nhánh thử. Không cần chạy SQL mới. Nếu chưa cài Phase 6, đọc PHASE6.md và làm theo hướng dẫn của bản đó với thư mục Patch trong gói này. Giữ bản sao repository và database.
+## Sử dụng
+Từ menu Đối soát hoặc /crm/doi-soat. Admin và quản lý xem, lọc, xuất Excel. Nhân viên không truy cập. Trang không ghi dữ liệu. Chọn tháng và bấm Lọc. Chọn thẻ mức độ để đổi nhanh, thao tác này bỏ bộ lọc khác. Mở hồ sơ để kiểm tra nguồn trước khi xử lý.
+- Sai lệch gồm chồng ca (kể cả qua tháng), thiếu/trùng phiếu, sai ngày hoặc công trình, sai tiền, số dư ứng hoặc lương âm.
+- Cần kiểm tra gồm phí thiếu nguồn, nhân công nhập tay cùng ngày có ca cho cùng nhân viên và dự án, khoản ứng không gắn hồ sơ và nợ quá hạn. Chỉ phát hiện trùng tiềm năng theo ID, không tự sửa.
+- Cần theo dõi gồm ứng chưa hoàn, chi hộ chưa trả, lương còn trả hoặc khách trả trước. Ngày cuối kỳ là mốc đối chiếu số dư. Lương tính cả tháng. Sổ quỹ cá nhân mở từ liên kết hiển thị lũy kế hiện tại, có thể khác kỳ đã chọn. Một phiếu có thể có nhiều cảnh báo, không cộng dồn các dòng.
+- Mỗi lần xuất truy vấn lại dữ liệu. Nếu có người chỉnh sửa cùng lúc, kết quả có thể thay đổi. Khi một nguồn không tải được, báo cáo một phần có cảnh báo và Excel bị chặn. Không thể xác nhận dữ liệu chưa từng nhập vào CRM hay giao dịch ngoài hệ thống.
 ## Khôi phục
-Ưu tiên revert commit cài đặt. Từ Phase 5 có thể chép Rollback-Phase5/app và bỏ riêng app/crm/luong/audit.ts. Từ Export hoặc Payroll đọc PHASE5.md và khôi phục thêm expense-sheet-actions.ts từ Rollback. Khôi phục code không gỡ trigger SQL. Giữ các chốt DB và lịch sử. Nếu cần hoàn tác schema, dùng bản sao trước cài đặt đã đối chiếu các giao dịch phát sinh, tránh ghi đè giao dịch mới.
+Revert commit. Nếu đang dùng Phase 6, có thể chép Rollback-Phase6/app/crm/page.tsx về app/crm và xóa riêng thư mục doi-soat mới. Khi trở về các bản cũ hơn cũng cần bỏ doi-soat và xem PHASE6.md.
 ## Kiểm thử
-Tests/integration.mjs chạy từ gốc source đã ghép, sau khi chép sáu tệp SQL vào supabase và cài @electric-sql/pglite. Tests/audit-test.cjs chạy cùng vị trí với verify.cjs sau khi biên dịch cả luong/audit.ts. Các bài thử dùng dữ liệu giả.
+Build production, kiểm tra API ba vai trò và nguồn lỗi mô phỏng, mở Excel và thử lọc trên Chromium 390px, 1366px. Tests/review-test.cjs dùng cùng cấu trúc build CommonJS như Tests/audit-test.cjs, biên dịch doi-soat/checks.ts với --strict. Chưa chạy trên database thật.

@@ -70,7 +70,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
     : query.error === 'wallet-balance' ? 'Số tiền hoàn ứng vượt quá số dư tạm ứng hiện có.' : query.error === 'dates' ? 'Nhập ngày bắt đầu và số ngày thi công hợp lệ.' : query.error === 'input' ? 'Vui lòng kiểm tra các trường và thử lại.' : 'Chưa lưu được. Vui lòng thử lại.';
   const alerts = <>{query.error && <p role="alert" className="crm-alert">{error}</p>}{(query.saved === '1' || query.deleted === '1') && <p role="status" className="crm-status">{query.deleted === '1' ? 'Đã xóa dự án.' : 'Đã lưu thay đổi.'}</p>}</>;
   const header = <AdminBar area="crm" actions={user.role === 'senior' && <Link className="button compact outline" href="/crm/tai-khoan"><ActionIcon kind="account"/> Tài khoản</Link>}>
-    <WorkspaceNav items={[...Object.entries(availableTabs).map(([key,label])=>({key,label,href:crmPath(key),icon:navIcons[key] ?? 'account'})),...staff?[]:[{key:'finance',label:'Tài chính',href:'/crm/tai-chinh',icon:'wallet' as const},{key:'payroll',label:'Quyết toán lương',href:'/crm/luong',icon:'people' as const}]]} active={activeTab}/>
+    <WorkspaceNav items={[...Object.entries(availableTabs).map(([key,label])=>({key,label,href:crmPath(key),icon:navIcons[key] ?? 'account'})),...staff?[]:[{key:'audit',label:'Đối soát',href:'/crm/doi-soat',icon:'dashboard' as const},{key:'finance',label:'Tài chính',href:'/crm/tai-chinh',icon:'wallet' as const},{key:'payroll',label:'Quyết toán lương',href:'/crm/luong',icon:'people' as const}]]} active={activeTab}/>
   </AdminBar>;
   const identity = <div className="crm-identity"><span className="crm-eyebrow">CRM COLOR C</span><span>{user.name} · {crmRoleNames[user.role]}</span></div>;
   if (activeTab === 'fund') {

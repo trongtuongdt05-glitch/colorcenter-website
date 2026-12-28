@@ -1,0 +1,8 @@
+.review .checkCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.review [data-level="0"]{color:#a72e23}.review [data-level="1"]{color:#a04909}.review [data-level="2"]{color:#225c7a}
+.review .checkCards a{background:#fff;text-decoration:none;padding:18px;border-radius:14px;border-top:4px solid currentColor}
+.review .checkCards b{float:none;display:block;font-size:30px}
+.review table{width:100%}.review td,.review th{text-align:left}.review td small{display:block;color:#536577}
+.review td:nth-child(3){white-space:normal;min-width:200px}.review td:nth-child(4){text-align:right;font-weight:bold}
+.review [role=alert]{padding:16px;background:#ffede6;border-radius:12px}
+@media(max-width:720px){.review .checkCards{gap:6px}.review .checkCards a{font-size:13px;padding:10px}.review .checkCards b{font-size:23px}.review thead{display:none}.review tr{display:grid;grid-template-columns:1fr auto;border-bottom:1px solid #ccc;padding:10px 0}.review td{padding:4px;border:0;white-space:normal}.review td:nth-child(3){grid-column:1/-1;min-width:0}.review td:nth-child(4){text-align:left}.review table,.review tbody{display:block}}

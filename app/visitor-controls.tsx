@@ -20,7 +20,7 @@ export function ProjectCarousel({projects,english=false}:{projects:Project[];eng
  <div className="cc-window" role="region" aria-label={english?'Projects':'Dự án thi công'} tabIndex={0}>
  <div className="cc-film">{Array.from({length:n===1?1:1+Math.ceil(4/n)},(_,loop)=>projects.map((item,i)=>
  <article key={loop+item.slug} className="cc-shot" data-index={i} aria-hidden={loop?true:undefined}>
- {item.image&&<img draggable={false} loading="lazy" src={item.image} alt=""/>}
+ {item.image&&<img draggable={false} loading="lazy" src={item.image} alt={[item.title, item.category].filter(s=>s?.trim()).join(' – ') || (english?'Color C project':'Dự án Color C')}/>}
  <div className="cc-caption"><small>{item.category}</small><h3>{item.title}</h3>
  <a draggable={false} tabIndex={loop?-1:0} href={'/du-an/'+item.slug} aria-label={(english?'View project: ':'Xem dự án ')+item.title}>{english?'View project':'Xem dự án'} <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 17L17 3M4 3H17V16"/></svg></a></div>
  </article>))}</div></div>

@@ -36,7 +36,7 @@ export function CompanyFooter({data, english}: {data: SiteContent; english: bool
     <div className="wrap cc-footer-grid">
       <div className="cc-footer-intro">
         <a className="cc-footer-brand" href="/" aria-label={english ? 'Color C home' : 'Trang chủ Color C'}>
-          <img src="/media/logo.png" alt="" width={84} height={84}/>
+          <img src="/media/logo.png" alt={data.name.trim() || "Color C"} width={84} height={84}/>
           <div><strong>COLOR C</strong><span>{english ? 'Advertising' : 'Thiết kế & thi công quảng cáo'}</span></div>
         </a>
         <p className="cc-footer-slogan">{english ? 'True to design. Built with precision. Stand out in color.' : 'Đúng thiết kế. Chuẩn thi công. Nổi bật sắc màu.'}</p>

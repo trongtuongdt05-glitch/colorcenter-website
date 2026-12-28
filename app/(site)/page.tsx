@@ -69,4 +69,4 @@ export default async function Home({searchParams}: {searchParams: Promise<Record
   </>;
 }
 
-export const metadata = ccMeta("/","Thi công quảng cáo TP.HCM | Biển hiệu, in ấn – Color C","Color C thiết kế, in ấn và thi công quảng cáo tại TP.HCM. Xem biển hiệu cửa hàng, chữ nổi, hộp đèn và gửi ảnh mặt tiền để được tư vấn, báo giá.");
+export const metadata = ccMeta("/","Thi công quảng cáo TP.HCM | Biển hiệu, in ấn – Color C","Color C thiết kế, in ấn và thi công bảng hiệu quảng cáo tại TP.HCM. Xem dự án chữ nổi, hộp đèn, biển LED và gửi ảnh mặt tiền để nhận tư vấn, báo giá chi tiết.");

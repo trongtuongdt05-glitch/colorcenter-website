@@ -19,7 +19,7 @@ export function Solutions({items,en=false,home=false}:{items:Entry[];en?:boolean
  <text x="150" y="94" textAnchor="middle" fontFamily="Arial,sans-serif" fontSize="32" fontWeight="900" letterSpacing="3" className="cctube">COLOR C</text></g></svg>
  <div className="ccopts">{home&&<a href="/dich-vu">{t('Tất cả dịch vụ','All services')} {arrow}</a>}<label htmlFor="ccmotion" title={t('Dừng hoặc chạy hiệu ứng','Toggle motion')}><b/><b/></label></div></header>
  <div className="ccrack">{items.map((v,i)=><a className="ccpanel" key={v.slug} href={'/dich-vu/'+v.slug}>
- <div className="ccpicture">{v.image&&<img loading="lazy" decoding="async" alt="" src={servicePhoto(v.image)}/>}<small>{String(i+1).padStart(2,'0')}</small></div>
+ <div className="ccpicture">{v.image&&<img loading="lazy" decoding="async" alt={v.title.trim() || t('Dịch vụ Color C','Color C services')} src={servicePhoto(v.image)}/>}<small>{String(i+1).padStart(2,'0')}</small></div>
  <div className="cclabel"><h3>{v.title}</h3><p>{v.description}</p><span aria-hidden="true">{arrow}</span></div>
  </a>)}</div>
  {!items.length&&<a href="/lien-he">{t('Liên hệ tư vấn','Contact us')}</a>}

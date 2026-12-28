@@ -11,7 +11,7 @@ export function LanguageSwitch({english}: {english:boolean}) {
         document.cookie = `cc-language=${language}; Path=/; Max-Age=31536000; SameSite=Lax`;
         window.location.reload();
       }}>
-      <img src={`/media/flag-${language}.png`} alt="" width={26} height={17}/>
+      <img src={`/media/flag-${language}.png`} alt={language === 'vi' ? 'Tiếng Việt' : 'English'} width={26} height={17}/>
     </button>)}
   </div>;
 }

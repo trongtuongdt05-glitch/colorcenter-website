@@ -13,7 +13,7 @@ export function Partners({english = false}: {english?:boolean}) {
         <div className="partner-track">
           {[false, true].map(copy => <ul key={String(copy)} className={copy ? 'partner-row partner-copy' : 'partner-row'} aria-hidden={copy || undefined}>
             {partners.map(({name,file,width,height,dark}) => <li key={file} className={dark ? 'partner-tile partner-tile-dark' : 'partner-tile'}>
-              <img src={`/media/${file}`} alt={copy ? '' : name} width={width} height={height} loading="lazy" decoding="async"/>
+              <img src={`/media/${file}`} alt={name} width={width} height={height} loading="lazy" decoding="async"/>
             </li>)}
           </ul>)}
         </div>

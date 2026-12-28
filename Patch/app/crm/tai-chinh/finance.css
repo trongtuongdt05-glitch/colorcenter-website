@@ -1,0 +1,8 @@
+.finance .figures{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:10px;margin:20px 0}
+.finance .figures div{background:white;padding:17px;border-radius:12px;color:#475569;font-size:13px}
+.finance .figures strong{display:block;font-size:20px;margin-top:5px;overflow-wrap:anywhere}
+.finance .figures div:nth-child(4),.finance .figures div:nth-child(4) strong{background:#17354b;color:white}
+.finance .figures .neg{color:#ab3412}.finance summary{cursor:pointer;font-weight:bold;padding:8px 0}
+.finance .scroll{overflow:auto}.finance table{width:100%}.finance :is(th,td):first-child{text-align:left}
+.finance label{display:grid;gap:4px;max-width:100%}.finance label:has(input[type=checkbox]){display:flex}
+.finance form{align-items:end;padding-block:12px}.finance select{min-width:0;width:100%}

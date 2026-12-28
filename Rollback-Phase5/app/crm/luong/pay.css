@@ -1,0 +1,8 @@
+.pay{max-width:1300px;margin:auto;padding:4vw 3vw;color:#203044;font:15px/1.6 'Be Vietnam Pro',sans-serif;background:#f5f7fa;min-height:100vh}
+.pay section{margin:18px 0;padding:22px;background:white;border:1px solid #dde4ed;border-radius:16px;overflow-wrap:anywhere}
+.pay h2{font-size:20px;margin:0 0 12px}.pay form{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.pay :is(input,select,button){border:1px solid #d1d9e4;border-radius:9px;padding:10px;background:white;color:inherit;max-width:100%;font:inherit}
+.pay button{background:#ac410b;color:white;cursor:pointer}.pay button:disabled{opacity:.45}.pay a{color:#a83e0a;text-decoration:underline}
+.pay section>div{overflow:auto}.pay td,.pay th{padding:12px;white-space:nowrap;text-align:right;border-bottom:1px solid #e3e8ef}
+.pay td:last-child,.pay strong{color:#05614c;font-weight:bold}.pay b{float:right}.pay [role=alert]{color:#b22}
+@media print{.pay:has(#slip)>:not(#slip),#slip a{display:none}.pay{background:white}}

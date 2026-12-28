@@ -56,7 +56,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
   const staff = user.role === 'staff';
   const availableTabs = staff ? {orders:'Công việc', attendance:'Chấm công', fund:'Sổ quỹ'} : user.role === 'senior' ? {...tabs, accounts:'Tài khoản'} : tabs;
   const activeTab = query.tab === 'fund' ? 'fund' : Object.keys(availableTabs).find(key => key === query.tab) ?? (staff ? 'orders' : 'overview');
-  const error = query.error==='stock-stale'?'Tồn kho đã thay đổi. Mở lại vật tư để kiểm tra trước khi lưu.':query.error==='overlap'?'Ca này chồng giờ với ca đã ghi của nhân viên. Kiểm tra cả ca qua đêm.':query.error === 'attendance-hours' ? 'Giờ bắt đầu và giờ kết thúc phải khác nhau.'
+  const error = query.error==='pay-locked'?'Kỳ lương đã khóa. Liên hệ Admin trước khi thay đổi ca.':query.error==='stock-stale'?'Tồn kho đã thay đổi. Mở lại vật tư để kiểm tra trước khi lưu.':query.error==='overlap'?'Ca này chồng giờ với ca đã ghi của nhân viên. Kiểm tra cả ca qua đêm.':query.error === 'attendance-hours' ? 'Giờ bắt đầu và giờ kết thúc phải khác nhau.'
     : query.error === 'attendance-own' ? 'Nhân viên chỉ được ghi ca mới cho mình.'
     : query.error === 'attendance-link' ? 'Chưa liên kết được hồ sơ. Kiểm tra hồ sơ đã có tài khoản khác hay chưa.'
     : query.error === 'attendance-save' ? 'Chưa lưu được ca làm. Kiểm tra ca có bị trùng và cơ sở dữ liệu đã cập nhật.'
@@ -70,7 +70,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Reco
     : query.error === 'wallet-balance' ? 'Số tiền hoàn ứng vượt quá số dư tạm ứng hiện có.' : query.error === 'dates' ? 'Nhập ngày bắt đầu và số ngày thi công hợp lệ.' : query.error === 'input' ? 'Vui lòng kiểm tra các trường và thử lại.' : 'Chưa lưu được. Vui lòng thử lại.';
   const alerts = <>{query.error && <p role="alert" className="crm-alert">{error}</p>}{(query.saved === '1' || query.deleted === '1') && <p role="status" className="crm-status">{query.deleted === '1' ? 'Đã xóa dự án.' : 'Đã lưu thay đổi.'}</p>}</>;
   const header = <AdminBar area="crm" actions={user.role === 'senior' && <Link className="button compact outline" href="/crm/tai-khoan"><ActionIcon kind="account"/> Tài khoản</Link>}>
-    <WorkspaceNav items={Object.entries(availableTabs).map(([key,label])=>({key,label,href:crmPath(key),icon:navIcons[key] ?? 'account'}))} active={activeTab}/>
+    <WorkspaceNav items={[...Object.entries(availableTabs).map(([key,label])=>({key,label,href:crmPath(key),icon:navIcons[key] ?? 'account'})),...staff?[]:[{key:'finance',label:'Tài chính',href:'/crm/tai-chinh',icon:'wallet' as const},{key:'payroll',label:'Quyết toán lương',href:'/crm/luong',icon:'people' as const}]]} active={activeTab}/>
   </AdminBar>;
   const identity = <div className="crm-identity"><span className="crm-eyebrow">CRM COLOR C</span><span>{user.name} · {crmRoleNames[user.role]}</span></div>;
   if (activeTab === 'fund') {

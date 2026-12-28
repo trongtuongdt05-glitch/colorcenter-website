@@ -89,7 +89,7 @@ export async function saveAttendance(form:FormData) {
     await store('crm_attendance',key,{work_day:values.work_day,order_id:values.order_id,start_time:values.start_time,
       shift_finish:values.shift_finish,extra_start:values.extra_start||null,end_time:values.extra_end||values.shift_finish,
       employee_id:worker.id,daily_rate,break_minutes:parts.break_minutes,overtime_factor:previous?.overtime_factor ?? defaultOvertimeFactor});
-  } catch (e) { redirect(retry + (e instanceof SupabaseRecordsError && ['23P01','23505'].includes(e.code??'') ? '&error=overlap':'&error=attendance-save')); }
+  } catch (e) { redirect(retry + (e instanceof SupabaseRecordsError && e.code==='CC007'?'&error=pay-locked':e instanceof SupabaseRecordsError && ['23P01','23505'].includes(e.code??'') ? '&error=overlap':'&error=attendance-save')); }
   revalidatePath('/crm');
   redirect('/crm/cham-cong/'+values.work_day);
 }
@@ -125,7 +125,7 @@ export async function saveCashReturn(form:FormData) {
       if (parsed.data.amount > Number(wallet?.balance ?? 0)) throw new Error('wallet-balance');
       await records('crm_employee_cash_returns?on_conflict=id',mutation('POST',parsed.data,'resolution=ignore-duplicates,return=minimal'));
     }
-  } catch (error) { redirect(url + (error instanceof Error && error.message === 'wallet-balance' ? '&error=wallet-balance' : '&error=save')); }
+  } catch (error) { redirect(url + ((error instanceof SupabaseRecordsError && error.code==='CC006') || (error instanceof Error && error.message === 'wallet-balance') ? '&error=wallet-balance' : '&error=save')); }
   revalidatePath('/crm');
   redirect(url + '&saved=1');
 }

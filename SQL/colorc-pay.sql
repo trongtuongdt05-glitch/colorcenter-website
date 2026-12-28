@@ -48,7 +48,7 @@ begin
    perform pg_advisory_xact_lock(481926,p-date '2000-01-01');
    select kind='lock' into locked from public.cc_pay_events where period=p and employee is null order by seq desc limit 1;
    if tg_table_name='crm_attendance' then
-     if locked then raise exception 'period locked'; end if;
+     if locked then raise exception 'period locked' using errcode='CC007'; end if;
    else
      new.seq:=nextval('public.cc_pay_events_seq_seq');
      if coalesce(locked,false)<>(new.kind='open') then raise exception 'invalid state'; end if;

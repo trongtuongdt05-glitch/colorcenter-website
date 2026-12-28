@@ -1,3 +1,4 @@
+import {list9} from '../list9';
 import { planningTaxRate } from '../workspace-tax';
 import { currentCrmUser } from '../../../lib/crm-auth';
 import { crmDateRange } from '../date-range';
@@ -98,19 +99,15 @@ export async function GET(request: Request) {
           })]}, ...expenseTabs]);
       } else {
         filename = 'DuAn';
-        const term = (params.get('q') ?? '').trim().toLocaleLowerCase('vi');
-        const status = params.get('status');
-        const matching = orders.filter(order => (id || range.includes(order.closed_day)) && (!status || status === order.status) &&
-          (!term || [order.customer,order.title,order.phone,order.order_code ?? ''].some(value=>value.toLocaleLowerCase('vi').includes(term))))
-          .sort((a,b)=>b.closed_day.localeCompare(a.closed_day));
         const paid = new Map<string,number>();
         for (const payment of payments) paid.set(payment.order_id,(paid.get(payment.order_id) ?? 0) + payment.amount);
-        file = workbookSheets([{name:'Dự án', rows:[['Mã dự án','Tên dự án','Khách hàng','SĐT','Địa chỉ','Tiến độ','Bắt đầu thi công','Kết thúc thi công','Hạn bảo hành','Giá trị trước thuế','Đã thu','Đã chi','Còn phải thu','Chênh lệch thu và chi phí ghi nhận','Lãi trước hoa hồng','Hoa hồng dự kiến','Lãi dự kiến trước thuế','Dự phòng thuế nội bộ','Lãi dự kiến sau thuế'],
+        const matching=id?orders:list9(orders,paid,new Map(Array.from(totals,([k,v])=>[k,v.spent])),vietnamDay(new Date()),range.includes,params.get('q')||'',params.get('status')||'',params.get('scope')||'all',params.get('sort')||'new').selected.map(r=>r.order)
+        file = workbookSheets([{name:'Dự án', rows:[['Mã dự án','Tên dự án','Khách hàng','SĐT','Địa chỉ','Tiến độ','Bắt đầu thi công','Kết thúc thi công','Hạn bảo hành','Giá trị trước thuế','Đã thu','Đã chi','Còn phải thu','Chênh lệch thu và chi phí ghi nhận','Lãi trước hoa hồng','Hoa hồng dự kiến','Lãi dự kiến trước thuế','Dự phòng thuế nội bộ','Lãi dự kiến sau thuế','Hẹn thu','Phụ trách'],
           ...matching.map(order=>{
             const received = paid.get(order.id) ?? 0;
             const spent = totals.get(order.id)?.spent ?? 0;
             const {profit,tax,cash,after,commission,beforeCommission}=projectFinancials(order,received,spent,planningTaxRate());
-            return [order.order_code ?? '',order.title,order.customer,order.phone,order.address,order.status,date(order.install_day),date(order.install_end_day),date(order.warranty_until),order.amount,received,spent,Math.max(0,order.amount-received),cash,beforeCommission,commission,profit,tax ?? "Chưa cấu hình",after ?? "Chưa cấu hình"];
+            return [order.order_code ?? '',order.title,order.customer,order.phone,order.address,order.status,date(order.install_day),date(order.install_end_day),date(order.warranty_until),order.amount,received,spent,Math.max(0,order.amount-received),cash,beforeCommission,commission,profit,tax ?? "Chưa cấu hình",after ?? "Chưa cấu hình",date(order.payment_due),order.assignee??""];
           })]}, ...(id ? [{name:'Khoản thu', rows:[['Ngày','Ghi chú','Số tiền'],
             ...payments.map(payment=>[date(payment.paid_day),payment.note ?? '',payment.amount])]}, ...expenseTabs] : [])]);
       }

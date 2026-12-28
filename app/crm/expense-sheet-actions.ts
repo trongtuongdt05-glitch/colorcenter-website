@@ -131,6 +131,7 @@ export async function saveExpenseSheet(_previous:ExpenseSheetState, form: FormDa
     }
   } catch (error) {
     if (error instanceof SupabaseRecordsError) {
+      if (error.code === 'CC006') return {message:'Thao tác làm âm quỹ tạm ứng. Đối chiếu người nhận và số dư trước khi lưu.'};
       if (error.code === 'CC001') return {message:'Vật tư đã lưu trữ hoặc không còn trong kho. Kiểm tra mã vật tư.'};
       if (error.code === 'CC002') return {message:'Tồn kho không đủ. Kiểm tra số lượng của các mã vật tư trên phiếu.'};
       if (parsed.data.materials.some(item=>item.materialId) && ['PGRST204','42703'].includes(error.code ?? ''))

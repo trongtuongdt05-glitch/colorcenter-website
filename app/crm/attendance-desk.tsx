@@ -111,6 +111,7 @@ export function AttendanceDesk({employees,orders,today,staff,open,period,from,to
       <Link className="button compact outline" href="/crm?tab=fund"><ActionIcon kind="wallet"/> Xem sổ quỹ</Link>
     </section>}
     <MonthPay id={person} set={select} key={month} month={month.slice(5)+'/'+year} items={totals}/>
+    {!staff && <Link className="button compact outline" href={"/crm/luong?month="+month}>Quyết toán và thanh toán lương →</Link>}
     {view==='pay'&&<section className="crm-card cc-wages"><h2>Bảng lương · {number}/{year}</h2>
    {totals.filter(t=>!person||person===t.id).map(t=><button key={t.id} onClick={()=>{select(t.id);change('month');switchView('journal')}}>
    <strong>{t.name}</strong><span>{t.count} ca · {decimal.format(t.minutes/480)} công · {hours(t.minutes)} giờ thường</span><span>TC {hours(t.extra)} giờ · {currency(t.extraPay)}</span><b>{currency(t.basePay+t.extraPay)} ›</b></button>)}

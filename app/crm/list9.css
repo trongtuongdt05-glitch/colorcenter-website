@@ -1,0 +1,9 @@
+.crm .filters9{display:flex;flex-wrap:wrap;gap:7px;margin:18px 0}
+.crm .filters9 a{display:flex;align-items:center;gap:8px;padding:9px 13px;border-radius:11px;text-decoration:none;background:#f0f3f7;color:#354056;font-size:13px;font-weight:600}
+.crm .filters9 a[aria-current]{background:#192839;color:white}
+.filters9 b{background:#fff;color:#973d0e;padding:1px 6px;border-radius:6px}
+.totals9{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.totals9 div{padding:14px;background:#f6f8fb;border-radius:12px;color:#536276;font-size:13px}
+.totals9 strong{display:block;font-size:clamp(15px,1.5vw,23px);color:#17212f;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.crm-v2 .crm .crm-project-table .loss9{color:#b22}.crm-v2 .crm .crm-project-table .gain9{color:#08725c}
+@media(max-width:850px){.totals9{grid-template-columns:repeat(2,minmax(0,1fr))}.crm .filters9 a{font-size:12px;padding:9px}}

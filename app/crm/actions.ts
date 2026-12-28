@@ -140,9 +140,9 @@ export async function deletePayment(form: FormData) {
 
 export async function updateProgress(form: FormData) {
   const actor = await currentCrmUser();
-  if (!actor) redirect('/crm');
+  if (!actor || actor.role==='staff') redirect('/crm');
   const filters = new URLSearchParams({tab:'orders'});
-  for (const key of ['q', 'status'] as const) {
+  for (const key of ['q','status','sort','scope','from','to'] as const) {
     const value = form.get('filter_' + key);
     if (typeof value === 'string' && value) filters.set(key, value.slice(0, 200));
   }

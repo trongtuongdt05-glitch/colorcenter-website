@@ -14,8 +14,9 @@ function StageSelect({order}: {order: ProgressOrder}) {
   </select>;
 }
 
-export function QuickProgress({order, q, status}: {order: ProgressOrder; q?:string; status?:string}) {
+export function QuickProgress({order, q, status, filters}: {order: ProgressOrder; q?:string; status?:string;filters?:Record<string,string|undefined>}) {
   const hidden = <>
+    {Object.entries(filters??{}).map(([k,v])=><input key={k} type="hidden" name={"filter_"+k} value={v??""}/>)}
     <input type="hidden" name="id" value={order.id}/>
     <input type="hidden" name="filter_q" value={q ?? ''}/>
     <input type="hidden" name="filter_status" value={status ?? ''}/>

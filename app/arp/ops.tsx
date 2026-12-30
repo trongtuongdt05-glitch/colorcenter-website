@@ -1,3 +1,5 @@
+import { Field } from "./fields";
+import { stamp, displayDate } from "./clock";
 import { load, read, type Project, type Contact, type Item } from "./store";
 import { currency as cash, dateLabel as date, vietnamDay } from "./format";
 import { summary, type Change, type Payment } from "./pay-model";
@@ -352,7 +354,7 @@ export async function Ops({
               {kind === "item" ? (
                 <label>
                   Tồn tối thiểu
-                  <input
+                  <Field
                     name="minimum"
                     type="number"
                     min="0"
@@ -370,7 +372,7 @@ export async function Ops({
                   {kind === "project" ? (
                     <label>
                       Hạn thu
-                      <input
+                      <Field
                         name="due"
                         type="date"
                         required
@@ -422,17 +424,21 @@ export async function Ops({
             .map((l, i) => (
               <details key={i} className="person6">
                 <summary>
-                  {new Date(l.created_at).toLocaleString("vi-VN", {
-                    timeZone: "Asia/Ho_Chi_Minh",
-                  })}{" "}
-                  · {l.actor} · {l.prior.name || l.prior.title} · {l.reason}
+                  {stamp(l.created_at)} · {l.actor} ·{" "}
+                  {l.prior.name || l.prior.title} · {l.reason}
                 </summary>
                 {Object.keys(fields)
                   .filter((k) => l.prior[k] !== l.current_data[k])
                   .map((k) => (
                     <p key={k}>
-                      {fields[k]} · {String(l.prior[k])} →{" "}
-                      {String(l.current_data[k])}
+                      {fields[k]} ·{" "}
+                      {k === "due"
+                        ? displayDate(l.prior[k])
+                        : String(l.prior[k])}{" "}
+                      →{" "}
+                      {k === "due"
+                        ? displayDate(l.current_data[k])
+                        : String(l.current_data[k])}
                     </p>
                   ))}
               </details>
@@ -642,7 +648,13 @@ export async function Ops({
         </div>
         <form>
           <input type="hidden" name="tab" value="finance" />
-          <input name="month" type="month" defaultValue={month} required />
+          <Field
+            name="month"
+            key={month}
+            type="month"
+            defaultValue={month}
+            required
+          />
           <button>Xem kỳ</button>
         </form>
       </div>
@@ -662,14 +674,17 @@ export async function Ops({
             <h2>So sánh 6 tháng</h2>
             <Export
               filename={"ColorC-Tai-chinh-" + month + ".csv"}
-              rows={[["Kỳ", ...cols], ...trend.map((t) => [t.m, ...t.v])]}
+              rows={[
+                ["Kỳ", ...cols],
+                ...trend.map((t) => [displayDate(t.m), ...t.v]),
+              ]}
             />
           </div>
           <p>Giá trị đơn và phụ lục (xanh) · Chi phí (cam)</p>
           {trend.map((t) => (
             <a className="trend7" key={t.m} href={"?tab=finance&month=" + t.m}>
               <span>
-                {t.m.slice(5)}/{t.m.slice(2, 4)}
+                {t.m.slice(5)}/{t.m.slice(0, 4)}
               </span>
               <div>
                 <div

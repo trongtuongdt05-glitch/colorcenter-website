@@ -1,3 +1,5 @@
+import { Field, DayRate } from "./fields";
+import { stamp } from "./clock";
 import { read, type Entry, type Project } from "./store";
 import { manage } from "./manage";
 import { currency as cash, dateLabel as date } from "./format";
@@ -49,7 +51,7 @@ function field(
   return (
     <label>
       {label}
-      <input
+      <Field
         required
         name={name}
         type={type}
@@ -107,13 +109,11 @@ export function Revise({
           {hidden("tab", tab)}
           {shift ? (
             <>
-              {field("rate", "Đơn giá giờ", "number", profile?.rate)}
-              {field(
-                "ot_rate",
-                "Đơn giá giờ tăng ca",
-                "number",
-                e.overtime ? profile?.ot_rate : 0,
-              )}
+              <DayRate
+                initial={profile ? profile.rate * 8 : undefined}
+                qty={e.qty}
+                ot={e.overtime}
+              />
               {field(
                 "allowance",
                 "Phụ cấp ca (đ)",
@@ -124,7 +124,21 @@ export function Revise({
             </>
           ) : (
             <>
-              {field("amount", "Số tiền mới", "number", e.amount)}
+              {["stockin", "stockout"].includes(tab) && (
+                <label>
+                  Số lượng
+                  <Field
+                    type="number"
+                    required
+                    min="0.001"
+                    step="0.001"
+                    name="qty"
+                    defaultValue={e.qty}
+                  />
+                </label>
+              )}
+              {tab !== "stockout" &&
+                field("amount", "Số tiền mới", "number", e.amount)}
               {field("note", "Nội dung", "text", e.note)}
               {field("reason", "Lý do sửa")}
             </>
@@ -207,7 +221,13 @@ export async function Modules({
   const filter = (
     <form className="period">
       {hidden("tab", tab)}
-      <input type="month" name="month" defaultValue={month} required />
+      <Field
+        key={month}
+        type="month"
+        name="month"
+        defaultValue={month}
+        required
+      />
       <button>Xem tháng</button>
     </form>
   );
@@ -481,9 +501,7 @@ export async function Modules({
             )
             .sort((a, b) => b.created_at.localeCompare(a.created_at))
             .map((l) => [
-              new Date(l.created_at).toLocaleString("vi-VN", {
-                timeZone: "Asia/Ho_Chi_Minh",
-              }),
+              stamp(l.created_at),
               l.person,
               (
                 { approve: "Duyệt công", edit: "Sửa", cancel: "Hủy" } as Record<

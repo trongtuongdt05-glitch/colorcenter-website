@@ -17,6 +17,10 @@ export type Project = {
 };
 export type Item = { id: string; name: string; unit: string; minimum: number };
 export type Entry = {
+  clock_in?: string;
+  clock_out?: string;
+  pause_minutes?: number;
+  ot_minutes?: number;
   cancelled: boolean;
   author: string;
   revision: number;

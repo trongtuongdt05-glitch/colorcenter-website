@@ -23,7 +23,21 @@ export async function manage(f: FormData) {
       .parse(Number(s(k)));
   try {
     const id = uuid("id");
-    if (op === "role" && u.owner) {
+    if (op === "stage") {
+      await records(
+        "arp_stages",
+        mutation("POST", {
+          id,
+          project: uuid("project"),
+          author: u.id,
+          actor: u.name,
+          owner_name: title("owner"),
+          note: title("note"),
+          stage: title("stage"),
+          due: s("due"),
+        }),
+      );
+    } else if (op === "role" && u.owner) {
       const role = z.enum(crmRoles).parse(s("role"));
       const res = await supabase("/auth/v1/admin/users/" + id);
       if (!res.ok) throw Error();
@@ -87,7 +101,9 @@ export async function manage(f: FormData) {
       u.role === "senior"
     ) {
       const response = await supabase(
-        "/rest/v1/rpc/arp_revise",
+        ["stockin", "stockout"].includes(tab)
+          ? "/rest/v1/rpc/arp_stock8"
+          : "/rest/v1/rpc/arp_revise",
         mutation("POST", {
           payload: {
             id,
@@ -96,8 +112,12 @@ export async function manage(f: FormData) {
             revision: num("revision"),
             op,
             reason: title("reason"),
-            rate: num("rate"),
-            ot_rate: num("ot_rate"),
+            day_rate: num("day_rate"),
+            qty: z
+              .number()
+              .min(0)
+              .max(1e6)
+              .parse(Number(s("qty"))),
             allowance: num("allowance"),
             amount: num("amount"),
             note: op === "edit" ? title("note") : "",

@@ -1,3 +1,7 @@
+import { Board } from "./board";
+import "./v8.css";
+import { Field, ClockFields } from "./fields";
+
 import { Ops, notices } from "./ops";
 import { Payroll } from "./payroll";
 import type { Rate } from "./pay-model";
@@ -47,7 +51,7 @@ const groups = [
     "change",
     "files",
   ],
-  ["ĐIỀU HÀNH", "search", "alerts", "tasks", "docs"],
+  ["ĐIỀU HÀNH", "production", "search", "alerts", "tasks", "docs"],
   [
     "TÀI CHÍNH",
     "debt",
@@ -60,11 +64,13 @@ const groups = [
     "finance",
   ],
   ["KHO & MUA HÀNG", "item", "stockin", "stockout", "supplier", "payable"],
-  ["NHÂN SỰ", "team", "shift", "times", "pay"],
+  ["NHÂN SỰ", "calendar", "team", "shift", "times", "pay"],
   ["HỆ THỐNG", "edit", "audit", "accounts"],
 ];
 const labels: Record<string, string> = {
   ...names,
+  calendar: "Lịch chấm công",
+  production: "Tiến độ sản xuất",
   search: "Tìm kiếm",
   alerts: "Nhắc việc",
   docs: "Kho tài liệu",
@@ -116,7 +122,7 @@ function field(name: string, title: string, type = "text", min?: number) {
   return (
     <label>
       {title}
-      <input
+      <Field
         name={name}
         required
         type={type}
@@ -191,7 +197,18 @@ export default async function Page({
   const staff = u.role === "staff",
     today = vietnamDay(new Date()),
     allowed = staff
-      ? [["CÁ NHÂN", "search", "alerts", "tasks", "shift", "times", "pay"]]
+      ? [
+          [
+            "CÁ NHÂN",
+            "calendar",
+            "search",
+            "alerts",
+            "tasks",
+            "shift",
+            "times",
+            "pay",
+          ],
+        ]
       : groups
           .map(([title, ...tabs]) => [
             title,
@@ -229,6 +246,22 @@ export default async function Page({
         </section>
       );
     const { projects, contacts, entries, items, quotes } = db;
+    if (tab === "calendar" || (tab === "production" && !staff))
+      return (
+        <Board
+          {...{
+            tab,
+            projects,
+            entries,
+            p,
+            today,
+            month,
+            staff,
+            user: u.id,
+            name: u.name,
+          }}
+        />
+      );
     if (["search", "alerts", "finance", "docs", "edit"].includes(tab))
       return (
         <Ops
@@ -494,6 +527,7 @@ export default async function Page({
                 </section>
               </div>
               <div className="flags">
+                <a href="?tab=calendar">Lịch chấm công ↗</a>
                 <a href="?tab=finance">Tổng hợp tài chính ↗</a>
                 <a href="?tab=shift">
                   Ca chờ duyệt ·{" "}
@@ -610,15 +644,20 @@ export default async function Page({
             : true,
     );
     const history = entries.filter(
-      (e) => e.kind === tab && (!p.job || e.project === p.job),
+      (e) =>
+        e.kind === tab &&
+        (tab !== "shift" || !p.day || e.day === p.day) &&
+        (!p.job || e.project === p.job),
     );
     const canRevise =
-      u.role === "senior" && ["receipt", "expense", "shift"].includes(tab);
+      u.role === "senior" &&
+      ["receipt", "expense", "shift", "stockin", "stockout"].includes(tab);
     const stockTab = ["stockin", "stockout"].includes(tab);
     return (
       <>
         <section>
           <h2>{labels[tab]}</h2>
+          {tab === "shift" && <a href="?tab=calendar">Mở lịch chấm công ↗</a>}
           {p.focus && <a href={"?tab=" + tab}>Xem tất cả ↗</a>}
           {tab === "order" && (
             <p>
@@ -676,26 +715,8 @@ export default async function Page({
                       "Nhà cung cấp",
                       contacts.filter((c) => c.kind === "supplier"),
                     )}
-                  {(stockTab || tab === "shift") &&
-                    field(
-                      "qty",
-                      tab === "shift" ? "Giờ thường" : "Số lượng",
-                      "number",
-                      0.001,
-                    )}
-                  {tab === "shift" && (
-                    <label>
-                      Giờ tăng ca
-                      <input
-                        name="overtime"
-                        type="number"
-                        min="0"
-                        max="24"
-                        step="0.001"
-                        defaultValue={0}
-                      />
-                    </label>
-                  )}
+                  {stockTab && field("qty", "Số lượng", "number", 0.001)}
+                  {tab === "shift" && <ClockFields />}
                   {["stockin", "expense", "receipt", "change"].includes(tab) &&
                     field(
                       "amount",
@@ -707,11 +728,16 @@ export default async function Page({
                     )}
                   <label>
                     Ngày
-                    <input
+                    <Field
                       type="date"
                       name="day"
                       required
-                      defaultValue={today}
+                      key={p.day || today}
+                      defaultValue={
+                        tab === "shift" && p.day && p.day <= today
+                          ? p.day
+                          : today
+                      }
                       max={today}
                     />
                   </label>
@@ -727,6 +753,18 @@ export default async function Page({
         </section>
         <section>
           {p.job && <a href={"?tab=" + tab}>Xem tất cả ↗</a>}
+          {tab === "shift" && (
+            <div className="bar">
+              <a href="?tab=calendar">Lịch chấm công ↗</a>
+              <a href="?tab=shift">Tất cả ca ↗</a>
+            </div>
+          )}
+          {stockTab && (
+            <p>
+              Chỉ sửa hoặc hủy phiếu mới nhất còn hiệu lực của từng vật tư.
+              Không giảm tổng nhập xuống dưới số đã trả nhà cung cấp.
+            </p>
+          )}
           <h2>Lịch sử · {history.length}</h2>
           {table(
             [
@@ -735,7 +773,11 @@ export default async function Page({
               ...(stockTab ? ["Vật tư"] : []),
               "Nội dung",
               "Người ghi",
-              ...(stockTab || tab === "shift" ? ["SL / giờ"] : []),
+              ...(tab === "shift"
+                ? ["Vào – ra", "Giờ thường"]
+                : stockTab
+                  ? ["SL"]
+                  : []),
               ...(tab === "shift"
                 ? ["Tăng ca", "Tiền công"]
                 : tab === "sign"
@@ -750,9 +792,23 @@ export default async function Page({
               ...(stockTab ? [items.find((i) => i.id === e.item)?.name] : []),
               e.note,
               e.actor,
-              ...(stockTab || tab === "shift" ? [e.qty] : []),
               ...(tab === "shift"
-                ? [e.overtime, e.approved ? cash(e.amount) : "Chờ duyệt"]
+                ? [
+                    e.clock_in
+                      ? e.clock_in.slice(0, 5) +
+                        " – " +
+                        e.clock_out?.slice(0, 5)
+                      : "—",
+                    +e.qty.toFixed(3),
+                  ]
+                : stockTab
+                  ? [e.qty]
+                  : []),
+              ...(tab === "shift"
+                ? [
+                    +e.overtime.toFixed(3),
+                    e.approved ? cash(e.amount) : "Chờ duyệt",
+                  ]
                 : tab === "sign"
                   ? []
                   : [cash(e.amount)]),
@@ -857,7 +913,12 @@ export default async function Page({
             Kiểm tra kỳ lương đã khóa, ca trùng hoặc tổng giờ vượt 24 giờ.
           </section>
         )}
-        {p.error && tab !== "shift" && (
+        {p.error && ["stockin", "stockout"].includes(tab) && (
+          <section role="alert">
+            Kiểm tra thứ tự phiếu, tồn kho và số đã trả nhà cung cấp.
+          </section>
+        )}
+        {p.error && !["shift", "stockin", "stockout"].includes(tab) && (
           <section role="alert">
             Chưa lưu. Tải lại để kiểm tra quyền, dữ liệu trùng, công nợ hoặc tồn
             kho.

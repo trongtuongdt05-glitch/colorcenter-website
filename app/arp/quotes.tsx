@@ -1,4 +1,7 @@
 "use client";
+import { Field } from "./fields";
+
+
 import { useState, useTransition } from "react";
 import { currency, vietnamDay, dateLabel } from "./format";
 import { type Quote, type Detail, quantity, amount, totals } from "./math";
@@ -260,20 +263,20 @@ export default function Quotes({
                               ),
                             )}
                           </select>
-                        ) : (
+                        ) : k === "name" ? (
                           <input
                             aria-label={k}
-                            type={k === "name" ? "text" : "number"}
+                            value={l.name}
+                            onChange={(e) => patch(k, e.target.value)}
+                          />
+                        ) : (
+                          <Field
+                            type="number"
+                            aria-label={k}
                             min="0"
+                            step={k === "price" ? undefined : "any"}
                             value={l[k] || ""}
-                            onChange={(e) =>
-                              patch(
-                                k,
-                                k === "name"
-                                  ? e.target.value
-                                  : Number(e.target.value),
-                              )
-                            }
+                            onValue={(v) => patch(k, v)}
                           />
                         )}
                       </td>
@@ -349,10 +352,12 @@ export default function Quotes({
               ＋ Hạng mục
             </button>
             Chiết khấu{" "}
-            <input
+            <Field
               type="number"
+              min="0"
+              step="any"
               value={d.discount}
-              onChange={(e) => set({ ...d, discount: +e.target.value })}
+              onValue={(v) => set({ ...d, discount: v })}
             />
             <select
               value={d.percent ? "%" : "đ"}
@@ -362,10 +367,12 @@ export default function Quotes({
               <option>đ</option>
             </select>{" "}
             VAT (%){" "}
-            <input
+            <Field
               type="number"
+              min="0"
+              step="any"
               value={d.vat}
-              onChange={(e) => set({ ...d, vat: +e.target.value })}
+              onValue={(v) => set({ ...d, vat: v })}
             />
           </div>
           <textarea

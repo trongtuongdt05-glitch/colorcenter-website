@@ -1,0 +1,205 @@
+.arp .date8 {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  color: #1a3954;
+  width: 158px;
+  max-width: 100%;
+}
+.arp .date8 input[type="text"] {
+  width: 100%;
+  padding-right: 32px;
+  font-variant-numeric: tabular-nums;
+}
+.arp .date8 span {
+  position: absolute;
+  right: 11px;
+  color: #214765;
+  pointer-events: none;
+  font-size: 19px;
+}
+.arp .date8 input:is([type="date"], [type="month"]) {
+  position: absolute;
+  right: 0;
+  top: 0;
+  opacity: 0;
+  width: 35px;
+  height: 100%;
+  cursor: pointer;
+}
+.arp .date8:focus-within {
+  outline: 2px solid #ff963e;
+  border-radius: 8px;
+}
+.arp .entry .number8 {
+  width: 164px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.arp .editor .number8 {
+  width: 104px;
+  text-align: right;
+}
+.arp .editor td:nth-child(6) .number8 {
+  width: 138px;
+}
+.arp .entry input[name="start"],
+.arp .entry input[name="end"] {
+  width: 106px;
+  font-variant-numeric: tabular-nums;
+}
+.arp .rate8 {
+  padding: 12px;
+  font-size: 13px;
+  line-height: 1.8;
+  background: #fff5e9;
+  color: #853807;
+  border-radius: 10px;
+  white-space: normal;
+}
+.arp .cal8 {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin: 20px 0 10px;
+}
+.arp .cal8 > b {
+  font-size: 12px;
+  text-align: center;
+  padding: 9px;
+  background: #16344f;
+  color: white;
+  border-radius: 7px;
+}
+.arp .cal8 a {
+  min-height: 89px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border: 1px solid #dde7ee;
+  border-radius: 10px;
+  padding: 9px 11px;
+  color: #30485b;
+  background: #f8fafc;
+  font-size: 13px;
+}
+.arp .cal8 a span {
+  color: #10725b;
+  font-size: 12px;
+}
+.arp .cal8 .done8 {
+  background: #eaf8f3;
+  border-color: #c6e9df;
+}
+.arp .cal8 .wait8 {
+  background: #fff4e6;
+  border-color: #ffe2bd;
+}
+.arp .cal8 .wait8 span {
+  color: #914810;
+}
+.arp .cal8 a small {
+  font-size: 11px;
+  color: #526478;
+}
+.arp .cal8 a.sel8,
+.arp .cal8 a:hover {
+  outline: 2px solid #ee781e;
+}
+.arp .cal8 a.now8 b {
+  color: white;
+  background: #16344f;
+  width: 24px;
+  text-align: center;
+  border-radius: 6px;
+}
+.arp .kan8 {
+  display: flex;
+  overflow: auto;
+  gap: 12px;
+  margin-top: 15px;
+}
+.arp .kan8 > div {
+  flex: 1 0 185px;
+  background: #edf3f8;
+  border-radius: 10px;
+  padding: 13px;
+  border-top: 3px solid #f88a2d;
+}
+.arp .kan8 a {
+  display: block;
+  padding: 12px;
+  border-radius: 8px;
+  margin-top: 12px;
+  background: white;
+  overflow-wrap: anywhere;
+}
+.arp .kan8 > div:last-child {
+  border-top-color: #119876;
+}
+.arp .export8 {
+  display: inline-flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.arp .export8 button + button {
+  color: #153650;
+  background: #e9f0f6;
+}
+.arp .time6 .scroll {
+  max-height: 600px;
+}
+@media (max-width: 850px) {
+  .arp .cal8 {
+    gap: 3px;
+  }
+  .arp .cal8 a {
+    padding: 4px 2px;
+    min-height: 59px;
+    text-align: center;
+    font-size: 12px;
+    align-items: center;
+  }
+  .arp .cal8 a span {
+    font-size: 10px;
+    overflow-wrap: anywhere;
+  }
+  .arp .cal8 a small {
+    display: none;
+  }
+  .arp .cal8 > b {
+    padding: 6px 0;
+  }
+  .arp .rate8,
+  .arp .entry .number8,
+  .arp .entry .date8 {
+    width: 100%;
+  }
+  .arp .bar select {
+    max-width: 100%;
+  }
+}
+.arp .cal8 ~ small {
+  margin-bottom: 4px;
+}
+.arp section:has(.cal8) > .bar form select {
+  width: 210px;
+}
+.arp section:has(.cal8) > .bar .export8 {
+  margin-left: auto;
+}
+.arp section:has(.cal8) > .bar form {
+  width: auto;
+}
+@media (max-width: 850px) {
+  .arp section:has(.cal8) > .bar form {
+    flex: 1;
+    min-width: 165px;
+  }
+  .arp section:has(.cal8) > .bar form select {
+    max-width: 100%;
+  }
+  .arp section:has(.cal8) > .bar .export8 {
+    margin-left: 0;
+  }
+}

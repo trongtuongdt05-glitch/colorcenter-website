@@ -1,3 +1,5 @@
+import { Field, DayRate } from "./fields";
+import { stamp, displayDate } from "./clock";
 import type { ReactNode } from "react";
 import { crmUser, type AuthUser } from "../../lib/crm-auth";
 import { supabase } from "../../lib/supabase";
@@ -48,7 +50,7 @@ function field(k: string, title: string, v: string | number = "", num = false) {
   return (
     <label>
       {title}
-      <input
+      <Field
         required
         type={num ? "number" : "text"}
         min={num ? 0 : undefined}
@@ -100,14 +102,20 @@ export async function Payroll({
   const filter = (
     <form className="period tools">
       {hidden("tab", tab)}
-      <input name="month" type="month" defaultValue={month} required />
+      <Field
+        name="month"
+        key={month}
+        type="month"
+        defaultValue={month}
+        required
+      />
       <button>Xem kỳ</button>
     </form>
   );
   const day = (
     <label>
       Ngày
-      <input
+      <Field
         type="date"
         required
         name="day"
@@ -300,7 +308,7 @@ export async function Payroll({
               filename={"ColorC-" + year + ".csv"}
               rows={[
                 cols,
-                ...rows.map((r) => [r.m, ...r.v]),
+                ...rows.map((r) => [displayDate(r.m), ...r.v]),
                 ["Cả năm", ...total],
               ]}
             />
@@ -341,8 +349,8 @@ export async function Payroll({
         <section>
           <h2>Hồ sơ nhân viên · {list.length}</h2>
           <p>
-            Đơn giá theo giờ và phụ cấp mỗi ca được điền khi duyệt. Thay đổi chỉ
-            áp dụng cho lần duyệt tiếp theo.
+            Giờ thường = đơn giá ngày ÷ 8. Tăng ca = giờ thường × 1.5. Thay đổi
+            chỉ áp dụng cho lần duyệt tiếp theo.
           </p>
           {list.map((a) => {
             const r = rates.find((x) => x.id === a.id);
@@ -351,7 +359,7 @@ export async function Payroll({
                 <summary>
                   {r?.name || a.name} · {a.email}　
                   {r
-                    ? r.department + " · " + cash(r.rate) + "/giờ"
+                    ? r.department + " · " + cash(r.rate * 8) + "/ngày"
                     : "Chưa đặt đơn giá"}
                 </summary>
                 {form(
@@ -359,8 +367,7 @@ export async function Payroll({
                   <>
                     {field("name", "Họ tên", r?.name || a.name)}
                     {field("department", "Bộ phận", r?.department)}
-                    {field("rate", "Đơn giá giờ", r?.rate, true)}
-                    {field("ot_rate", "Đơn giá tăng ca", r?.ot_rate, true)}
+                    <DayRate initial={r ? r.rate * 8 : undefined} />
                     {field(
                       "allowance",
                       "Phụ cấp mỗi ca",
@@ -456,6 +463,7 @@ export async function Payroll({
       return (
         <section className="time6">
           {top}
+          <a href={"?tab=calendar&month=" + month}>Xem lịch chấm công ↗</a>
           <p>
             Giờ thường + giờ tăng ca. Dấu * là ngày có ca chờ duyệt. Tổng giờ
             chỉ gồm ca đã duyệt.
@@ -673,10 +681,8 @@ export async function Payroll({
             )}
             {periods.map((x) => (
               <p key={x.id}>
-                {new Date(x.created_at).toLocaleString("vi-VN", {
-                  timeZone: "Asia/Ho_Chi_Minh",
-                })}{" "}
-                · {x.actor} · {x.locked ? "Khóa" : "Mở lại"} · {x.note}
+                {stamp(x.created_at)} · {x.actor} ·{" "}
+                {x.locked ? "Khóa" : "Mở lại"} · {x.note}
               </p>
             ))}
           </section>

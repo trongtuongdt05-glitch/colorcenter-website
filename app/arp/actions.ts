@@ -1,4 +1,5 @@
 "use server";
+import { clockHours } from "./clock";
 import { z } from "zod";
 import { currentCrmUser } from "../../lib/crm-auth";
 import { records, mutation } from "../../lib/supabase";
@@ -162,21 +163,43 @@ export async function post(f: FormData) {
             .refine((x) => x !== 0)
             .parse(Number(s("amount")))
         : 0;
-      const n = ["stockin", "stockout", "shift"].includes(kind) ? qty() : 0;
-      if (kind === "shift" && n > 24) throw Error();
+      const timed = kind === "shift" && s("mode") === "clock";
+      const times = timed
+        ? clockHours(
+            s("start"),
+            s("end"),
+            Number(s("pause")),
+            Number(s("ot_minutes")),
+          )
+        : null;
+      if (timed && !times) throw Error();
+      const n =
+        kind === "shift"
+          ? (times?.qty ?? Number(s("qty")))
+          : ["stockin", "stockout"].includes(kind)
+            ? qty()
+            : 0;
+      const overtime =
+        kind === "shift" ? (times?.overtime ?? Number(s("overtime"))) : 0;
+      if (
+        kind === "shift" &&
+        !(n >= 0 && overtime >= 0 && n + overtime > 0 && n + overtime <= 24)
+      )
+        throw Error();
       await write("events", {
         kind,
         day,
         amount,
         qty: n,
-        overtime:
-          kind === "shift"
-            ? z
-                .number()
-                .min(0)
-                .max(24)
-                .parse(Number(s("overtime")))
-            : 0,
+        overtime,
+        ...(timed
+          ? {
+              clock_in: s("start"),
+              clock_out: s("end"),
+              pause_minutes: Number(s("pause")),
+              ot_minutes: Number(s("ot_minutes")),
+            }
+          : {}),
         actor: u.name,
         note: label.parse(s("note")),
         project: kind === "stockin" ? null : uuid("project"),

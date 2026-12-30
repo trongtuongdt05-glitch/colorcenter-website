@@ -30,5 +30,17 @@ export function Export({
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   }
-  return <button onClick={download}>Xuất CSV</button>;
+  return (
+    <div className="export8">
+      <button
+        onClick={async () => {
+          const { book } = await import("./excel");
+          await book(rows, filename);
+        }}
+      >
+        Xuất Excel
+      </button>
+      <button onClick={download}>Xuất CSV</button>
+    </div>
+  );
 }

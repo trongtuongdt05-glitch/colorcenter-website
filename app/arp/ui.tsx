@@ -12,6 +12,8 @@ const paths: Record<string, string> = {
   docs: "M3 5h7l2 3h9v13H3zM8 13h8m-8 4h5",
   edit: "M3 17l13-13 4 4L7 21H3zM14 6l4 4",
   finance: "M3 4v16h18M7 16v-5m5 5V5m5 11V8",
+  calendar: "M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-14 5 3 3 6-5",
+  production: "M3 21V4h4v9l7-5v5l7-5v13zM7 17h2m4 0h3",
   home: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   customer:
     "M15 21v-2a6 5 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 4q6 4 0 7m0 4q5 1 4 6",
@@ -153,7 +155,7 @@ export function Chart({
               <i style={{ height: (100 * x.received) / max + "%" }} />
               <i style={{ height: (100 * x.cost) / max + "%" }} />
             </span>
-            {x.month.slice(5)}/{x.month.slice(2, 4)}
+            {x.month.slice(5)}/{x.month.slice(0, 4)}
           </button>
         ))}
       </div>

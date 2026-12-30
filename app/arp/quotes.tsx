@@ -16,23 +16,34 @@ const empty: Detail = {
 const code = (id: number) => "BG-" + String(id).padStart(4, "0");
 export default function Quotes({
   list,
+  initial,
+  selected,
   jobs,
   senior,
   create,
   pending,
 }: {
   list: Quote[];
+  initial?: string;
+  selected?: number;
   jobs: { id: string; title: string; customer: string }[];
   senior: boolean;
   create: boolean;
   pending: boolean;
 }) {
-  const [d, set] = useState(empty),
-    [job, link] = useState(""),
+  const found = list.find((q) => q.id === selected),
+    j = jobs.find((j) => j.id === initial);
+  const [d, set] = useState(
+      found?.data ||
+        (create && j
+          ? { ...empty, customer: j.customer, title: j.title }
+          : empty),
+    ),
+    [job, link] = useState(found?.project_id || j?.id || ""),
     [error, warn] = useState(""),
     [busy, start] = useTransition(),
     [edit, editing] = useState(create),
-    [id, view] = useState(0);
+    [id, view] = useState(found?.id || 0);
   const q = list.find((x) => x.id === id),
     { sub, off, tax, total } = totals(d);
   function run(target: string) {
@@ -125,7 +136,13 @@ export default function Quotes({
         </fieldset>
       </div>
       {error && <p role="alert">{error}</p>}
-      <h2>COLOR C　/　BÁO GIÁ {q ? code(id) : "MỚI"}</h2>
+      <div className="quote4">
+        <img src="/media/logo.png" alt="Color C" width={78} height={78} />
+        <div>
+          <b>QUẢNG CÁO COLOR C</b>
+          <h2>BÁO GIÁ {q ? code(id) : "MỚI"}</h2>
+        </div>
+      </div>
       {q ? (
         <>
           {q.state !== "Đã duyệt" && (

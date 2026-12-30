@@ -1,5 +1,9 @@
-import { Modules, Revise } from "./modules";
+import { Brand, Icon, Popup, Chart } from "./ui";
+import { Detail } from "./detail";
 import "./arp.css";
+import "./v4.css";
+import { Modules, Revise } from "./modules";
+
 import { currentCrmUser, crmRoleNames } from "../../lib/crm-auth";
 import { load, type Entry } from "./store";
 import { post } from "./actions";
@@ -99,11 +103,16 @@ function select(
   name: string,
   title: string,
   options: { id: string; name: string }[],
+  initial = "",
 ) {
   return (
     <label>
       {title}
-      <select name={name} required defaultValue="">
+      <select
+        name={name}
+        required
+        defaultValue={options.some((x) => x.id === initial) ? initial : ""}
+      >
         <option value="" disabled>
           {options.length ? "Chọn…" : "Chưa có dữ liệu"}
         </option>
@@ -123,11 +132,7 @@ export default async function Page({
 }) {
   const u = await currentCrmUser(),
     p = await searchParams;
-  const brand = (
-    <strong className="brand">
-      Color C <i>ARP</i>
-    </strong>
-  );
+  const brand = <Brand />;
   if (!u)
     return (
       <main className="arp login">
@@ -184,7 +189,7 @@ export default async function Page({
     if (!db)
       return (
         <section role="alert">
-          Chưa kết nối được dữ liệu ARP V3. Kiểm tra Supabase và chạy
+          Chưa kết nối được dữ liệu ARP. Kiểm tra Supabase và chạy
           supabase/arp.sql.
         </section>
       );
@@ -218,6 +223,16 @@ export default async function Page({
         signed: es.find((e) => e.kind === "sign"),
       };
     });
+    const selected = rows.find((r) => r.id === p.detail);
+    if (selected && !staff && tab === "project")
+      return (
+        <Detail
+          r={selected}
+          names={names}
+          events={entries.filter((e) => e.project === selected.id)}
+          quotes={quotes.filter((q) => q.project_id === selected.id)}
+        />
+      );
     const stock = items.map((i) => {
       const es = entries.filter((e) => e.item === i.id);
       return {
@@ -232,19 +247,29 @@ export default async function Page({
         value: sum(es, "stockin") - sum(es, "stockout"),
       };
     });
-    const form = (fields: ReactNode, btn = "Lưu") => (
-      <form className="entry" action={post}>
-        <input type="hidden" name="token" value={crypto.randomUUID()} />
-        <input type="hidden" name="kind" value={tab} />
-        <input type="hidden" name="tab" value={tab} />
-        {fields}
-        <button>{btn}</button>
-      </form>
-    );
+    const form = (fields: ReactNode, btn = "Lưu") => {
+      const node = (
+        <form className="entry" action={post}>
+          <input type="hidden" name="token" value={crypto.randomUUID()} />
+          <input type="hidden" name="kind" value={tab} />
+          <input type="hidden" name="tab" value={tab} />
+          {fields}
+          <button>{btn}</button>
+        </form>
+      );
+      return ["customer", "supplier", "project", "item"].includes(tab) ? (
+        <Popup label={"Thêm " + labels[tab].toLowerCase()}>{node}</Popup>
+      ) : (
+        node
+      );
+    };
     if (tab === "quotes")
       return (
         <Quotes
+          key={p.quote || p.job || "list"}
           list={quotes}
+          initial={p.job}
+          selected={Number(p.quote)}
           jobs={jobs}
           senior={u.role === "senior"}
           create={p.new === "1"}
@@ -254,7 +279,7 @@ export default async function Page({
     if (tab === "customer" || tab === "supplier")
       return (
         <section>
-          <h2>Thêm {labels[tab].toLowerCase()}</h2>
+          <h2>{labels[tab]}</h2>
           {form(
             <>
               {field("name", "Tên")}
@@ -314,16 +339,33 @@ export default async function Page({
     if (["project", "profit", "home", "debt"].includes(tab)) {
       const ordered = rows.filter((x) => x.order),
         month = entries.filter((e) => e.day.startsWith(today.slice(0, 7)));
+      const trend = Array.from({ length: 6 }, (_, i) => {
+        const d = new Date(today.slice(0, 7) + "-01T00:00:00Z");
+        d.setUTCMonth(d.getUTCMonth() + i - 5);
+        const month = d.toISOString().slice(0, 7);
+        const list = entries.filter((e) => e.day.startsWith(month));
+        return {
+          month,
+          received: sum(list, "receipt"),
+          cost: sum(list, "expense", "stockout", "shift"),
+        };
+      });
+      const dueSoon = ordered
+        .filter((j) => j.left > 0)
+        .sort((a, b) => a.due.localeCompare(b.due))
+        .slice(0, 4);
       const visible = (
         tab === "project"
           ? rows
           : tab === "debt"
             ? ordered.filter((x) => x.left > 0 && (!p.late || x.due < today))
             : ordered
-      ).filter((x) =>
-        (x.name + " " + x.customer)
-          .toLowerCase()
-          .includes(String(p.q || "").toLowerCase()),
+      ).filter(
+        (x) =>
+          (!p.job || p.job === x.id) &&
+          (x.name + " " + x.customer)
+            .toLowerCase()
+            .includes(String(p.q || "").toLowerCase()),
       );
       const cards = [
         ["order", "Giá trị đơn và phụ lục", sum(entries, "order", "change")],
@@ -351,6 +393,32 @@ export default async function Page({
                   </a>
                 ))}
               </div>
+              <div className="split4">
+                <Chart data={trend} />
+                <section>
+                  <div className="bar">
+                    <h2>Lịch thu tiền</h2>
+                    <a href="?tab=debt">Tất cả ↗</a>
+                  </div>
+                  {dueSoon.map((j) => (
+                    <a
+                      key={j.id}
+                      className="line4"
+                      href={"?tab=project&detail=" + j.id}
+                    >
+                      <div>
+                        {j.title}
+                        <small className={j.due < today ? "late4" : ""}>
+                          {j.due < today ? "Quá hạn · " : ""}
+                          {date(j.due)}
+                        </small>
+                      </div>
+                      <b>{cash(j.left)}</b>
+                    </a>
+                  ))}
+                  {!dueSoon.length && <p>Không có khoản cần thu.</p>}
+                </section>
+              </div>
               <div className="flags">
                 <a href="?tab=shift">
                   Ca chờ duyệt ·{" "}
@@ -375,8 +443,7 @@ export default async function Page({
             </>
           )}
           {tab === "project" && (
-            <section>
-              <h2>Tạo dự án</h2>
+            <section className="bar">
               {form(
                 <>
                   {select(
@@ -423,7 +490,7 @@ export default async function Page({
               ],
               visible.map((r) => [
                 <>
-                  {r.name}
+                  <a href={"?tab=project&detail=" + r.id}>{r.name} ↗</a>
                   <small>{r.address}</small>
                 </>,
                 r.customer,
@@ -450,6 +517,7 @@ export default async function Page({
     }
     const available = quotes.filter(
       (q) =>
+        (!p.job || q.project_id === p.job) &&
         q.state === "Đã duyệt" &&
         rows.some((j) => j.id === q.project_id && !j.order),
     );
@@ -462,7 +530,9 @@ export default async function Page({
             ? r.signed
             : true,
     );
-    const history = entries.filter((e) => e.kind === tab);
+    const history = entries.filter(
+      (e) => e.kind === tab && (!p.job || e.project === p.job),
+    );
     const canRevise =
       u.role === "senior" && ["receipt", "expense", "shift"].includes(tab);
     const stockTab = ["stockin", "stockout"].includes(tab);
@@ -509,7 +579,8 @@ export default async function Page({
               ))
             : form(
                 <>
-                  {tab !== "stockin" && select("project", "Dự án", eligible)}
+                  {tab !== "stockin" &&
+                    select("project", "Dự án", eligible, p.job)}
                   {stockTab &&
                     select(
                       "item",
@@ -575,6 +646,7 @@ export default async function Page({
           )}
         </section>
         <section>
+          {p.job && <a href={"?tab=" + tab}>Xem tất cả ↗</a>}
           <h2>Lịch sử · {history.length}</h2>
           {table(
             [
@@ -610,27 +682,46 @@ export default async function Page({
       </>
     );
   };
+  const counts: Record<string, number> =
+    staff || !db
+      ? {}
+      : {
+          quotes: db.quotes.filter((q) => q.state === "Chờ duyệt").length,
+          shift: db.entries.filter((e) => e.kind === "shift" && !e.approved)
+            .length,
+        };
+  const nav = (
+    <nav className="menu4">
+      {brand}
+      {allowed.map(([title, ...tabs]) => (
+        <div key={title}>
+          <small>{title}</small>
+          {tabs.map((t) => (
+            <a key={t} className={tab === t ? "on" : ""} href={"/arp?tab=" + t}>
+              <Icon name={t} />
+              {labels[t]}
+              {counts[t] > 0 && <strong>{counts[t]}</strong>}
+            </a>
+          ))}
+        </div>
+      ))}
+    </nav>
+  );
   return (
     <main className="arp shell">
-      <aside>
-        {brand}
-        {allowed.map(([title, ...tabs]) => (
-          <div key={title}>
-            <small>{title}</small>
-            {tabs.map((t) => (
-              <a
-                key={t}
-                className={tab === t ? "on" : ""}
-                href={"/arp?tab=" + t}
-              >
-                {labels[t]}
-              </a>
-            ))}
-          </div>
-        ))}
-      </aside>
+      <aside>{nav}</aside>{" "}
       <article>
         <header>
+          <Popup label="Danh mục" nav>
+            {nav}
+          </Popup>
+          <img
+            className="mobile4"
+            src="/media/logo.png"
+            width={36}
+            height={36}
+            alt="Color C"
+          />
           <b>{labels[tab]}</b>
           <span>
             {u.name} · {crmRoleNames[u.role]}

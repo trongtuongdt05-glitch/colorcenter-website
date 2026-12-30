@@ -24,3 +24,7 @@
 - Tiến độ sản xuất cho phép quản lý chọn giai đoạn, người phụ trách, hạn và ghi chú. Hạn giai đoạn độc lập với hạn thu tiền. Lịch sử hiển thị khi chọn thẻ công trình.
 - Chỉ cấp cao được sửa hoặc hủy phiếu kho mới nhất còn hiệu lực cho từng vật tư, theo thứ tự ghi nhận. Sửa số lượng, nội dung và tổng giá trị phiếu nhập. Xuất kho tự tính lại giá vốn. Không đổi mã vật tư, dự án, ngày hoặc nhà cung cấp trên phiếu đã ghi. Hệ thống chặn vượt tồn và giảm giá trị nhập thấp hơn số đã trả. Mọi thay đổi cần lý do và có nhật ký.
 - Các màn hình có Xuất CSV được bổ sung Xuất Excel. Bảng tính có tiêu đề, lọc, cố định hàng và cột. Không có dữ liệu mẫu trong Patch.
+
+## V8.1 – Đối chiếu công
+Đã cài V8 thì chỉ cần cập nhật app/arp/payroll.tsx, không chạy lại SQL. Từ V7 làm theo hướng dẫn đầu tài liệu.
+Trong Bảng công, chọn tên để mở phiếu lương, chọn số ca chờ để xem lịch tháng hoặc chọn ô có giờ để mở ngày tương ứng. Xuất Excel riêng cho bảng đối chiếu. Ngày có nhiều ca duyệt chỉ đếm một lần. Công quy đổi chỉ tính giờ thường đã duyệt chia 8.

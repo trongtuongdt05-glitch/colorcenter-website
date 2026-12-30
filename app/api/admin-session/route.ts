@@ -8,8 +8,9 @@ import { crmUser, isOwner, type AuthUser } from '../../../lib/crm-auth';
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return new Response(null,{status:403});
   const form = await request.formData().catch(() => null);
-  const forCrm = form?.get('area') === 'crm';
-  const reply = (query = '') => NextResponse.redirect(new URL((forCrm ? '/crm' : '/cpanel') + query, request.url),303);
+  const arp = form?.get('area') === 'arp';
+  const forCrm = arp || form?.get('area') === 'crm';
+  const reply = (query = '') => NextResponse.redirect(new URL((arp ? '/arp' : forCrm ? '/crm' : '/cpanel') + query, request.url),303);
   if (form?.get('action') === 'logout') {
     const response = reply();
     response.cookies.delete(sessionCookie);

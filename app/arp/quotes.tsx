@@ -1,0 +1,301 @@
+"use client";
+import { useState, useTransition } from "react";
+import { currency, vietnamDay, dateLabel } from "../crm/model";
+import { type Quote, type Detail, quantity, amount, totals } from "./math";
+import { save } from "./actions";
+const blank = { name: "", w: 0, h: 0, n: 1, unit: "m²", price: 0 };
+const empty: Detail = {
+  customer: "",
+  title: "",
+  lines: [blank],
+  discount: 0,
+  percent: true,
+  vat: 0,
+  note: "",
+};
+const code = (id: number) => "BG-" + String(id).padStart(4, "0");
+export default function Quotes({
+  list,
+  jobs,
+  senior,
+  create,
+  pending,
+}: {
+  list: Quote[];
+  jobs: { id: string; title: string; customer: string }[];
+  senior: boolean;
+  create: boolean;
+  pending: boolean;
+}) {
+  const [d, set] = useState(empty),
+    [job, link] = useState(""),
+    [error, warn] = useState(""),
+    [busy, start] = useTransition(),
+    [edit, editing] = useState(create),
+    [id, view] = useState(0);
+  const q = list.find((x) => x.id === id),
+    { sub, off, tax, total } = totals(d);
+  function run(target: string) {
+    start(async () => {
+      try {
+        const msg = await save(d, job, id, target);
+        warn(msg);
+        if (!msg) location.assign("/arp?tab=quotes");
+      } catch {
+        warn("Mất kết nối. Kiểm tra danh sách trước khi thử lại.");
+      }
+    });
+  }
+  function open(x?: Quote, copy = false) {
+    set(x?.data || empty);
+    link(x?.order_id || "");
+    view(copy ? 0 : x?.id || 0);
+    editing(copy || !x);
+    warn("");
+  }
+  const items = list.filter((x) => !pending || x.state === "Chờ duyệt");
+  if (!q && !edit)
+    return (
+      <section>
+        <div className="bar">
+          <h2>
+            {pending ? "Chờ duyệt" : "Báo giá"} · {items.length}
+          </h2>
+          <a href={pending ? "?tab=quotes" : "?tab=quotes&pending=1"}>
+            {pending ? "Tất cả" : "Chờ duyệt"}
+          </a>
+          <button onClick={() => open()}>＋ Lập báo giá</button>
+        </div>
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Mã</th>
+                <th>Công trình</th>
+                <th>Ngày lập</th>
+                <th>Trạng thái</th>
+                <th>Thành tiền</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((x) => (
+                <tr key={x.id}>
+                  <td>{code(x.id)}</td>
+                  <td>
+                    {x.data.title}
+                    <small>{x.data.customer}</small>
+                  </td>
+                  <td>{dateLabel(vietnamDay(new Date(x.created_at)))}</td>
+                  <td>{x.state}</td>
+                  <td>{currency(x.total)}</td>
+                  <td>
+                    <button onClick={() => open(x)}>Xem →</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {!items.length && <p>Chưa có báo giá trong danh sách này.</p>}
+      </section>
+    );
+  return (
+    <section className={q ? "printable" : "editor"}>
+      <div className="bar tools">
+        <a href="?tab=quotes">← Danh sách</a>
+        {q && (
+          <>
+            <b>{q.state}</b>
+            <button onClick={() => open(q, true)}>Nhân bản</button>
+            <button onClick={() => window.print()}>In / PDF</button>
+          </>
+        )}
+        <fieldset disabled={busy}>
+          {edit && <button onClick={() => run("Nháp")}>Lưu nháp</button>}
+          {(edit || q?.state === "Nháp") && (
+            <button onClick={() => run("Chờ duyệt")}>Gửi duyệt</button>
+          )}
+          {senior && q?.state === "Chờ duyệt" && (
+            <>
+              <button onClick={() => run("Trả lại")}>Trả lại</button>
+              <button onClick={() => run("Đã duyệt")}>Duyệt</button>
+            </>
+          )}
+        </fieldset>
+      </div>
+      {error && <p role="alert">{error}</p>}
+      <h2>COLOR C　/　BÁO GIÁ {q ? code(id) : "MỚI"}</h2>
+      {q ? (
+        <>
+          {q.state !== "Đã duyệt" && (
+            <h3 className="red">BẢN NHÁP – CHƯA DUYỆT – KHÔNG GỬI KHÁCH</h3>
+          )}
+          <p>Ngày lập {dateLabel(vietnamDay(new Date(q.created_at)))}</p>
+          <b>{d.customer}</b>
+          <p>{d.title}</p>
+        </>
+      ) : (
+        <div className="bar">
+          <select
+            value={job}
+            onChange={(e) => {
+              const j = jobs.find((x) => x.id === e.target.value);
+              link(e.target.value);
+              if (j) set({ ...d, customer: j.customer, title: j.title });
+            }}
+          >
+            <option value="">Chưa gắn dự án</option>
+            {jobs.map((j) => (
+              <option key={j.id} value={j.id}>
+                {j.title} · {j.customer}
+              </option>
+            ))}
+          </select>
+          {(["customer", "title"] as const).map((k) => (
+            <input
+              key={k}
+              placeholder={k === "title" ? "Công trình" : "Khách hàng"}
+              value={d[k]}
+              onChange={(e) => set({ ...d, [k]: e.target.value })}
+            />
+          ))}
+        </div>
+      )}
+      <div className="scroll">
+        <table>
+          <thead>
+            <tr>
+              {[
+                "Hạng mục",
+                "Ngang mm",
+                "Cao mm",
+                "SL",
+                "ĐVT",
+                "Đơn giá",
+                "Thành tiền",
+                "",
+              ].map((h) => (
+                <th key={h}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {d.lines.map((l, i) => {
+              const patch = (k: string, v: string | number) =>
+                set({
+                  ...d,
+                  lines: d.lines.map((a, j) =>
+                    j === i ? { ...a, [k]: v } : a,
+                  ),
+                });
+              return (
+                <tr key={i}>
+                  {(["name", "w", "h", "n", "unit", "price"] as const).map(
+                    (k) => (
+                      <td key={k}>
+                        {q ? (
+                          k === "price" ? (
+                            currency(l.price)
+                          ) : (
+                            l[k]
+                          )
+                        ) : k === "unit" ? (
+                          <select
+                            value={l.unit}
+                            onChange={(e) => patch(k, e.target.value)}
+                          >
+                            {["m²", "m", "Cái", "Bộ", "Gói", "Chữ", "Tấm"].map(
+                              (a) => (
+                                <option key={a}>{a}</option>
+                              ),
+                            )}
+                          </select>
+                        ) : (
+                          <input
+                            aria-label={k}
+                            type={k === "name" ? "text" : "number"}
+                            min="0"
+                            value={l[k] || ""}
+                            onChange={(e) =>
+                              patch(
+                                k,
+                                k === "name"
+                                  ? e.target.value
+                                  : Number(e.target.value),
+                              )
+                            }
+                          />
+                        )}
+                      </td>
+                    ),
+                  )}
+                  <td>
+                    {currency(amount(l))}
+                    <small>
+                      {+quantity(l).toFixed(4)} {l.unit}
+                    </small>
+                  </td>
+                  <td>
+                    {edit && (
+                      <button
+                        disabled={d.lines.length === 1}
+                        onClick={() =>
+                          set({
+                            ...d,
+                            lines: d.lines.filter((_, j) => j !== i),
+                          })
+                        }
+                      >
+                        ×
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {edit && (
+        <>
+          <div className="bar">
+            <button onClick={() => set({ ...d, lines: [...d.lines, blank] })}>
+              ＋ Hạng mục
+            </button>
+            Chiết khấu{" "}
+            <input
+              type="number"
+              value={d.discount}
+              onChange={(e) => set({ ...d, discount: +e.target.value })}
+            />
+            <select
+              value={d.percent ? "%" : "đ"}
+              onChange={(e) => set({ ...d, percent: e.target.value === "%" })}
+            >
+              <option>%</option>
+              <option>đ</option>
+            </select>{" "}
+            VAT (%){" "}
+            <input
+              type="number"
+              value={d.vat}
+              onChange={(e) => set({ ...d, vat: +e.target.value })}
+            />
+          </div>
+          <textarea
+            placeholder="Tiến độ, điều khoản thanh toán, bảo hành…"
+            value={d.note}
+            onChange={(e) => set({ ...d, note: e.target.value })}
+          />
+        </>
+      )}
+      <div style={{ textAlign: "right" }}>
+        Tiền hàng　{currency(sub)}
+        <p>Chiết khấu　{currency(off)}</p>VAT ({d.vat}%)　{currency(tax)}
+        <h2>Tổng cộng　{currency(total)}</h2>
+      </div>
+      {q && <p style={{ whiteSpace: "pre-wrap" }}>{d.note}</p>}
+    </section>
+  );
+}

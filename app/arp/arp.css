@@ -1,0 +1,298 @@
+.arp {
+  font:
+    14px/1.55 "Be Vietnam Pro",
+    sans-serif;
+  color: #162f49;
+  background: #f1f5f9;
+  min-height: 100vh;
+}
+.arp * {
+  box-sizing: border-box;
+}
+.arp a {
+  text-decoration: none;
+  color: #175585;
+  font-weight: 600;
+}
+.arp a:hover {
+  color: #e86816;
+}
+.arp.shell {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+}
+.arp aside,
+.arp.login {
+  background: #102940;
+  color: white;
+  padding: 20px 14px;
+}
+.arp .brand {
+  display: block;
+  font-size: 24px;
+  padding: 6px 12px 22px;
+  letter-spacing: -1px;
+}
+.arp i {
+  color: #ff963e;
+  font-size: 16px;
+}
+.arp aside a {
+  display: block;
+  color: #d5e3f2;
+  padding: 9px 14px;
+  border-radius: 9px;
+  font-weight: 500;
+}
+.arp aside a:is(:hover, .on) {
+  background: #234767;
+  box-shadow: inset 3px 0 #ff842c;
+  color: white;
+}
+.arp small {
+  display: block;
+  color: #697f94;
+  margin-top: 4px;
+}
+.arp aside small {
+  color: #90abc4;
+  padding: 20px 12px 8px;
+  letter-spacing: 2px;
+}
+.arp article {
+  padding: 0 3vw 40px;
+  min-width: 0;
+}
+.arp header,
+.arp .bar,
+.arp .hero,
+.arp .flags,
+.arp fieldset,
+.arp form {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.arp header {
+  padding: 18px 0;
+}
+.arp header b,
+.arp .bar h2 {
+  margin-right: auto;
+  font-size: 19px;
+}
+.arp fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.arp .hero {
+  background: linear-gradient(115deg, #102940, #164e70);
+  color: white;
+  border-radius: 18px;
+  padding: 30px;
+  justify-content: space-between;
+}
+.arp h1,
+.arp h2 {
+  margin: 10px 0;
+  font-size: 22px;
+  line-height: 1.4;
+}
+.arp h1 {
+  font-size: 28px;
+}
+.arp button,
+.arp .hero a {
+  font: inherit;
+  font-weight: 600;
+  background: #ff923e;
+  color: #142539;
+  border: 0;
+  border-radius: 9px;
+  padding: 10px 15px;
+  cursor: pointer;
+}
+.arp button:hover {
+  background: #ffab65;
+}
+.arp button:disabled {
+  opacity: 0.45;
+}
+.arp header button,
+.arp .flags a {
+  background: #e2eaf2;
+  color: #193854;
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+.arp .flags a:first-child,
+.arp .red,
+.arp [role="alert"] {
+  color: #b23523;
+  background: #fff1ed;
+}
+.arp section,
+.arp .cards a,
+.arp.login form {
+  background: white;
+  color: #142d48;
+  padding: 22px;
+  border-radius: 16px;
+  box-shadow: 0 4px 14px #10294009;
+  border: 1px solid #dfe7ef;
+  min-width: 0;
+}
+.arp section {
+  margin-top: 20px;
+}
+.arp .cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr));
+  gap: 14px;
+  margin: 20px 0;
+}
+.arp .cards a {
+  border-top: 3px solid #ff923e;
+  color: #53677c;
+}
+.arp .cards b {
+  display: block;
+  font-size: clamp(16px, 1.45vw, 25px);
+  color: #122b44;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+.arp .cards a:nth-child(2) {
+  border-color: #da654b;
+}
+.arp .cards a:nth-child(n + 3) {
+  border-color: #139774;
+}
+.arp input,
+.arp select,
+.arp textarea {
+  font: inherit;
+  padding: 10px;
+  border-radius: 8px;
+  background: #f7fafc;
+  border: 1px solid #ccd8e4;
+  color: inherit;
+  max-width: 100%;
+}
+.arp input[type="number"] {
+  width: 90px;
+}
+.arp td:nth-child(6) input {
+  width: 132px;
+}
+.arp textarea {
+  margin: 18px 0;
+  width: 100%;
+  min-height: 100px;
+}
+.arp .scroll {
+  overflow: auto;
+  margin: 20px 0;
+}
+.arp table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+}
+.arp th,
+.arp td {
+  padding: 13px 10px;
+  border-bottom: 1px solid #e3eaf0;
+  white-space: nowrap;
+}
+.arp th {
+  background: #f3f7fb;
+  color: #51677c;
+}
+.arp tr:hover {
+  background: #fafcff;
+}
+.arp p {
+  color: #546c82;
+}
+.arp.login {
+  display: grid;
+  place-items: center;
+}
+.arp.login form {
+  display: grid;
+  width: min(390px, 100%);
+  padding: 34px;
+}
+.arp.login .brand {
+  padding: 0;
+}
+@media (max-width: 850px) {
+  .arp.shell {
+    display: block;
+  }
+  .arp aside {
+    display: flex;
+    align-items: center;
+    overflow: auto;
+    white-space: nowrap;
+    padding: 10px;
+  }
+  .arp aside .brand,
+  .arp aside small {
+    padding: 6px;
+  }
+  .arp section,
+  .arp .hero {
+    padding: 15px;
+  }
+  .arp header span {
+    display: none;
+  }
+  .arp .cards {
+    grid-template-columns: 1fr 1fr;
+  }
+  .arp .cards a {
+    padding: 12px;
+  }
+  .arp .bar form {
+    min-width: 0;
+  }
+}
+@media print {
+  .arp.shell {
+    display: block;
+    background: white;
+  }
+  .arp aside,
+  .arp header,
+  .arp .tools,
+  .arp .editor {
+    display: none;
+  }
+  .arp article,
+  .arp section {
+    padding: 0;
+    border: none;
+    box-shadow: none;
+  }
+  .arp .scroll {
+    overflow: visible;
+  }
+  .arp td,
+  .arp th {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding: 5px;
+    font-size: 10px;
+  }
+  .arp table {
+    table-layout: fixed;
+  }
+  .arp tr {
+    break-inside: avoid;
+  }
+}

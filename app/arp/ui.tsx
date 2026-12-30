@@ -2,6 +2,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { currency } from "./format";
 const paths: Record<string, string> = {
+  files: "M7 3h13v15H7zM4 6H3v15h14v-1M10 8h7m-7 4h5",
   home: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   customer:
     "M15 21v-2a6 5 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 4q6 4 0 7m0 4q5 1 4 6",

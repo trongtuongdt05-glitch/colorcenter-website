@@ -34,6 +34,7 @@ export function Detail({
           <h1>{r.name}</h1>
           {r.customer} · {r.address}
         </div>
+        <a href={"?tab=files&job=" + r.id}>Hồ sơ công trình ↗</a>
         <a href={"?tab=quotes&new=1&job=" + r.id}>＋ Lập báo giá</a>
       </div>
       <div className="cards">

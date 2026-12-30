@@ -1,7 +1,9 @@
+import { Files } from "./files";
 import { Brand, Icon, Popup, Chart } from "./ui";
 import { Detail } from "./detail";
 import "./arp.css";
 import "./v4.css";
+import "./v5.css";
 import { Modules, Revise } from "./modules";
 
 import { currentCrmUser, crmRoleNames } from "../../lib/crm-auth";
@@ -38,6 +40,7 @@ const groups = [
     "order",
     "sign",
     "change",
+    "files",
   ],
   ["ĐIỀU HÀNH", "tasks"],
   ["TÀI CHÍNH", "debt", "receipt", "expense", "invoices", "profit", "report"],
@@ -47,6 +50,7 @@ const groups = [
 ];
 const labels: Record<string, string> = {
   ...names,
+  files: "Hồ sơ công trình",
   tasks: "Lịch thi công",
   invoices: "Hóa đơn",
   report: "Báo cáo tháng",
@@ -223,6 +227,16 @@ export default async function Page({
         signed: es.find((e) => e.kind === "sign"),
       };
     });
+    if (tab === "files" && !staff)
+      return (
+        <Files
+          jobs={rows}
+          entries={entries}
+          quotes={quotes}
+          p={p}
+          today={today}
+        />
+      );
     const selected = rows.find((r) => r.id === p.detail);
     if (selected && !staff && tab === "project")
       return (
@@ -518,6 +532,7 @@ export default async function Page({
     const available = quotes.filter(
       (q) =>
         (!p.job || q.project_id === p.job) &&
+        (!p.quote || Number(p.quote) === q.id) &&
         q.state === "Đã duyệt" &&
         rows.some((j) => j.id === q.project_id && !j.order),
     );
@@ -661,6 +676,7 @@ export default async function Page({
                 : tab === "sign"
                   ? []
                   : ["Giá trị"]),
+              ...(["receipt", "expense"].includes(tab) ? ["Bản in"] : []),
               ...(canRevise ? ["Thao tác"] : []),
             ],
             history.map((e) => [
@@ -675,6 +691,13 @@ export default async function Page({
                 : tab === "sign"
                   ? []
                   : [cash(e.amount)]),
+              ...(["receipt", "expense"].includes(tab)
+                ? [
+                    <a href={"?tab=files&job=" + e.project + "&slip=" + e.id}>
+                      In phiếu ↗
+                    </a>,
+                  ]
+                : []),
               ...(canRevise ? [<Revise e={e} tab={tab} />] : []),
             ]),
           )}

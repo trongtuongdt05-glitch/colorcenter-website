@@ -1,0 +1,140 @@
+.arp .signed5,
+.arp .wait5 {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #e2f6ef;
+  color: #087451;
+  font-size: 12px;
+}
+.arp .wait5 {
+  background: #fff3de;
+  color: #90470a;
+}
+.arp .flow5 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  margin: 16px 0;
+}
+.arp .flow5 > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.arp .flow5 b {
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: #edf1f6;
+  color: #54708a;
+  border-radius: 14px;
+  width: 38px;
+  height: 38px;
+}
+.arp .flow5 .active5 b {
+  background: #d9f4eb;
+  color: #087451;
+}
+.arp .flow5 small {
+  font-weight: 400;
+}
+.arp progress {
+  width: 100%;
+  height: 12px;
+  accent-color: #078366;
+}
+.arp .sort5 {
+  display: flex;
+  gap: 3px;
+}
+.arp .sort5 button {
+  padding: 6px 8px;
+  background: #e9eff4;
+}
+.arp .sort5 button:last-child {
+  background: #ffebe3;
+  color: #b93e1e;
+}
+.arp .paper5 {
+  max-width: 900px;
+  margin: 20px auto;
+  padding: 36px;
+}
+.arp .paper5 table {
+  table-layout: fixed;
+}
+.arp .paper5 :is(td, th) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.arp .paper5 td:nth-child(n + 3) {
+  text-align: right;
+}
+.arp .sign5 {
+  display: flex;
+  justify-content: space-around;
+  text-align: center;
+  padding: 25px 0 85px;
+  border-top: 1px solid #dee4eb;
+  margin-top: 30px;
+  break-inside: avoid;
+}
+.arp .search5 input {
+  width: 240px;
+}
+.arp .line4 {
+  flex-wrap: wrap;
+}
+@media (max-width: 850px) {
+  .arp .flow5 {
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    font-size: 12px;
+  }
+  .arp .flow5 b {
+    height: 28px;
+    width: 28px;
+  }
+  .arp .paper5 {
+    padding: 13px;
+  }
+  .arp .paper5 :is(td, th) {
+    font-size: 11px;
+    padding: 6px;
+  }
+  .arp .search5 input {
+    flex-basis: 100%;
+  }
+}
+@media print {
+  .arp .paper5 {
+    margin: 0;
+    padding: 0;
+    max-width: none;
+  }
+  .arp .paper5 :is(td, th) {
+    font-size: 11px;
+    padding: 9px;
+  }
+  .arp .paper5 th {
+    position: static;
+  }
+  .arp .sign5 {
+    font-size: 12px;
+  }
+  .arp .paper5 tr {
+    break-inside: avoid;
+  }
+  .arp .printable :is(td, th):last-child {
+    display: none;
+  }
+  .arp .printable :is(td, th):first-child {
+    width: 24%;
+  }
+  .arp .printable :is(td, th):nth-child(n + 6) {
+    width: 17%;
+  }
+}

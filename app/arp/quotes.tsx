@@ -64,17 +64,45 @@ export default function Quotes({
     editing(copy || !x);
     warn("");
   }
-  const items = list.filter((x) => !pending || x.state === "Chờ duyệt");
+  const [search, query] = useState(""),
+    [status, filter] = useState(pending ? "Chờ duyệt" : "");
+  const items = list.filter(
+    (x) =>
+      (!status || x.state === status) &&
+      [code(x.id), x.data.customer, x.data.title]
+        .join(" ")
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
+  );
+  function move(i: number, n: number) {
+    const lines = d.lines.slice();
+    const [l] = lines.splice(i, 1);
+    lines.splice(i + n, 0, l);
+    set({ ...d, lines });
+  }
   if (!q && !edit)
     return (
       <section>
         <div className="bar">
           <h2>
-            {pending ? "Chờ duyệt" : "Báo giá"} · {items.length}
+            {status || "Báo giá"} · {items.length}
           </h2>
-          <a href={pending ? "?tab=quotes" : "?tab=quotes&pending=1"}>
-            {pending ? "Tất cả" : "Chờ duyệt"}
-          </a>
+          <input
+            type="search"
+            value={search}
+            placeholder="Mã, khách hàng, công trình"
+            onChange={(e) => query(e.target.value)}
+          />
+          <select
+            aria-label="Trạng thái"
+            value={status}
+            onChange={(e) => filter(e.target.value)}
+          >
+            <option value="">Mọi trạng thái</option>
+            {["Nháp", "Chờ duyệt", "Đã duyệt", "Trả lại"].map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
           <button onClick={() => open()}>＋ Lập báo giá</button>
         </div>
         <div className="scroll">
@@ -118,6 +146,9 @@ export default function Quotes({
         {q && (
           <>
             <b>{q.state}</b>
+            {q.project_id && (
+              <a href={"?tab=files&job=" + q.project_id}>Hồ sơ công trình ↗</a>
+            )}
             <button onClick={() => open(q, true)}>Nhân bản</button>
             <button onClick={() => window.print()}>In / PDF</button>
           </>
@@ -256,17 +287,50 @@ export default function Quotes({
                   </td>
                   <td>
                     {edit && (
-                      <button
-                        disabled={d.lines.length === 1}
-                        onClick={() =>
-                          set({
-                            ...d,
-                            lines: d.lines.filter((_, j) => j !== i),
-                          })
-                        }
-                      >
-                        ×
-                      </button>
+                      <div className="sort5">
+                        <button
+                          aria-label="Lên"
+                          disabled={!i}
+                          onClick={() => move(i, -1)}
+                        >
+                          ↑
+                        </button>
+                        <button
+                          aria-label="Xuống"
+                          disabled={i === d.lines.length - 1}
+                          onClick={() => move(i, 1)}
+                        >
+                          ↓
+                        </button>
+                        <button
+                          aria-label="Nhân dòng"
+                          disabled={d.lines.length >= 150}
+                          onClick={() =>
+                            set({
+                              ...d,
+                              lines: [
+                                ...d.lines.slice(0, i + 1),
+                                { ...l },
+                                ...d.lines.slice(i + 1),
+                              ],
+                            })
+                          }
+                        >
+                          ＋
+                        </button>
+                        <button
+                          aria-label="Xóa dòng"
+                          disabled={d.lines.length === 1}
+                          onClick={() =>
+                            set({
+                              ...d,
+                              lines: d.lines.filter((_, j) => j !== i),
+                            })
+                          }
+                        >
+                          ×
+                        </button>
+                      </div>
                     )}
                   </td>
                 </tr>
@@ -278,7 +342,10 @@ export default function Quotes({
       {edit && (
         <>
           <div className="bar">
-            <button onClick={() => set({ ...d, lines: [...d.lines, blank] })}>
+            <button
+              disabled={d.lines.length >= 150}
+              onClick={() => set({ ...d, lines: [...d.lines, blank] })}
+            >
               ＋ Hạng mục
             </button>
             Chiết khấu{" "}
@@ -313,7 +380,15 @@ export default function Quotes({
         <p>Chiết khấu　{currency(off)}</p>VAT ({d.vat}%)　{currency(tax)}
         <h2>Tổng cộng　{currency(total)}</h2>
       </div>
-      {q && <p style={{ whiteSpace: "pre-wrap" }}>{d.note}</p>}
+      {q && (
+        <>
+          <p style={{ whiteSpace: "pre-wrap" }}>{d.note}</p>
+          <div className="sign5">
+            <b>Khách hàng xác nhận</b>
+            <b>Đại diện Color C</b>
+          </div>
+        </>
+      )}
     </section>
   );
 }

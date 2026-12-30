@@ -1,0 +1,28 @@
+"use client";
+export function Print() {
+  return <button onClick={() => window.print()}>In / Lưu PDF</button>;
+}
+export function Export({ rows }: { rows: (string | number)[][] }) {
+  function download() {
+    const csv = rows
+      .map((row) =>
+        row
+          .map((value) => {
+            let s = String(value);
+            if (typeof value === "string" && /^\s*[=+@-]/.test(s)) s = "'" + s;
+            return '"' + s.replaceAll('"', '""') + '"';
+          })
+          .join(","),
+      )
+      .join("\r\n");
+    const url = URL.createObjectURL(
+      new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }),
+    );
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "ColorC-Ho-so.csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+  return <button onClick={download}>Xuất CSV</button>;
+}

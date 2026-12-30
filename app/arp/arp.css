@@ -296,3 +296,73 @@
     break-inside: avoid;
   }
 }
+.arp .entry {
+  align-items: flex-end;
+  margin: 15px 0 24px;
+}
+.arp .entry label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  max-width: 100%;
+  color: #425772;
+}
+.arp .entry input[type="number"] {
+  width: 170px;
+}
+.arp .entry select {
+  width: 240px;
+}
+.arp aside {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: auto;
+}
+.arp aside a {
+  padding: 7px 13px;
+}
+.arp aside small {
+  font-size: 10px;
+  letter-spacing: 1.2px;
+}
+.arp [role="status"] {
+  color: #006951;
+}
+.arp td small {
+  white-space: normal;
+}
+.arp .scroll {
+  max-height: 68vh;
+}
+.arp th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+@media (max-width: 850px) {
+  .arp aside {
+    height: auto;
+    position: static;
+  }
+  .arp aside > div {
+    display: contents;
+  }
+  .arp aside small {
+    display: none;
+  }
+  .arp .entry label,
+  .arp .entry input,
+  .arp .entry select,
+  .arp .entry input[type="number"] {
+    width: 100%;
+  }
+}
+@media print {
+  .arp .scroll {
+    max-height: none;
+  }
+  .arp th {
+    position: static;
+  }
+}

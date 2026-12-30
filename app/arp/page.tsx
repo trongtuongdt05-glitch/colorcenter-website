@@ -1,24 +1,112 @@
 import "./arp.css";
 import { currentCrmUser, crmRoleNames } from "../../lib/crm-auth";
-import { allRows } from "../crm/data";
-import {
-  type Order,
-  type Payment,
-  type Expense,
-  vietnamDay,
-  dateLabel,
-  currency,
-  orderUrl,
-  projectAmounts,
-} from "../crm/model";
-import type { ExpenseSheet } from "../crm/expense-sheet-model";
-import { expenseProjectTotals } from "../crm/expense-projects";
-import type { Quote } from "./math";
+import { load, type Entry } from "./store";
+import { post } from "./actions";
 import Quotes from "./quotes";
+import { currency as cash, dateLabel as date, vietnamDay } from "./format";
+import type { ReactNode } from "react";
 export const metadata = {
-  title: "Color C · ARP",
+  title: "Color C ARP • Điều hành xưởng",
   robots: { index: false, follow: false },
 };
+const names: Record<string, string> = {
+  customer: "Khách hàng",
+  project: "Dự án",
+  order: "Đơn đặt hàng",
+  sign: "Hợp đồng",
+  change: "Phụ lục",
+  receipt: "Thu tiền",
+  expense: "Chi trực tiếp",
+  supplier: "Nhà cung cấp",
+  item: "Vật tư",
+  stockin: "Nhập kho",
+  stockout: "Xuất kho",
+  shift: "Chấm công",
+};
+const groups = [
+  ["TỔNG QUAN", "home"],
+  [
+    "KHÁCH HÀNG & BÁN HÀNG",
+    "customer",
+    "project",
+    "quotes",
+    "order",
+    "sign",
+    "change",
+  ],
+  ["TÀI CHÍNH", "debt", "receipt", "expense", "profit"],
+  ["KHO & MUA HÀNG", "item", "stockin", "stockout", "supplier"],
+  ["NHÂN SỰ", "shift"],
+];
+const labels: Record<string, string> = {
+  ...names,
+  home: "Tổng quan",
+  quotes: "Báo giá",
+  debt: "Công nợ",
+  profit: "Lãi lỗ công trình",
+};
+function table(cols: string[], rows: ReactNode[][]) {
+  return rows.length ? (
+    <div className="scroll">
+      <table>
+        <thead>
+          <tr>
+            {cols.map((c) => (
+              <th key={c}>{c}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={i}>
+              {r.map((v, j) => (
+                <td key={j}>{v}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  ) : (
+    <p>Chưa có dữ liệu.</p>
+  );
+}
+function field(name: string, title: string, type = "text", min?: number) {
+  return (
+    <label>
+      {title}
+      <input
+        name={name}
+        required
+        type={type}
+        maxLength={300}
+        min={min}
+        step={name === "qty" ? "0.001" : undefined}
+      />
+    </label>
+  );
+}
+function select(
+  name: string,
+  title: string,
+  options: { id: string; name: string }[],
+) {
+  return (
+    <label>
+      {title}
+      <select name={name} required defaultValue="">
+        <option value="" disabled>
+          {options.length ? "Chọn…" : "Chưa có dữ liệu"}
+        </option>
+        {options.map((x) => (
+          <option key={x.id} value={x.id}>
+            {x.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
 export default async function Page({
   searchParams,
 }: {
@@ -37,7 +125,7 @@ export default async function Page({
         <form action="/api/admin-session" method="post">
           {brand}
           <h1>Đăng nhập</h1>
-          <p>Dùng tài khoản CRM Color C</p>
+          <p>Hệ thống điều hành xưởng</p>
           <input type="hidden" name="area" value="arp" />
           <input
             name="email"
@@ -53,291 +141,431 @@ export default async function Page({
             placeholder="Mật khẩu"
             aria-label="Mật khẩu"
           />
-          {p.loi && (
-            <p role="alert">
-              {p.loi === "cau-hinh"
-                ? "Thiếu cấu hình Supabase."
-                : "Kiểm tra kết nối và tài khoản CRM."}
-            </p>
-          )}
+          {p.loi && <p role="alert">Kiểm tra kết nối và tài khoản Color C.</p>}
           <button>Đăng nhập →</button>
         </form>
       </main>
     );
   const staff = u.role === "staff",
     today = vietnamDay(new Date()),
-    month = today.slice(0, 7);
-  const tabs: Record<string, string> = {
-    home: "Tổng quan",
-    projects: "Dự án",
-    quotes: "Báo giá",
-    due: "Công nợ",
-    late: "Nợ quá hạn",
-    profit: "Lãi lỗ công trình",
-    tasks: "Việc quá hạn",
-  };
-  const tab = Object.hasOwn(tabs, p.tab) ? p.tab : "home";
-  const links = staff ? {} : tabs;
-  let body = (
-    <section>
-      <h2>Công việc của tôi</h2>
-      <a href="/crm/du-an">Xem việc được giao ↗</a>　
-      <a href="/crm/cham-cong">Chấm công ↗</a>
-    </section>
-  );
-  if (!staff) {
-    const [orders, pays, expenses, sheets, quotes] = await Promise.all([
-      allRows<Order>("crm_orders").catch(() => null),
-      allRows<Payment>("crm_payments", { paid_day: "lte." + today }).catch(
-        () => null,
-      ),
-      allRows<Expense>("crm_expenses", { expense_day: "lte." + today }).catch(
-        () => null,
-      ),
-      allRows<ExpenseSheet>("crm_expense_sheets", {
-        expense_day: "lte." + today,
-      }).catch(() => null),
-      allRows<Quote>("arp_quotes").catch(() => null),
-    ]);
-    const warning = (
-      <section role="alert">
-        Không tải đủ dữ liệu CRM. Kiểm tra kết nối và các bảng dự án, thu chi.
-      </section>
-    );
-    if (tab === "quotes")
-      body = quotes ? (
-        <Quotes
-          create={p.new === "1"}
-          pending={p.pending === "1"}
-          list={quotes.reverse()}
-          jobs={(orders || []).map(({ id, title, customer }) => ({
-            id,
-            title,
-            customer,
-          }))}
-          senior={u.role === "senior"}
-        />
-      ) : (
+    tab = staff ? "shift" : Object.hasOwn(labels, p.tab) ? p.tab : "home";
+  const db = await load(staff ? u.id : "").catch(() => null);
+  const render = () => {
+    if (!db)
+      return (
         <section role="alert">
-          Chưa đọc được báo giá. Kiểm tra kết nối và chạy supabase/arp.sql.
+          Chưa kết nối được dữ liệu ARP V2. Kiểm tra Supabase và chạy
+          supabase/arp.sql.
         </section>
       );
-    else if (!orders || !pays || !expenses || !sheets) body = warning;
-    else {
-      const costs = expenseProjectTotals(sheets, expenses),
-        paid = new Map<string, number>();
-      for (const a of pays)
-        paid.set(a.order_id, (paid.get(a.order_id) || 0) + a.amount);
-      const rows = orders
-        .map((o) => {
-          const collected = paid.get(o.id) || 0,
-            spent = costs.get(o.id)?.spent || 0,
-            due = Math.max(0, o.amount - collected);
-          return {
-            o,
-            collected,
-            spent,
-            due,
-            profit: projectAmounts(o, spent).company,
-            late: !!(due && o.payment_due && o.payment_due < today),
-            task: !o.task_done && !!o.task_due && o.task_due < today,
-          };
-        })
-        .sort(
-          (a, b) =>
-            Number(b.late) - Number(a.late) ||
-            b.o.closed_day.localeCompare(a.o.closed_day),
-        );
-      const shown = rows.filter(
-        (r) =>
-          (tab === "late"
-            ? r.late
-            : tab === "due"
-              ? r.due
-              : tab === "tasks"
-                ? r.task
-                : true) &&
-          [r.o.customer, r.o.title, r.o.order_code, r.o.phone]
-            .join(" ")
-            .toLowerCase()
-            .includes(String(p.q || "").toLowerCase()),
-      );
-      const sum = (fn: (r: (typeof rows)[number]) => number) =>
-        currency(rows.reduce((a, r) => a + fn(r), 0));
-      const cards = [
-        ["Giá trị dự án", sum((r) => r.o.amount), "?tab=projects"],
-        ["Còn phải thu", sum((r) => r.due), "?tab=due"],
-        [
-          "Đã thu tháng " + month.slice(5),
-          currency(
-            pays.reduce(
-              (s, a) => s + (a.paid_day.startsWith(month) ? a.amount : 0),
+    const { projects, contacts, entries, items, quotes } = db;
+    const contact = (id: string) =>
+      contacts.find((c) => c.id === id)?.name || "—";
+    const jobs = projects.map((x) => ({
+      ...x,
+      name: "DA-" + x.code + " · " + x.title,
+      customer: contact(x.customer),
+    }));
+    const project = (id: string) => jobs.find((j) => j.id === id)?.name || "—";
+    const sum = (es: Entry[], ...k: string[]) =>
+      es.reduce((s, e) => s + (k.includes(e.kind) ? e.amount : 0), 0);
+    const rows = jobs.map((j) => {
+      const es = entries.filter((e) => e.project === j.id),
+        total = sum(es, "order", "change"),
+        paid = sum(es, "receipt"),
+        spent = sum(es, "expense", "stockout");
+      return {
+        ...j,
+        total,
+        paid,
+        spent,
+        left: total - paid,
+        order: es.find((e) => e.kind === "order"),
+        signed: es.find((e) => e.kind === "sign"),
+      };
+    });
+    const stock = items.map((i) => {
+      const es = entries.filter((e) => e.item === i.id);
+      return {
+        ...i,
+        qty:
+          Math.round(
+            es.reduce(
+              (s, e) => s + (e.kind === "stockin" ? e.qty : -e.qty),
               0,
-            ),
-          ),
-          "/crm/tai-chinh",
-        ],
-        ["Lãi dự kiến", sum((r) => r.profit), "?tab=profit"],
-      ];
-      body = (
+            ) * 1000,
+          ) / 1000,
+        value: sum(es, "stockin") - sum(es, "stockout"),
+      };
+    });
+    const form = (fields: ReactNode, btn = "Lưu") => (
+      <form className="entry" action={post}>
+        <input type="hidden" name="token" value={crypto.randomUUID()} />
+        <input type="hidden" name="kind" value={tab} />
+        <input type="hidden" name="tab" value={tab} />
+        {fields}
+        <button>{btn}</button>
+      </form>
+    );
+    if (tab === "quotes")
+      return (
+        <Quotes
+          list={quotes}
+          jobs={jobs}
+          senior={u.role === "senior"}
+          create={p.new === "1"}
+          pending={p.pending === "1"}
+        />
+      );
+    if (tab === "customer" || tab === "supplier")
+      return (
+        <section>
+          <h2>Thêm {labels[tab].toLowerCase()}</h2>
+          {form(
+            <>
+              {field("name", "Tên")}
+              {field("phone", "Điện thoại", "tel")}
+              {field("address", "Địa chỉ")}
+            </>,
+          )}
+          {table(
+            [
+              "Tên",
+              "Điện thoại",
+              "Địa chỉ",
+              tab === "customer" ? "Số dự án" : "Giá trị nhập",
+            ],
+            contacts
+              .filter((c) => c.kind === tab)
+              .map((c) => [
+                c.name,
+                c.phone,
+                c.address,
+                tab === "customer"
+                  ? projects.filter((x) => x.customer === c.id).length
+                  : cash(
+                      sum(
+                        entries.filter((e) => e.supplier === c.id),
+                        "stockin",
+                      ),
+                    ),
+              ]),
+          )}
+        </section>
+      );
+    if (tab === "item")
+      return (
+        <section>
+          <h2>Danh mục vật tư</h2>
+          {form(
+            <>
+              {field("name", "Tên và quy cách")}
+              {field("unit", "Đơn vị")}
+              {field("minimum", "Tồn tối thiểu", "number", 0)}
+            </>,
+          )}
+          {table(
+            ["Vật tư", "ĐVT", "Tồn kho", "Tối thiểu", "Giá trị", "Trạng thái"],
+            stock.map((i) => [
+              i.name,
+              i.unit,
+              i.qty,
+              i.minimum,
+              cash(i.value),
+              i.qty <= i.minimum ? <b className="red">Cần nhập</b> : "Còn hàng",
+            ]),
+          )}
+        </section>
+      );
+    if (["project", "profit", "home", "debt"].includes(tab)) {
+      const ordered = rows.filter((x) => x.order),
+        month = entries.filter((e) => e.day.startsWith(today.slice(0, 7)));
+      const visible = (
+        tab === "project"
+          ? rows
+          : tab === "debt"
+            ? ordered.filter((x) => x.left > 0 && (!p.late || x.due < today))
+            : ordered
+      ).filter((x) =>
+        (x.name + " " + x.customer)
+          .toLowerCase()
+          .includes(String(p.q || "").toLowerCase()),
+      );
+      const cards = [
+        ["order", "Giá trị đơn và phụ lục", sum(entries, "order", "change")],
+        ["debt", "Công nợ chưa thu", ordered.reduce((s, x) => s + x.left, 0)],
+        ["receipt", "Đã thu tháng này", sum(month, "receipt")],
+        ["expense", "Chi trực tiếp tháng này", sum(month, "expense")],
+      ] as const;
+      return (
         <>
           {tab === "home" && (
             <>
               <div className="hero">
                 <div>
-                  {dateLabel(today)}
-                  <h1>Xin chào, {u.name}</h1>Hôm nay có{" "}
-                  {rows.filter((r) => r.task).length} công việc quá hạn.
+                  {date(today)}
+                  <h1>Xin chào, {u.name}</h1>
+                  {jobs.length} dự án · {ordered.length} đơn hàng
                 </div>
-                <a href="?tab=quotes&new=1">＋ Lập báo giá</a>
+                <a href="?tab=customer">＋ Thêm khách hàng</a>
               </div>
               <div className="cards">
-                {cards.map(([k, v, url]) => (
-                  <a key={k} href={url}>
+                {cards.map(([t, k, v]) => (
+                  <a key={t} href={"?tab=" + t}>
                     {k}
-                    <b>{v}</b>
+                    <b>{cash(v)}</b>
                   </a>
                 ))}
               </div>
               <div className="flags">
-                <a href="?tab=late">
-                  Nợ quá hạn · {rows.filter((r) => r.late).length}
-                </a>
-                <a href="?tab=tasks">
-                  Việc quá hạn · {rows.filter((r) => r.task).length}
+                <a href="?tab=debt&late=1">
+                  Nợ quá hạn ·{" "}
+                  {ordered.filter((x) => x.left && x.due < today).length}
                 </a>
                 <a href="?tab=quotes&pending=1">
                   Chờ duyệt ·{" "}
-                  {quotes
-                    ? quotes.filter((q) => q.state === "Chờ duyệt").length
-                    : "Chưa kết nối báo giá"}
+                  {quotes.filter((q) => q.state === "Chờ duyệt").length}
+                </a>
+                <a href="?tab=item">
+                  Vật tư cần nhập ·{" "}
+                  {stock.filter((i) => i.qty <= i.minimum).length}
                 </a>
               </div>
             </>
           )}
+          {tab === "project" && (
+            <section>
+              <h2>Tạo dự án</h2>
+              {form(
+                <>
+                  {select(
+                    "customer",
+                    "Khách hàng",
+                    contacts.filter((c) => c.kind === "customer"),
+                  )}
+                  {field("name", "Tên công trình")}
+                  {field("address", "Địa chỉ thi công")}
+                  {field("due", "Hạn thu tiền", "date")}
+                </>,
+              )}
+              <a href="?tab=quotes&new=1">＋ Lập báo giá</a>
+            </section>
+          )}
           <section>
             <div className="bar">
               <h2>
-                {tab === "home" ? "Theo dõi công trình" : tabs[tab]} ·{" "}
-                {shown.length}
+                {tab === "home" ? "Theo dõi đơn hàng" : labels[tab]} ·{" "}
+                {visible.length}
               </h2>
               <form>
                 <input type="hidden" name="tab" value={tab} />
+                {p.late && <input type="hidden" name="late" value="1" />}
                 <input
-                  placeholder="Tên, mã, khách, điện thoại"
                   name="q"
+                  placeholder="Công trình, khách hàng"
                   defaultValue={p.q}
                 />
                 <button>Tìm</button>
               </form>
-              <a href="/crm/du-an">Quản lý dự án ↗</a>
             </div>
-            <div className="scroll">
-              <table>
-                <thead>
-                  <tr>
-                    {[
-                      "Công trình / Khách hàng",
-                      "Trạng thái",
-                      tab === "tasks" ? "Việc cần làm" : "Hạn thu",
-                      "Giá trị",
-                      "Đã thu",
-                      "Còn lại",
-                      "Chi phí",
-                      "Lãi dự kiến",
-                    ].map((x) => (
-                      <th key={x}>{x}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {shown.map(({ o, collected, spent, due, profit, late }) => (
-                    <tr key={o.id}>
-                      <td>
-                        <a href={orderUrl(o.id)}>{o.title} ↗</a>
-                        <small>{o.customer}</small>
-                      </td>
-                      <td>{o.status}</td>
-                      <td className={late ? "red" : ""}>
-                        {tab === "tasks"
-                          ? o.next_task + " · " + dateLabel(o.task_due!)
-                          : o.payment_due
-                            ? dateLabel(o.payment_due)
-                            : "—"}
-                      </td>
-                      {[o.amount, collected, due, spent, profit].map((n, i) => (
-                        <td
-                          key={i}
-                          className={n < 0 || (i === 2 && late) ? "red" : ""}
-                        >
-                          {currency(n)}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {!shown.length && <p>Không có công trình phù hợp.</p>}
+            {table(
+              [
+                "Công trình",
+                "Khách hàng",
+                "Trạng thái",
+                "Hạn thu",
+                "Giá trị",
+                "Đã thu",
+                "Còn lại",
+                "Chi phí",
+                "Chênh lệch",
+              ],
+              visible.map((r) => [
+                <>
+                  {r.name}
+                  <small>{r.address}</small>
+                </>,
+                r.customer,
+                r.signed ? "Đã ký" : r.order ? "Đặt hàng" : "Dự án",
+                <span className={r.left && r.due < today ? "red" : ""}>
+                  {date(r.due)}
+                </span>,
+                cash(r.total),
+                cash(r.paid),
+                cash(r.left),
+                cash(r.spent),
+                <b className={r.total < r.spent ? "red" : ""}>
+                  {cash(r.total - r.spent)}
+                </b>,
+              ]),
+            )}
             <p>
-              Lãi dự kiến = giá trị dự án − chi phí ghi nhận − hoa hồng quản lý.
-              Chưa trừ thuế TNDN.
+              Chênh lệch tạm tính theo tổng đơn gồm VAT và phụ lục, trừ chi trực
+              tiếp và giá vốn xuất kho. Giờ công chưa quy đổi thành tiền.
             </p>
           </section>
         </>
       );
     }
-  }
+    const available = quotes.filter(
+      (q) =>
+        q.state === "Đã duyệt" &&
+        rows.some((j) => j.id === q.project_id && !j.order),
+    );
+    const eligible = rows.filter((r) =>
+      tab === "sign"
+        ? r.order && !r.signed
+        : tab === "receipt"
+          ? r.left > 0
+          : tab === "change"
+            ? r.signed
+            : true,
+    );
+    const history = entries.filter((e) => e.kind === tab);
+    const stockTab = ["stockin", "stockout"].includes(tab);
+    return (
+      <>
+        <section>
+          <h2>{labels[tab]}</h2>
+          {tab === "order" && (
+            <p>
+              Chọn báo giá đã duyệt có gắn dự án. Mỗi dự án chốt một đơn. Với
+              báo giá cũ, nhân bản và chọn dự án trước khi gửi duyệt.
+            </p>
+          )}
+          {tab === "expense" && (
+            <p>
+              Chỉ nhập chi phí ngoài kho. Vật tư xuất kho đã tự tính vào công
+              trình.
+            </p>
+          )}
+          {tab === "stockout" && (
+            <p>
+              Giá vốn tính theo đơn giá bình quân tồn tại thời điểm ghi phiếu.
+            </p>
+          )}
+          {tab === "order"
+            ? available.map((q) => (
+                <div key={q.id}>
+                  {form(
+                    <>
+                      <input
+                        type="hidden"
+                        name="project"
+                        value={q.project_id!}
+                      />
+                      <input type="hidden" name="quote" value={q.id} />
+                      <input type="hidden" name="note" value={"BG-" + q.id} />
+                      <b>
+                        BG-{q.id} · {project(q.project_id!)} · {cash(q.total)}
+                      </b>
+                    </>,
+                    "Chốt đơn",
+                  )}
+                </div>
+              ))
+            : form(
+                <>
+                  {tab !== "stockin" && select("project", "Dự án", eligible)}
+                  {stockTab &&
+                    select(
+                      "item",
+                      "Vật tư",
+                      stock.map((i) => ({
+                        ...i,
+                        name: i.name + " · " + i.qty + " " + i.unit,
+                      })),
+                    )}
+                  {tab === "stockin" &&
+                    select(
+                      "supplier",
+                      "Nhà cung cấp",
+                      contacts.filter((c) => c.kind === "supplier"),
+                    )}
+                  {(stockTab || tab === "shift") &&
+                    field(
+                      "qty",
+                      tab === "shift" ? "Số giờ" : "Số lượng",
+                      "number",
+                      0.001,
+                    )}
+                  {["stockin", "expense", "receipt", "change"].includes(tab) &&
+                    field(
+                      "amount",
+                      tab === "change"
+                        ? "Tăng (+) / giảm (−) đ"
+                        : "Tổng tiền (đ)",
+                      "number",
+                      tab === "change" ? undefined : 1,
+                    )}
+                  <label>
+                    Ngày
+                    <input
+                      type="date"
+                      name="day"
+                      required
+                      defaultValue={today}
+                      max={today}
+                    />
+                  </label>
+                  {field(
+                    "note",
+                    tab === "sign" ? "Số hợp đồng đã ký" : "Nội dung",
+                  )}
+                </>,
+              )}
+          {tab === "order" && !available.length && (
+            <a href="?tab=quotes">Mở báo giá →</a>
+          )}
+        </section>
+        <section>
+          <h2>Lịch sử · {history.length}</h2>
+          {table(
+            [
+              "Ngày",
+              tab === "stockin" ? "Nhà cung cấp" : "Dự án",
+              ...(stockTab ? ["Vật tư"] : []),
+              "Nội dung",
+              "Người ghi",
+              ...(stockTab || tab === "shift" ? ["SL / giờ"] : []),
+              ...(tab === "shift" || tab === "sign" ? [] : ["Giá trị"]),
+            ],
+            history.map((e) => [
+              date(e.day),
+              e.supplier ? contact(e.supplier) : project(e.project),
+              ...(stockTab ? [items.find((i) => i.id === e.item)?.name] : []),
+              e.note,
+              e.actor,
+              ...(stockTab || tab === "shift" ? [e.qty] : []),
+              ...(tab === "shift" || tab === "sign" ? [] : [cash(e.amount)]),
+            ]),
+          )}
+        </section>
+      </>
+    );
+  };
   return (
     <main className="arp shell">
       <aside>
         {brand}
-        {Object.entries(links).map(([id, label]) => (
-          <a className={tab === id ? "on" : ""} key={id} href={"?tab=" + id}>
-            {label}
-          </a>
-        ))}
-        <small>COLOR C CRM ↗</small>
-        {(staff
-          ? ["du-an", "cham-cong", "so-quy"]
-          : [
-              "khach-hang",
-              "du-an",
-              "lich-thi-cong",
-              "so-chi",
-              "so-quy",
-              "tai-chinh",
-              "kho",
-              "nhan-vien",
-              "cham-cong",
-              "luong",
-              ...(u.role === "senior" ? ["tai-khoan"] : []),
-            ]
-        ).map((k, i) => (
-          <a key={k} href={"/crm/" + k}>
-            {
-              (staff
-                ? ["Công việc", "Chấm công", "Sổ quỹ"]
-                : [
-                    "Khách hàng",
-                    "Quản lý dự án",
-                    "Lịch thi công",
-                    "Sổ chi",
-                    "Sổ quỹ",
-                    "Tài chính",
-                    "Kho vật tư",
-                    "Nhân viên",
-                    "Chấm công",
-                    "Bảng lương",
-                    "Tài khoản",
-                  ])[i]
-            }
-          </a>
+        {(staff ? [groups[4]] : groups).map(([title, ...tabs]) => (
+          <div key={title}>
+            <small>{title}</small>
+            {tabs.map((t) => (
+              <a
+                key={t}
+                className={tab === t ? "on" : ""}
+                href={"/arp?tab=" + t}
+              >
+                {labels[t]}
+              </a>
+            ))}
+          </div>
         ))}
       </aside>
       <article>
         <header>
-          <b>{staff ? "Nhân viên" : tabs[tab]}</b>
+          <b>{labels[tab]}</b>
           <span>{crmRoleNames[u.role]}</span>
           <form action="/api/admin-session" method="post">
             <input type="hidden" name="area" value="arp" />
@@ -346,7 +574,14 @@ export default async function Page({
             </button>
           </form>
         </header>
-        {body}
+        {p.error && (
+          <section role="alert">
+            Chưa lưu. Kiểm tra thông tin, phiếu trùng, số dư công nợ hoặc tồn
+            kho.
+          </section>
+        )}
+        {p.ok && <p role="status">Đã lưu thành công.</p>}
+        {render()}
       </article>
     </main>
   );

@@ -51,11 +51,23 @@ export async function save(
         )
       )
         return "Kiểm tra kích thước và chiết khấu.";
-      const order_id = order ? z.string().uuid().parse(order) : null;
+      const project_id = order ? z.string().uuid().parse(order) : null;
+      if (project_id) {
+        const [j] = await records<{
+          title: string;
+          arp_contacts: { name: string };
+        }>("arp_projects?select=title,arp_contacts(name)&id=eq." + project_id);
+        if (
+          !j ||
+          data.customer !== j.arp_contacts.name ||
+          data.title !== j.title
+        )
+          return "Kiểm tra lại khách hàng và dự án.";
+      }
       await records(
         "arp_quotes",
         mutation("POST", {
-          order_id,
+          project_id,
           data,
           total,
           author: u.id,
@@ -95,4 +107,86 @@ export async function save(
   } catch {
     return "Không lưu được. Kiểm tra các dòng báo giá và cấu hình Supabase.";
   }
+}
+
+import { redirect } from "next/navigation";
+import { vietnamDay } from "./format";
+export async function post(f: FormData) {
+  const u = await currentCrmUser();
+  if (!u) redirect("/arp");
+  const s = (k: string) => String(f.get(k) || "").trim();
+  const kind = s("kind"),
+    tab = encodeURIComponent(s("tab"));
+  if (u.role === "staff" && kind !== "shift") redirect("/arp");
+  const base = { id: z.string().uuid().parse(s("token")), author: u.id };
+  try {
+    const uuid = (k: string) => z.string().uuid().parse(s(k));
+    const write = (table: string, obj: object) =>
+      records("arp_" + table, mutation("POST", { ...base, ...obj }));
+    const name = () => label.parse(s("name"));
+    const qty = () =>
+      z
+        .number()
+        .positive()
+        .max(1e6)
+        .parse(Number(s("qty")));
+    if (kind === "customer" || kind === "supplier")
+      await write("contacts", {
+        kind,
+        name: name(),
+        phone: s("phone").slice(0, 40),
+        address: s("address").slice(0, 400),
+      });
+    else if (kind === "project")
+      await write("projects", {
+        title: name(),
+        customer: uuid("customer"),
+        due: s("due"),
+        address: s("address").slice(0, 400),
+      });
+    else if (kind === "item")
+      await write("items", {
+        name: name(),
+        unit: label.parse(s("unit")),
+        minimum: dim.parse(Number(s("minimum"))),
+      });
+    else {
+      const day = s("day") || vietnamDay(new Date());
+      if (day > vietnamDay(new Date())) throw Error();
+      const amount = ["expense", "receipt", "stockin", "change"].includes(kind)
+        ? z
+            .number()
+            .int()
+            .min(kind === "change" ? -1e12 : 1)
+            .max(1e12)
+            .refine((x) => x !== 0)
+            .parse(Number(s("amount")))
+        : 0;
+      const n = ["stockin", "stockout", "shift"].includes(kind) ? qty() : 0;
+      if (kind === "shift" && n > 24) throw Error();
+      await write("events", {
+        kind,
+        day,
+        amount,
+        qty: n,
+        actor: u.name,
+        note: label.parse(s("note")),
+        project: kind === "stockin" ? null : uuid("project"),
+        item: ["stockin", "stockout"].includes(kind) ? uuid("item") : null,
+        supplier: kind === "stockin" ? uuid("supplier") : null,
+        quote:
+          kind === "order"
+            ? z
+                .number()
+                .positive()
+                .int()
+                .parse(Number(s("quote")))
+            : null,
+      });
+    }
+  } catch {
+    redirect("/arp?tab=" + tab + "&error=1");
+  }
+  revalidatePath("/arp");
+  redirect("/arp?tab=" + tab + "&ok=1");
 }

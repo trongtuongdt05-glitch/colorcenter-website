@@ -17,7 +17,7 @@ export type Detail = {
 };
 export type Quote = {
   id: number;
-  order_id: string | null;
+  project_id: string | null;
   data: Detail;
   total: number;
   state: string;

@@ -1,11 +1,10 @@
-# Color C ARP · bản 1
+# Color C ARP V2
 
-Source đầy đủ. Khi ghép vào nhánh mới hơn, chỉ cần app/arp/, supabase/arp.sql, Tests/arp.mjs và thay đổi area=arp trong app/api/admin-session/route.ts. So sánh route trước khi ghép. Không cần thay đổi next.config.ts hay package.json.
+Áp dụng lên source Color Center (8) hoặc V1. Giải nén, kéo app, supabase, Tests và ARP-README.md vào thư mục gốc GitHub. File app/api/admin-session/route.ts giữ xử lý đăng nhập V1, đối chiếu nếu đã sửa riêng. Không cần chạy SQL của CRM.
 
-1. Dùng dự án Supabase hiện có của CRM. Cần CRM hoạt động với crm_orders, crm_payments, crm_expenses và crm_expense_sheets. Trong SQL Editor chạy supabase/arp.sql một lần. Script tạo bảng báo giá riêng, không nhập dữ liệu mẫu.
-2. Giữ SUPABASE_URL, SUPABASE_SECRET_KEY (chỉ máy chủ), SUPABASE_PUBLISHABLE_KEY, ADMIN_EMAIL như CRM. Không đưa khóa vào Git.
-3. Dùng Node 22.18+ dòng 22, npm ci, npm run check, node Tests/arp.mjs, npm run build. Đẩy nhánh lên GitHub, kiểm tra Vercel Preview trước khi phát hành /arp. Đăng nhập và đăng xuất dùng chung phiên CRM.
-4. Thử với quản lý tạo báo giá, nhập 5000 × 1200 mm, 1 tấm tính theo m², đơn giá 1,000,000. Kết quả trước thuế 6,000,000. Lưu nháp, xem cảnh báo in, gửi duyệt. Quản lý cấp cao duyệt hoặc trả lại. Dùng Nhân bản khi cần chỉnh nội dung. In qua trình duyệt và chọn Lưu PDF. Nhân viên chỉ có lối vào công việc, chấm công và sổ quỹ CRM.
-5. So sánh công nợ theo từng dự án với phiếu thu đến ngày hiện tại. Lãi dự kiến dùng công thức CRM, không phải báo cáo thuế. Dashboard chỉ riêng thẻ đã thu theo tháng, các số khác tổng hợp toàn bộ dự án. Báo giá lưu độc lập, chưa tự chuyển đơn hoặc ghi nhận doanh thu. Các liên kết CRM mở giao diện hiện có. Chưa có quản lý phụ lục, hồ sơ hóa đơn, nhà cung cấp riêng trong ARP.
-
-Nếu không dùng ARP nữa, hoàn nguyên các file ứng dụng trong Git. Giữ bảng arp_quotes để bảo toàn báo giá.
+1. Sao lưu trước khi nâng cấp. Trong Supabase SQL Editor chạy toàn bộ supabase/arp.sql V2 trên cùng dự án Auth. Có thể chạy lại. Script gỡ khóa ngoại V1 tới crm_orders, giữ mã cũ nếu có, không xóa dữ liệu. Báo giá V1 không tự gắn với công trình mới. Muốn sử dụng lại hãy nhân bản, chọn dự án ARP và duyệt lại.
+2. Giữ SUPABASE_URL, SUPABASE_SECRET_KEY, SUPABASE_PUBLISHABLE_KEY và ADMIN_EMAIL trên Vercel. Giữ tài khoản Supabase Auth và app_metadata gồm crm_role, crm_name. Giữ lib/crm-auth.ts, lib/admin-auth.ts, lib/supabase.ts, lib/colorcenter-server.ts và app/api/admin-session. Không đưa khóa bí mật lên GitHub. Phiên đăng nhập dùng chung.
+3. Kiểm tra Vercel Preview /arp trước khi chuyển production. Gói không xóa app/crm và không khóa truy cập trang cũ. Khi ngừng CRM, lưu bản sao trước khi bỏ app/crm. Giữ các file dùng chung ở bước 2. Kiểm tra cả các liên kết cũ và rewrite /crm trong next.config.ts. Việc bỏ màn hình tài khoản CRM sẽ cần quản trị tài khoản qua Supabase Auth và duy trì app_metadata bằng công cụ quản trị máy chủ.
+4. Thử quản lý tạo khách, dự án, chọn dự án khi lập báo giá, gửi duyệt. Quản lý cấp cao duyệt. Chốt đơn, thu cọc, ghi số hợp đồng đã ký, phụ lục tăng giảm, thu tiếp. Một dự án một đơn và một hợp đồng. Hạn thu dùng ngày trên dự án. Phiếu đã ghi chưa hỗ trợ sửa/hủy. Hợp đồng là sổ theo dõi, chưa sinh văn bản.
+5. Tạo nhà cung cấp và vật tư. Nhập kho bằng tổng tiền lô, xuất theo số lượng. Giá vốn bình quân tại lúc ghi, không tính lại theo ngày hồi tố. Không ghi lặp chi phí vật tư đã xuất vào Chi trực tiếp. Chênh lệch là chỉ số quản trị sơ bộ, chưa tính công tự động hay tách thuế.
+6. Nhân viên thấy tên/mã dự án để chọn chấm giờ và chỉ xem lịch sử cá nhân. Một dòng mỗi dự án mỗi người mỗi ngày. Chưa có duyệt công, bảng lương, phân công riêng và quản trị tài khoản trong ARP. Quản lý và cấp cao cùng xem dữ liệu vận hành. Chỉ cấp cao duyệt báo giá.

@@ -1,6 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
-import { currency, vietnamDay, dateLabel } from "../crm/model";
+import { currency, vietnamDay, dateLabel } from "./format";
 import { type Quote, type Detail, quantity, amount, totals } from "./math";
 import { save } from "./actions";
 const blank = { name: "", w: 0, h: 0, n: 1, unit: "m²", price: 0 };
@@ -48,7 +48,7 @@ export default function Quotes({
   }
   function open(x?: Quote, copy = false) {
     set(x?.data || empty);
-    link(x?.order_id || "");
+    link(x?.project_id || "");
     view(copy ? 0 : x?.id || 0);
     editing(copy || !x);
     warn("");
@@ -155,6 +155,7 @@ export default function Quotes({
           {(["customer", "title"] as const).map((k) => (
             <input
               key={k}
+              readOnly={!!job}
               placeholder={k === "title" ? "Công trình" : "Khách hàng"}
               value={d[k]}
               onChange={(e) => set({ ...d, [k]: e.target.value })}

@@ -1,0 +1,58 @@
+import { records } from "../../lib/supabase";
+import type { Quote } from "./math";
+export type Contact = {
+  id: string;
+  kind: string;
+  name: string;
+  phone: string;
+  address: string;
+};
+export type Project = {
+  id: string;
+  code: number;
+  title: string;
+  customer: string;
+  address: string;
+  due: string;
+};
+export type Item = { id: string; name: string; unit: string; minimum: number };
+export type Entry = {
+  id: string;
+  kind: string;
+  project: string;
+  actor: string;
+  amount: number;
+  qty: number;
+  item: string;
+  supplier: string;
+  note: string;
+  day: string;
+  quote: number;
+  created_at: string;
+};
+async function read<T>(table: string, filter = "") {
+  const out: T[] = [];
+  for (let offset = 0; ; offset += 200) {
+    const batch = await records<T>(
+      "arp_" + table + "?order=id.asc&limit=200&offset=" + offset + filter,
+    );
+    out.push(...batch);
+    if (batch.length < 200) return out;
+  }
+}
+export async function load(staff: string) {
+  const [projects, contacts, items, entries, quotes] = await Promise.all([
+    read<Project>("projects", staff ? "&select=id,code,title" : ""),
+    staff ? [] : read<Contact>("contacts"),
+    staff ? [] : read<Item>("items"),
+    read<Entry>("events", staff ? "&kind=eq.shift&author=eq." + staff : ""),
+    staff ? [] : read<Quote>("quotes"),
+  ]);
+  return {
+    projects: projects.sort((a, b) => b.code - a.code),
+    contacts,
+    items,
+    entries: entries.sort((a, b) => b.created_at.localeCompare(a.created_at)),
+    quotes: quotes.reverse(),
+  };
+}

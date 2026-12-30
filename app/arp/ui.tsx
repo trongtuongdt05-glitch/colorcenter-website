@@ -7,6 +7,11 @@ const paths: Record<string, string> = {
   times: "M3 5h18v16H3zM3 11h18M9 11v10M15 11v10M3 16h18M8 3v4m8-4v4",
   annual: "M3 21h18M5 17v-5m7 5V8m7 9V3M4 8l7-5",
   payable: "M3 6h18v14H3zM3 11h18m-6 4h3M5 3h14",
+  search: "M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0M16 16l6 6",
+  alerts: "M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 3 4 0M12 1v2",
+  docs: "M3 5h7l2 3h9v13H3zM8 13h8m-8 4h5",
+  edit: "M3 17l13-13 4 4L7 21H3zM14 6l4 4",
+  finance: "M3 4v16h18M7 16v-5m5 5V5m5 11V8",
   home: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   customer:
     "M15 21v-2a6 5 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 4q6 4 0 7m0 4q5 1 4 6",

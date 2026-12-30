@@ -1,0 +1,75 @@
+.arp .find7 {
+  margin: 16px 0;
+  display: flex;
+  gap: 10px;
+}
+.arp .find7 input:not([type="hidden"]) {
+  flex: 1;
+  min-width: 160px;
+}
+.arp .shortcut7 {
+  background: #eef3f8;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 10px;
+}
+.arp .shortcut7:hover {
+  background: #ffe6d4;
+}
+.arp .trend7 {
+  display: grid;
+  grid-template-columns: 54px 1fr minmax(76px, auto);
+  gap: 12px;
+  align-items: center;
+  padding: 9px 0;
+  border-top: 1px solid #edf0f4;
+}
+.arp .trend7 > div > div {
+  height: 9px;
+  background: #f08943;
+  margin: 4px 0;
+  border-radius: 0 6px 6px 0;
+}
+.arp .trend7 small {
+  font-size: 11px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.arp .hero form input {
+  color: #153550;
+}
+.arp .line4 details form {
+  display: grid;
+  gap: 5px;
+  padding: 10px;
+}
+.arp .line4 details label {
+  display: grid;
+}
+.arp .line4 > div {
+  min-width: 0;
+}
+.arp .line4 a {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 850px) {
+  .arp .shortcut7 {
+    padding: 7px;
+    font-size: 11px;
+  }
+  .arp .find7 select,
+  .arp input[type="file"] {
+    max-width: 100%;
+    width: 100%;
+  }
+  .arp .trend7 {
+    gap: 6px;
+    grid-template-columns: 42px 1fr minmax(80px, auto);
+  }
+  .arp .find7 select {
+    min-width: 0;
+  }
+}
+.arp .cards a b.late4{color:#b23523}.arp .split4+p{font-size:13px;margin-top:17px}

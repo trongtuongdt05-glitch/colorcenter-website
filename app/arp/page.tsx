@@ -1,3 +1,4 @@
+import { Ops, notices } from "./ops";
 import { Payroll } from "./payroll";
 import type { Rate } from "./pay-model";
 import { Files } from "./files";
@@ -7,6 +8,7 @@ import "./arp.css";
 import "./v4.css";
 import "./v5.css";
 import "./v6.css";
+import "./v7.css";
 import { Modules, Revise } from "./modules";
 
 import { currentCrmUser, crmRoleNames } from "../../lib/crm-auth";
@@ -45,7 +47,7 @@ const groups = [
     "change",
     "files",
   ],
-  ["ĐIỀU HÀNH", "tasks"],
+  ["ĐIỀU HÀNH", "search", "alerts", "tasks", "docs"],
   [
     "TÀI CHÍNH",
     "debt",
@@ -55,13 +57,19 @@ const groups = [
     "profit",
     "report",
     "annual",
+    "finance",
   ],
   ["KHO & MUA HÀNG", "item", "stockin", "stockout", "supplier", "payable"],
   ["NHÂN SỰ", "team", "shift", "times", "pay"],
-  ["HỆ THỐNG", "audit", "accounts"],
+  ["HỆ THỐNG", "edit", "audit", "accounts"],
 ];
 const labels: Record<string, string> = {
   ...names,
+  search: "Tìm kiếm",
+  alerts: "Nhắc việc",
+  docs: "Kho tài liệu",
+  finance: "Tổng hợp tài chính",
+  edit: "Sửa dữ liệu",
   annual: "Kết quả năm",
   team: "Hồ sơ nhân viên",
   times: "Bảng công tháng",
@@ -183,14 +191,14 @@ export default async function Page({
   const staff = u.role === "staff",
     today = vietnamDay(new Date()),
     allowed = staff
-      ? [["CÁ NHÂN", "tasks", "shift", "times", "pay"]]
+      ? [["CÁ NHÂN", "search", "alerts", "tasks", "shift", "times", "pay"]]
       : groups
           .map(([title, ...tabs]) => [
             title,
             ...tabs.filter((t) =>
               t === "accounts"
                 ? u.owner
-                : t === "audit" || t === "team"
+                : t === "edit" || t === "audit" || t === "team"
                   ? u.role === "senior"
                   : true,
             ),
@@ -205,6 +213,9 @@ export default async function Page({
       ? p.month
       : today.slice(0, 7);
   const db = await load(staff ? u.id : "").catch(() => null);
+  const notices7 = db
+    ? await notices(db, staff ? u.email.toLowerCase() : "", today)
+    : { tasks: null, alerts: [] };
   const rates =
     tab === "shift" && u.role === "senior"
       ? await read<Rate>("staff_rates").catch(() => [])
@@ -218,6 +229,27 @@ export default async function Page({
         </section>
       );
     const { projects, contacts, entries, items, quotes } = db;
+    if (["search", "alerts", "finance", "docs", "edit"].includes(tab))
+      return (
+        <Ops
+          {...{
+            db,
+            p,
+            tab,
+            today,
+            month,
+            staff,
+            senior: u.role === "senior",
+            ...notices7,
+          }}
+        />
+      );
+    const editable = (kind: string, id: string, name: string) =>
+      u.role === "senior" ? (
+        <a href={"?tab=edit&kind=" + kind + "&id=" + id}>{name} ✎</a>
+      ) : (
+        name
+      );
     if (["times", "pay", "annual", "team", "payable"].includes(tab))
       return <Payroll {...{ tab, u, entries, contacts, month, today, p }} />;
     if (["tasks", "invoices", "report", "audit", "accounts"].includes(tab))
@@ -314,6 +346,7 @@ export default async function Page({
       return (
         <section>
           <h2>{labels[tab]}</h2>
+          {p.focus && <a href={"?tab=" + tab}>Xem tất cả ↗</a>}
           {form(
             <>
               {field("name", "Tên")}
@@ -329,9 +362,9 @@ export default async function Page({
               tab === "customer" ? "Số dự án" : "Giá trị nhập",
             ],
             contacts
-              .filter((c) => c.kind === tab)
+              .filter((c) => c.kind === tab && (!p.focus || p.focus === c.id))
               .map((c) => [
-                c.name,
+                editable(tab, c.id, c.name),
                 c.phone,
                 c.address,
                 tab === "customer"
@@ -350,6 +383,7 @@ export default async function Page({
       return (
         <section>
           <h2>Danh mục vật tư</h2>
+          {p.focus && <a href="?tab=item">Xem tất cả ↗</a>}
           {form(
             <>
               {field("name", "Tên và quy cách")}
@@ -359,14 +393,20 @@ export default async function Page({
           )}
           {table(
             ["Vật tư", "ĐVT", "Tồn kho", "Tối thiểu", "Giá trị", "Trạng thái"],
-            stock.map((i) => [
-              i.name,
-              i.unit,
-              i.qty,
-              i.minimum,
-              cash(i.value),
-              i.qty <= i.minimum ? <b className="red">Cần nhập</b> : "Còn hàng",
-            ]),
+            stock
+              .filter((i) => !p.focus || p.focus === i.id)
+              .map((i) => [
+                editable("item", i.id, i.name),
+                i.unit,
+                i.qty,
+                i.minimum,
+                cash(i.value),
+                i.qty <= i.minimum ? (
+                  <b className="red">Cần nhập</b>
+                ) : (
+                  "Còn hàng"
+                ),
+              ]),
           )}
         </section>
       );
@@ -454,6 +494,7 @@ export default async function Page({
                 </section>
               </div>
               <div className="flags">
+                <a href="?tab=finance">Tổng hợp tài chính ↗</a>
                 <a href="?tab=shift">
                   Ca chờ duyệt ·{" "}
                   {
@@ -525,7 +566,10 @@ export default async function Page({
               visible.map((r) => [
                 <>
                   <a href={"?tab=project&detail=" + r.id}>{r.name} ↗</a>
-                  <small>{r.address}</small>
+                  <small>
+                    {r.address}{" "}
+                    {u.role === "senior" && editable("project", r.id, "Sửa")}
+                  </small>
                 </>,
                 r.customer,
                 r.signed ? "Đã ký" : r.order ? "Đặt hàng" : "Dự án",
@@ -575,6 +619,7 @@ export default async function Page({
       <>
         <section>
           <h2>{labels[tab]}</h2>
+          {p.focus && <a href={"?tab=" + tab}>Xem tất cả ↗</a>}
           {tab === "order" && (
             <p>
               Chọn báo giá đã duyệt có gắn dự án. Mỗi dự án chốt một đơn. Với
@@ -774,6 +819,13 @@ export default async function Page({
             alt="Color C"
           />
           <b>{labels[tab]}</b>
+          <a className="shortcut7" aria-label="Tìm kiếm" href="?tab=search">
+            <Icon name="search" />
+          </a>
+          <a className="shortcut7" aria-label="Nhắc việc" href="?tab=alerts">
+            <Icon name="alerts" />
+            {notices7.alerts.length}
+          </a>
           <span>
             {u.name} · {crmRoleNames[u.role]}
           </span>
@@ -784,6 +836,17 @@ export default async function Page({
             </button>
           </form>
         </header>
+        {p.stale && (
+          <section role="alert">
+            Chưa lưu. Tải lại bản ghi để kiểm tra thay đổi và cấu hình SQL V7.
+          </section>
+        )}
+        {p.fileError && (
+          <section role="alert">
+            Chưa lưu tài liệu. Chọn một file PDF, JPG hoặc PNG tối đa 4 MB hoặc
+            một liên kết HTTPS. Kiểm tra cấu hình kho V7.
+          </section>
+        )}
         {p.failed && (
           <section role="alert">
             Chưa lưu. Kiểm tra kỳ lương, ngày, số dư và cấu hình SQL V6.

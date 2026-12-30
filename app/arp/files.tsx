@@ -389,7 +389,10 @@ export async function Files({
         )}
       </section>
       <section>
-        <h2>Hóa đơn và chứng từ</h2>
+        <div className="bar">
+          <h2>Hóa đơn và chứng từ</h2>
+          <a href={"?tab=docs&job=" + r.id}>Kho tài liệu ↗</a>
+        </div>
         {invoices === null ? (
           <p role="alert">Không tải được hóa đơn.</p>
         ) : invoices.length ? (

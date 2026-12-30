@@ -85,7 +85,15 @@ function grid(head: string[], rows: ReactNode[][]) {
     <p>Chưa có dữ liệu trong kỳ này.</p>
   );
 }
-export function Revise({ e, tab }: { e: Entry; tab: string }) {
+export function Revise({
+  e,
+  tab,
+  profile,
+}: {
+  e: Entry;
+  tab: string;
+  profile?: import("./pay-model").Rate;
+}) {
   const shift = e.kind === "shift";
   return (
     <details>
@@ -99,14 +107,19 @@ export function Revise({ e, tab }: { e: Entry; tab: string }) {
           {hidden("tab", tab)}
           {shift ? (
             <>
-              {field("rate", "Đơn giá giờ", "number")}
+              {field("rate", "Đơn giá giờ", "number", profile?.rate)}
               {field(
                 "ot_rate",
                 "Đơn giá giờ tăng ca",
                 "number",
-                e.overtime ? undefined : 0,
+                e.overtime ? profile?.ot_rate : 0,
               )}
-              {field("allowance", "Phụ cấp ca (đ)", "number", 0)}
+              {field(
+                "allowance",
+                "Phụ cấp ca (đ)",
+                "number",
+                profile?.allowance || 0,
+              )}
               {hidden("reason", "Duyệt công")}
             </>
           ) : (
@@ -381,47 +394,6 @@ export async function Modules({
           )}
         </section>
       </>
-    );
-  }
-  if (tab === "pay") {
-    const shifts = es.filter((e) => e.kind === "shift");
-    const ids = Array.from(new Set(shifts.map((e) => e.author)));
-    return (
-      <section>
-        {filter}
-        <h2>Tiền công đã duyệt · {cash(sum(shifts, "shift"))}</h2>
-        <p>
-          {shifts.filter((e) => !e.approved).length} ca chờ duyệt. Tiền công gồm
-          giờ thường, tăng ca và phụ cấp theo ca.
-        </p>
-        {grid(
-          [
-            "Nhân sự",
-            "Số ca duyệt",
-            "Giờ thường",
-            "Tăng ca",
-            "Tiền giờ thường",
-            "Tiền tăng ca",
-            "Phụ cấp",
-            "Tổng công",
-          ],
-          ids.map((id) => {
-            const a = shifts.filter((e) => e.author === id && e.approved);
-            const add = (fn: (e: Entry) => number) =>
-              a.reduce((s, e) => s + fn(e), 0);
-            return [
-              shifts.find((e) => e.author === id)?.actor,
-              a.length,
-              +add((e) => e.qty).toFixed(3),
-              +add((e) => e.overtime).toFixed(3),
-              cash(Math.round(add((e) => e.rate * e.qty))),
-              cash(Math.round(add((e) => e.ot_rate * e.overtime))),
-              cash(add((e) => e.allowance)),
-              cash(sum(a, "shift")),
-            ];
-          }),
-        )}
-      </section>
     );
   }
   if (tab === "report") {

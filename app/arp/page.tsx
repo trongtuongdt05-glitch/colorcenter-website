@@ -1,13 +1,16 @@
+import { Payroll } from "./payroll";
+import type { Rate } from "./pay-model";
 import { Files } from "./files";
 import { Brand, Icon, Popup, Chart } from "./ui";
 import { Detail } from "./detail";
 import "./arp.css";
 import "./v4.css";
 import "./v5.css";
+import "./v6.css";
 import { Modules, Revise } from "./modules";
 
 import { currentCrmUser, crmRoleNames } from "../../lib/crm-auth";
-import { load, type Entry } from "./store";
+import { load, read, type Entry } from "./store";
 import { post } from "./actions";
 import Quotes from "./quotes";
 import { currency as cash, dateLabel as date, vietnamDay } from "./format";
@@ -43,13 +46,26 @@ const groups = [
     "files",
   ],
   ["ĐIỀU HÀNH", "tasks"],
-  ["TÀI CHÍNH", "debt", "receipt", "expense", "invoices", "profit", "report"],
-  ["KHO & MUA HÀNG", "item", "stockin", "stockout", "supplier"],
-  ["NHÂN SỰ", "shift", "pay"],
+  [
+    "TÀI CHÍNH",
+    "debt",
+    "receipt",
+    "expense",
+    "invoices",
+    "profit",
+    "report",
+    "annual",
+  ],
+  ["KHO & MUA HÀNG", "item", "stockin", "stockout", "supplier", "payable"],
+  ["NHÂN SỰ", "team", "shift", "times", "pay"],
   ["HỆ THỐNG", "audit", "accounts"],
 ];
 const labels: Record<string, string> = {
   ...names,
+  annual: "Kết quả năm",
+  team: "Hồ sơ nhân viên",
+  times: "Bảng công tháng",
+  payable: "Nợ nhà cung cấp",
   files: "Hồ sơ công trình",
   tasks: "Lịch thi công",
   invoices: "Hóa đơn",
@@ -167,14 +183,14 @@ export default async function Page({
   const staff = u.role === "staff",
     today = vietnamDay(new Date()),
     allowed = staff
-      ? [["CÁ NHÂN", "tasks", "shift", "pay"]]
+      ? [["CÁ NHÂN", "tasks", "shift", "times", "pay"]]
       : groups
           .map(([title, ...tabs]) => [
             title,
             ...tabs.filter((t) =>
               t === "accounts"
                 ? u.owner
-                : t === "audit"
+                : t === "audit" || t === "team"
                   ? u.role === "senior"
                   : true,
             ),
@@ -189,6 +205,10 @@ export default async function Page({
       ? p.month
       : today.slice(0, 7);
   const db = await load(staff ? u.id : "").catch(() => null);
+  const rates =
+    tab === "shift" && u.role === "senior"
+      ? await read<Rate>("staff_rates").catch(() => [])
+      : [];
   const render = () => {
     if (!db)
       return (
@@ -198,9 +218,9 @@ export default async function Page({
         </section>
       );
     const { projects, contacts, entries, items, quotes } = db;
-    if (
-      ["tasks", "pay", "invoices", "report", "audit", "accounts"].includes(tab)
-    )
+    if (["times", "pay", "annual", "team", "payable"].includes(tab))
+      return <Payroll {...{ tab, u, entries, contacts, month, today, p }} />;
+    if (["tasks", "invoices", "report", "audit", "accounts"].includes(tab))
       return <Modules {...{ tab, u, today, month, entries, projects }} />;
     const contact = (id: string) =>
       contacts.find((c) => c.id === id)?.name || "—";
@@ -698,7 +718,15 @@ export default async function Page({
                     </a>,
                   ]
                 : []),
-              ...(canRevise ? [<Revise e={e} tab={tab} />] : []),
+              ...(canRevise
+                ? [
+                    <Revise
+                      e={e}
+                      tab={tab}
+                      profile={rates.find((r) => r.id === e.author)}
+                    />,
+                  ]
+                : []),
             ]),
           )}
         </section>
@@ -756,7 +784,17 @@ export default async function Page({
             </button>
           </form>
         </header>
-        {p.error && (
+        {p.failed && (
+          <section role="alert">
+            Chưa lưu. Kiểm tra kỳ lương, ngày, số dư và cấu hình SQL V6.
+          </section>
+        )}
+        {p.error && tab === "shift" && (
+          <section role="alert">
+            Kiểm tra kỳ lương đã khóa, ca trùng hoặc tổng giờ vượt 24 giờ.
+          </section>
+        )}
+        {p.error && tab !== "shift" && (
           <section role="alert">
             Chưa lưu. Tải lại để kiểm tra quyền, dữ liệu trùng, công nợ hoặc tồn
             kho.

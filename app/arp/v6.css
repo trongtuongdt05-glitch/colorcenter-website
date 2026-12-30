@@ -1,0 +1,63 @@
+.arp .person6 {
+  padding: 15px 0;
+  border-bottom: 1px solid #dce6ef;
+}
+.arp .person6[open] {
+  width: 100%;
+}
+.arp .person6[open] form {
+  flex-direction: row;
+  align-items: end;
+}
+.arp .person6[open] label {
+  width: auto;
+}
+.arp .time6 td:first-child,
+.arp .time6 th:first-child {
+  position: sticky;
+  left: 0;
+  background: #fff;
+  min-width: 160px;
+  box-shadow: 3px 0 5px #173c5510;
+}
+.arp .time6 th:first-child {
+  z-index: 3;
+  background: #e7f0f7;
+}
+.arp .time6 td {
+  text-align: center;
+  padding: 10px 7px;
+}
+.arp .time6 td:first-child {
+  text-align: left;
+  font-weight: 600;
+}
+.arp .time6 th {
+  text-align: center;
+}
+.arp .time6 .scroll {
+  max-height: 62vh;
+}
+.arp .entry input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #ea772e;
+}
+.arp .entry label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  align-self: center;
+}
+.arp .paper5 td {
+  word-break: normal;
+}
+@media (max-width: 850px) {
+  .arp .time6 td:first-child,
+  .arp .time6 th:first-child {
+    min-width: 110px;
+    max-width: 110px;
+  }
+  .arp .person6[open] label {
+    width: 100%;
+  }
+}

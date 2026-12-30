@@ -17,7 +17,7 @@ export type Project = {
 };
 export type Item = { id: string; name: string; unit: string; minimum: number };
 export type Entry = {
-  cancelled:boolean;
+  cancelled: boolean;
   author: string;
   revision: number;
   approved: boolean;
@@ -64,7 +64,13 @@ export async function load(staff: string) {
     projects: projects.sort((a, b) => b.code - a.code),
     contacts,
     items,
-    entries: entries.sort((a, b) => b.created_at.localeCompare(a.created_at)),
+    entries: entries
+      .filter(
+        (e) =>
+          !e.cancelled &&
+          (!staff || (e.kind === "shift" && e.author === staff)),
+      )
+      .sort((a, b) => b.created_at.localeCompare(a.created_at)),
     quotes: quotes.reverse(),
   };
 }

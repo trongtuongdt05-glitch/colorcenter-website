@@ -2,7 +2,13 @@
 export function Print() {
   return <button onClick={() => window.print()}>In / Lưu PDF</button>;
 }
-export function Export({ rows }: { rows: (string | number)[][] }) {
+export function Export({
+  rows,
+  filename = "ColorC-Ho-so.csv",
+}: {
+  filename?: string;
+  rows: (string | number)[][];
+}) {
   function download() {
     const csv = rows
       .map((row) =>
@@ -20,7 +26,7 @@ export function Export({ rows }: { rows: (string | number)[][] }) {
     );
     const a = document.createElement("a");
     a.href = url;
-    a.download = "ColorC-Ho-so.csv";
+    a.download = filename;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   }

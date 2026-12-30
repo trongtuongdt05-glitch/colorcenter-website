@@ -3,6 +3,10 @@ import { useRef, useState, type ReactNode } from "react";
 import { currency } from "./format";
 const paths: Record<string, string> = {
   files: "M7 3h13v15H7zM4 6H3v15h14v-1M10 8h7m-7 4h5",
+  team: "M3 4h18v16H3zM11 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0M6 16q3-5 6 0m2-7h4m-4 4h4",
+  times: "M3 5h18v16H3zM3 11h18M9 11v10M15 11v10M3 16h18M8 3v4m8-4v4",
+  annual: "M3 21h18M5 17v-5m7 5V8m7 9V3M4 8l7-5",
+  payable: "M3 6h18v14H3zM3 11h18m-6 4h3M5 3h14",
   home: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   customer:
     "M15 21v-2a6 5 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 4q6 4 0 7m0 4q5 1 4 6",

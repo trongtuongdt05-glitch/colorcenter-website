@@ -169,6 +169,14 @@ export async function post(f: FormData) {
         day,
         amount,
         qty: n,
+        overtime:
+          kind === "shift"
+            ? z
+                .number()
+                .min(0)
+                .max(24)
+                .parse(Number(s("overtime")))
+            : 0,
         actor: u.name,
         note: label.parse(s("note")),
         project: kind === "stockin" ? null : uuid("project"),

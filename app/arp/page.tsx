@@ -1,3 +1,4 @@
+import { Modules, Revise } from "./modules";
 import "./arp.css";
 import { currentCrmUser, crmRoleNames } from "../../lib/crm-auth";
 import { load, type Entry } from "./store";
@@ -34,12 +35,20 @@ const groups = [
     "sign",
     "change",
   ],
-  ["TÀI CHÍNH", "debt", "receipt", "expense", "profit"],
+  ["ĐIỀU HÀNH", "tasks"],
+  ["TÀI CHÍNH", "debt", "receipt", "expense", "invoices", "profit", "report"],
   ["KHO & MUA HÀNG", "item", "stockin", "stockout", "supplier"],
-  ["NHÂN SỰ", "shift"],
+  ["NHÂN SỰ", "shift", "pay"],
+  ["HỆ THỐNG", "audit", "accounts"],
 ];
 const labels: Record<string, string> = {
   ...names,
+  tasks: "Lịch thi công",
+  invoices: "Hóa đơn",
+  report: "Báo cáo tháng",
+  pay: "Bảng lương",
+  audit: "Nhật ký phiếu",
+  accounts: "Phân quyền",
   home: "Tổng quan",
   quotes: "Báo giá",
   debt: "Công nợ",
@@ -148,17 +157,42 @@ export default async function Page({
     );
   const staff = u.role === "staff",
     today = vietnamDay(new Date()),
-    tab = staff ? "shift" : Object.hasOwn(labels, p.tab) ? p.tab : "home";
+    allowed = staff
+      ? [["CÁ NHÂN", "tasks", "shift", "pay"]]
+      : groups
+          .map(([title, ...tabs]) => [
+            title,
+            ...tabs.filter((t) =>
+              t === "accounts"
+                ? u.owner
+                : t === "audit"
+                  ? u.role === "senior"
+                  : true,
+            ),
+          ])
+          .filter((g) => g.length > 1),
+    tab = allowed.some((g) => g.slice(1).includes(p.tab))
+      ? p.tab
+      : staff
+        ? "tasks"
+        : "home",
+    month = /^20\d\d-(0[1-9]|1[0-2])$/.test(p.month)
+      ? p.month
+      : today.slice(0, 7);
   const db = await load(staff ? u.id : "").catch(() => null);
   const render = () => {
     if (!db)
       return (
         <section role="alert">
-          Chưa kết nối được dữ liệu ARP V2. Kiểm tra Supabase và chạy
+          Chưa kết nối được dữ liệu ARP V3. Kiểm tra Supabase và chạy
           supabase/arp.sql.
         </section>
       );
     const { projects, contacts, entries, items, quotes } = db;
+    if (
+      ["tasks", "pay", "invoices", "report", "audit", "accounts"].includes(tab)
+    )
+      return <Modules {...{ tab, u, today, month, entries, projects }} />;
     const contact = (id: string) =>
       contacts.find((c) => c.id === id)?.name || "—";
     const jobs = projects.map((x) => ({
@@ -173,7 +207,7 @@ export default async function Page({
       const es = entries.filter((e) => e.project === j.id),
         total = sum(es, "order", "change"),
         paid = sum(es, "receipt"),
-        spent = sum(es, "expense", "stockout");
+        spent = sum(es, "expense", "stockout", "shift");
       return {
         ...j,
         total,
@@ -318,6 +352,13 @@ export default async function Page({
                 ))}
               </div>
               <div className="flags">
+                <a href="?tab=shift">
+                  Ca chờ duyệt ·{" "}
+                  {
+                    entries.filter((e) => e.kind === "shift" && !e.approved)
+                      .length
+                  }
+                </a>
                 <a href="?tab=debt&late=1">
                   Nợ quá hạn ·{" "}
                   {ordered.filter((x) => x.left && x.due < today).length}
@@ -401,7 +442,7 @@ export default async function Page({
             )}
             <p>
               Chênh lệch tạm tính theo tổng đơn gồm VAT và phụ lục, trừ chi trực
-              tiếp và giá vốn xuất kho. Giờ công chưa quy đổi thành tiền.
+              tiếp, giá vốn xuất kho và tiền công đã duyệt.
             </p>
           </section>
         </>
@@ -422,6 +463,8 @@ export default async function Page({
             : true,
     );
     const history = entries.filter((e) => e.kind === tab);
+    const canRevise =
+      u.role === "senior" && ["receipt", "expense", "shift"].includes(tab);
     const stockTab = ["stockin", "stockout"].includes(tab);
     return (
       <>
@@ -485,10 +528,23 @@ export default async function Page({
                   {(stockTab || tab === "shift") &&
                     field(
                       "qty",
-                      tab === "shift" ? "Số giờ" : "Số lượng",
+                      tab === "shift" ? "Giờ thường" : "Số lượng",
                       "number",
                       0.001,
                     )}
+                  {tab === "shift" && (
+                    <label>
+                      Giờ tăng ca
+                      <input
+                        name="overtime"
+                        type="number"
+                        min="0"
+                        max="24"
+                        step="0.001"
+                        defaultValue={0}
+                      />
+                    </label>
+                  )}
                   {["stockin", "expense", "receipt", "change"].includes(tab) &&
                     field(
                       "amount",
@@ -528,7 +584,12 @@ export default async function Page({
               "Nội dung",
               "Người ghi",
               ...(stockTab || tab === "shift" ? ["SL / giờ"] : []),
-              ...(tab === "shift" || tab === "sign" ? [] : ["Giá trị"]),
+              ...(tab === "shift"
+                ? ["Tăng ca", "Tiền công"]
+                : tab === "sign"
+                  ? []
+                  : ["Giá trị"]),
+              ...(canRevise ? ["Thao tác"] : []),
             ],
             history.map((e) => [
               date(e.day),
@@ -537,7 +598,12 @@ export default async function Page({
               e.note,
               e.actor,
               ...(stockTab || tab === "shift" ? [e.qty] : []),
-              ...(tab === "shift" || tab === "sign" ? [] : [cash(e.amount)]),
+              ...(tab === "shift"
+                ? [e.overtime, e.approved ? cash(e.amount) : "Chờ duyệt"]
+                : tab === "sign"
+                  ? []
+                  : [cash(e.amount)]),
+              ...(canRevise ? [<Revise e={e} tab={tab} />] : []),
             ]),
           )}
         </section>
@@ -548,7 +614,7 @@ export default async function Page({
     <main className="arp shell">
       <aside>
         {brand}
-        {(staff ? [groups[4]] : groups).map(([title, ...tabs]) => (
+        {allowed.map(([title, ...tabs]) => (
           <div key={title}>
             <small>{title}</small>
             {tabs.map((t) => (
@@ -566,7 +632,9 @@ export default async function Page({
       <article>
         <header>
           <b>{labels[tab]}</b>
-          <span>{crmRoleNames[u.role]}</span>
+          <span>
+            {u.name} · {crmRoleNames[u.role]}
+          </span>
           <form action="/api/admin-session" method="post">
             <input type="hidden" name="area" value="arp" />
             <button name="action" value="logout">
@@ -576,7 +644,7 @@ export default async function Page({
         </header>
         {p.error && (
           <section role="alert">
-            Chưa lưu. Kiểm tra thông tin, phiếu trùng, số dư công nợ hoặc tồn
+            Chưa lưu. Tải lại để kiểm tra quyền, dữ liệu trùng, công nợ hoặc tồn
             kho.
           </section>
         )}

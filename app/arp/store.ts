@@ -17,6 +17,14 @@ export type Project = {
 };
 export type Item = { id: string; name: string; unit: string; minimum: number };
 export type Entry = {
+  cancelled:boolean;
+  author: string;
+  revision: number;
+  approved: boolean;
+  overtime: number;
+  rate: number;
+  ot_rate: number;
+  allowance: number;
   id: string;
   kind: string;
   project: string;
@@ -30,7 +38,7 @@ export type Entry = {
   quote: number;
   created_at: string;
 };
-async function read<T>(table: string, filter = "") {
+export async function read<T>(table: string, filter = "") {
   const out: T[] = [];
   for (let offset = 0; ; offset += 200) {
     const batch = await records<T>(
@@ -45,7 +53,11 @@ export async function load(staff: string) {
     read<Project>("projects", staff ? "&select=id,code,title" : ""),
     staff ? [] : read<Contact>("contacts"),
     staff ? [] : read<Item>("items"),
-    read<Entry>("events", staff ? "&kind=eq.shift&author=eq." + staff : ""),
+    read<Entry>(
+      "events",
+      "&cancelled=eq.false" +
+        (staff ? "&kind=eq.shift&author=eq." + staff : ""),
+    ),
     staff ? [] : read<Quote>("quotes"),
   ]);
   return {

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Board } from "./board";
 import "./v8.css";
 import { Field, ClockFields } from "./fields";
@@ -16,7 +17,7 @@ import "./v7.css";
 import { Modules, Revise } from "./modules";
 
 import { currentCrmUser, crmRoleNames } from "../../lib/crm-auth";
-import { load, read, type Entry } from "./store";
+import { loadCalendar, load, read, type Entry } from "./store";
 import { post } from "./actions";
 import Quotes from "./quotes";
 import { currency as cash, dateLabel as date, vietnamDay } from "./format";
@@ -229,14 +230,15 @@ export default async function Page({
     month = /^20\d\d-(0[1-9]|1[0-2])$/.test(p.month)
       ? p.month
       : today.slice(0, 7);
-  const db = await load(staff ? u.id : "").catch(() => null);
-  const notices7 = db
+  const calendar = tab === "calendar";
+  const [db,rates,roster] = await Promise.all([
+    (calendar ? loadCalendar(staff ? u.id : "",month) : load(staff ? u.id : "")).catch(()=>null),
+    tab==="shift" && u.role==="senior" ? read<Rate>("staff_rates").catch(()=>[]) : [],
+    calendar ? read<Pick<Rate,"id"|"name">>("staff_rates","&select=id,name"+(staff?"&id=eq."+u.id:"")).catch(()=>null) : []
+  ]);
+  const notices7 = db && !calendar
     ? await notices(db, staff ? u.email.toLowerCase() : "", today)
     : { tasks: null, alerts: [] };
-  const rates =
-    tab === "shift" && u.role === "senior"
-      ? await read<Rate>("staff_rates").catch(() => [])
-      : [];
   const render = () => {
     if (!db)
       return (
@@ -248,7 +250,7 @@ export default async function Page({
     const { projects, contacts, entries, items, quotes } = db;
     if (tab === "calendar" || (tab === "production" && !staff))
       return (
-        <Board
+        <Board roster={roster}
           {...{
             tab,
             projects,
@@ -527,7 +529,7 @@ export default async function Page({
                 </section>
               </div>
               <div className="flags">
-                <a href="?tab=calendar">Lịch chấm công ↗</a>
+                <a href="/arp/lich">Lịch chấm công ↗</a>
                 <a href="?tab=finance">Tổng hợp tài chính ↗</a>
                 <a href="?tab=shift">
                   Ca chờ duyệt ·{" "}
@@ -657,7 +659,7 @@ export default async function Page({
       <>
         <section>
           <h2>{labels[tab]}</h2>
-          {tab === "shift" && <a href="?tab=calendar">Mở lịch chấm công ↗</a>}
+          {tab === "shift" && <a href="/arp/lich">Mở lịch chấm công ↗</a>}
           {p.focus && <a href={"?tab=" + tab}>Xem tất cả ↗</a>}
           {tab === "order" && (
             <p>
@@ -755,7 +757,7 @@ export default async function Page({
           {p.job && <a href={"?tab=" + tab}>Xem tất cả ↗</a>}
           {tab === "shift" && (
             <div className="bar">
-              <a href="?tab=calendar">Lịch chấm công ↗</a>
+              <a href="/arp/lich">Lịch chấm công ↗</a>
               <a href="?tab=shift">Tất cả ca ↗</a>
             </div>
           )}
@@ -835,7 +837,7 @@ export default async function Page({
     );
   };
   const counts: Record<string, number> =
-    staff || !db
+    staff || !db || calendar
       ? {}
       : {
           quotes: db.quotes.filter((q) => q.state === "Chờ duyệt").length,
@@ -849,11 +851,11 @@ export default async function Page({
         <div key={title}>
           <small>{title}</small>
           {tabs.map((t) => (
-            <a key={t} className={tab === t ? "on" : ""} href={"/arp?tab=" + t}>
+            <Link prefetch={false} key={t} className={tab === t ? "on" : ""} href={t==="calendar"?"/arp/lich":"/arp?tab=" + t}>
               <Icon name={t} />
               {labels[t]}
               {counts[t] > 0 && <strong>{counts[t]}</strong>}
-            </a>
+            </Link>
           ))}
         </div>
       ))}
@@ -875,12 +877,12 @@ export default async function Page({
             alt="Color C"
           />
           <b>{labels[tab]}</b>
-          <a className="shortcut7" aria-label="Tìm kiếm" href="?tab=search">
+          <a className="shortcut7" aria-label="Tìm kiếm" href="/arp?tab=search">
             <Icon name="search" />
           </a>
-          <a className="shortcut7" aria-label="Nhắc việc" href="?tab=alerts">
+          <a className="shortcut7" aria-label="Nhắc việc" href="/arp?tab=alerts">
             <Icon name="alerts" />
-            {notices7.alerts.length}
+            {!calendar && notices7.alerts.length}
           </a>
           <span>
             {u.name} · {crmRoleNames[u.role]}

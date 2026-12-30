@@ -447,7 +447,7 @@ export async function Payroll({
       const days = Array.from({ length: count }, (_, i) =>
         String(i + 1).padStart(2, "0"),
       );
-      const calendarUrl = (id:string) => "?tab=calendar&month="+month+"&employee="+encodeURIComponent(id);
+      const calendarUrl = (id:string) => "/arp/lich?month="+month+"&employee="+encodeURIComponent(id);
       const labels = ["Nhân viên","Ngày có công duyệt","Công 8h","Giờ thường duyệt","Giờ tăng ca duyệt","Ca chờ","Tiền thường (đ)","Tiền tăng ca (đ)","Phụ cấp ca (đ)","Tổng theo ca (đ)"];
       const summary = people.map(a=>[a.name,new Set(a.es.filter(e=>e.approved).map(e=>e.day)).size,+(a.hours/8).toFixed(3),a.hours,a.overtime,a.es.filter(e=>!e.approved).length,a.base,a.ot,a.allowance,a.base+a.ot+a.allowance]);
       const heads = ["Nhân viên", ...days, "Giờ duyệt", "Tăng ca duyệt"];
@@ -475,7 +475,7 @@ export async function Payroll({
             <a className={summary[i][5]?"wait5":""} href={calendarUrl(a.id)}>{summary[i][5]} ↗</a>,
             ...summary[i].slice(6).map(n=>cash(Number(n)))
           ]))}
-          <div className="bar"><h2>Chi tiết từng ngày</h2><a href={"?tab=calendar&month=" + month}>Xem lịch chấm công ↗</a></div>
+          <div className="bar"><h2>Chi tiết từng ngày</h2><a href={"/arp/lich?month=" + month}>Xem lịch chấm công ↗</a></div>
           <p>
             Giờ thường + giờ tăng ca. Dấu * là ngày có ca chờ duyệt. Tổng giờ
             chỉ gồm ca đã duyệt.
@@ -497,7 +497,7 @@ export async function Payroll({
             people.map((a, i) => [
               a.name,
               ...values[i].map((s, j) => s==="—" ? s : (
-                <a href={calendarUrl(a.id)+"&day="+month+"-"+days[j]+"#day8"}
+                <a href={"/arp/lich?day="+month+"-"+days[j]+(staff?"":"&employee="+encodeURIComponent(a.id))}
                   title={a.es
                     .filter((e) => e.day.endsWith("-" + days[j]))
                     .map((e) => e.note)
@@ -522,7 +522,7 @@ export async function Payroll({
         <section className="paper5">
           <div className="bar tools">
             <a href={"?tab=pay&month=" + month}>← Bảng lương</a>
-            <a href={"?tab=calendar&month="+month+"&employee="+a.id}>Lịch chấm công ↗</a>
+            <a href={"/arp/lich?month="+month+"&employee="+a.id}>Lịch chấm công ↗</a>
             <Print />
           </div>
           <div className="quote4">

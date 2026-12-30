@@ -28,3 +28,7 @@
 ## V8.1 – Đối chiếu công
 Đã cài V8 thì chỉ cần cập nhật app/arp/payroll.tsx, không chạy lại SQL. Từ V7 làm theo hướng dẫn đầu tài liệu.
 Trong Bảng công, chọn tên để mở phiếu lương, chọn số ca chờ để xem lịch tháng hoặc chọn ô có giờ để mở ngày tương ứng. Xuất Excel riêng cho bảng đối chiếu. Ngày có nhiều ca duyệt chỉ đếm một lần. Công quy đổi chỉ tính giờ thường đã duyệt chia 8.
+
+## V8.2 – Tốc độ và lịch
+Từ V8 hoặc V8.1, chép thư mục app/arp trong gói vào đúng vị trí, giữ các tệp khác. Không chạy lại SQL. Từ V7 thực hiện nâng cấp V8 như đầu tài liệu.
+Mở /arp/lich hoặc /arp/lich?day=2026-12-10. Chọn ngày hoặc lọc nhân viên trong cùng tháng dùng dữ liệu đã tải. Tải lại để nhận thay đổi mới do người khác nhập. Khi ở lịch, các số đếm nhắc việc, báo giá và ca chờ toàn hệ thống được ẩn, các mục tương ứng vẫn mở được từ menu. Lịch vẫn hiển thị số ca chờ của tháng theo bộ lọc.

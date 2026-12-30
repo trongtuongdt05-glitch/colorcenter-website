@@ -78,3 +78,14 @@ export async function load(staff: string) {
     quotes: quotes.reverse(),
   };
 }
+
+export async function loadCalendar(staff:string,month:string):ReturnType<typeof load>{
+  const next=new Date(month+"-01T00:00Z");
+  next.setUTCMonth(next.getUTCMonth()+1);
+  const [projects,rows]=await Promise.all([
+    read<Project>("projects","&select=id,title"),
+    read<Entry>("events","&select=id,author,actor,project,day,qty,overtime,approved,clock_in,clock_out,pause_minutes,note,kind,cancelled&kind=eq.shift&cancelled=eq.false&day=gte."+month+"-01&day=lt."+next.toISOString().slice(0,10)+(staff?"&author=eq."+staff:""))
+  ]);
+  const entries=rows.filter(e=>e.kind==="shift"&&!e.cancelled&&e.day.startsWith(month)&&(!staff||e.author===staff));
+  return {projects,entries,contacts:[],items:[],quotes:[]};
+}

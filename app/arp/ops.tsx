@@ -1,3 +1,4 @@
+import { Smart } from "./smart";
 import { Field } from "./fields";
 import { stamp, displayDate } from "./clock";
 import { load, read, type Project, type Contact, type Item } from "./store";
@@ -91,7 +92,7 @@ export async function notices(db: Db, email: string, today: string) {
         add(q.data.title, "Báo giá chờ duyệt", "?tab=quotes&quote=" + q.id);
     const pending = db.entries.filter((e) => e.kind === "shift" && !e.approved);
     if (pending.length)
-      add(pending.length + " ca chưa duyệt", "Chấm công", "?tab=shift");
+      add(pending.length + " ca chưa duyệt", "Chấm công", "?tab=shift&pending=1");
     for (const i of db.items) {
       const qty = db.entries.reduce(
         (n, e) =>
@@ -177,7 +178,7 @@ export async function Ops({
       <section>
         <div className="bar">
           <h2>Cần xử lý · {alerts.length}</h2>
-          <a href="?tab=tasks">Lịch thi công ↗</a>
+          <Smart href="?tab=tasks">Lịch thi công ↗</Smart>
         </div>
         <p>
           Công việc đang mở hoặc sắp bắt đầu trong 3 ngày tới.
@@ -187,10 +188,10 @@ export async function Ops({
         </p>
         {!tasks && issue}
         {alerts.map((n, i) => (
-          <a className="line4" key={i} href={n.url}>
+          <Smart className="line4" key={i} href={n.url}>
             <b>{n.title}</b>
             <span className={n.urgent ? "late4" : ""}>{n.label} ↗</span>
-          </a>
+          </Smart>
         ))}
         {tasks && !alerts.length && <p>Không có thông báo cần xử lý.</p>}
       </section>
@@ -305,10 +306,10 @@ export async function Ops({
         )}
         {term && <h2>{hits.length} kết quả</h2>}
         {hits.map((h, i) => (
-          <a className="line4" key={i} href={h.url}>
+          <Smart className="line4" key={i} href={h.url}>
             <span>{h.title}</span>
             <b>{h.label} ↗</b>
-          </a>
+          </Smart>
         ))}
       </section>
     );
@@ -343,7 +344,7 @@ export async function Ops({
           <section>
             <div className="bar">
               <h2>Sửa {types[kind].toLowerCase()}</h2>
-              <a href="?tab=edit">Danh sách ↗</a>
+              <Smart href="?tab=edit">Danh sách ↗</Smart>
             </div>
             <form action={editRecord} className="entry">
               {meta(kind, r.id, r.revision)}
@@ -406,14 +407,14 @@ export async function Ops({
             {list
               .filter((x) => match(x.name + " " + types[x.kind]))
               .map((x) => (
-                <a
+                <Smart
                   key={x.id}
                   className="line4"
                   href={"?tab=edit&kind=" + x.kind + "&id=" + x.id}
                 >
                   {x.name}
                   <b>{types[x.kind]} · Sửa ↗</b>
-                </a>
+                </Smart>
               ))}
           </section>
         )}
@@ -522,7 +523,7 @@ export async function Ops({
             <h2>
               {archived ? "Đã lưu trữ" : "Tài liệu"} · {list.length}
             </h2>
-            <a
+            <Smart
               href={
                 "?tab=docs&archived=" +
                 (archived ? "0" : "1") +
@@ -531,7 +532,7 @@ export async function Ops({
               }
             >
               {archived ? "Đang dùng" : "Xem lưu trữ"} ↗
-            </a>
+            </Smart>
           </div>
           <form className="find7">
             <input name="tab" type="hidden" value="docs" />
@@ -564,11 +565,11 @@ export async function Ops({
               </div>
               {!archived &&
                 (d.link?.startsWith("https://") ? (
-                  <a href={d.link} target="_blank" rel="noreferrer">
+                  <Smart href={d.link} target="_blank" rel="noreferrer">
                     Mở liên kết ↗
-                  </a>
+                  </Smart>
                 ) : (
-                  <a href={"/arp/document?id=" + d.id}>Tải file ↓</a>
+                  <Smart href={"/arp/document?id=" + d.id}>Tải file ↓</Smart>
                 ))}
               {senior && (
                 <details>
@@ -660,12 +661,12 @@ export async function Ops({
       </div>
       <div className="cards">
         {[0, 1, 2, 6].map((i) => (
-          <a href={"?tab=annual&month=" + month} key={i}>
+          <Smart href={"?tab=annual&month=" + month} key={i}>
             {i === 2 ? "Tổng chi phí" : cols[i]}
             <b className={i === 6 && v[i] < 0 ? "late4" : ""}>
               {cash(i === 2 ? v[0] - v[6] : v[i])}
             </b>
-          </a>
+          </Smart>
         ))}
       </div>
       <div className="split4">
@@ -682,7 +683,11 @@ export async function Ops({
           </div>
           <p>Giá trị đơn và phụ lục (xanh) · Chi phí (cam)</p>
           {trend.map((t) => (
-            <a className="trend7" key={t.m} href={"?tab=finance&month=" + t.m}>
+            <Smart
+              className="trend7"
+              key={t.m}
+              href={"?tab=finance&month=" + t.m}
+            >
               <span>
                 {t.m.slice(5)}/{t.m.slice(0, 4)}
               </span>
@@ -700,7 +705,7 @@ export async function Ops({
                 <br />
                 {cash(t.v[0] - t.v[6])}
               </small>
-            </a>
+            </Smart>
           ))}
         </section>
         <section>
@@ -712,12 +717,12 @@ export async function Ops({
             </div>
           ))}
           <h2>Công nợ hiện tại · mọi kỳ</h2>
-          <a className="line4" href="?tab=debt">
+          <Smart className="line4" href="?tab=debt">
             Khách còn nợ<b>{cash(receivables)}</b>
-          </a>
-          <a className="line4" href="?tab=payable">
+          </Smart>
+          <Smart className="line4" href="?tab=payable">
             Phải trả nhà cung cấp<b>{cash(debts)}</b>
-          </a>
+          </Smart>
         </section>
       </div>
       <p>

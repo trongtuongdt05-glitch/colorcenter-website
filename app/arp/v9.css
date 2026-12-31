@@ -1,0 +1,73 @@
+.arp .menu4 input.jump9 {
+  width: 100%;
+  margin: 12px 0 2px;
+  background: #1c3852;
+  border: 1px solid #365168;
+  color: white;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 13px;
+}
+.arp .jump9::placeholder {
+  color: #c1d2e3;
+}
+.arp article > header {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+}
+.arp article section {
+  scroll-margin-top: 86px;
+}
+.arp a.log9 {
+  display: inline-block;
+  background: #123653;
+  color: #fff;
+  padding: 10px 15px;
+  border-radius: 9px;
+  font-weight: 600;
+}
+.arp .metrics9 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+.arp .metrics9 > div,
+.arp .hint9 {
+  padding: 14px;
+  background: #eef4fb;
+  border-radius: 10px;
+  color: #36536c;
+}
+.arp .metrics9 b {
+  display: block;
+  font-size: 20px;
+  color: #143555;
+}
+.arp .metrics9 .warn9 {
+  background: #fff0de;
+  color: #944209;
+}
+.arp .hint9 {
+  grid-column: 1/-1;
+}
+.arp .bar .find9 {
+  width: min(280px, 100%);
+}
+.arp .stock9 td:last-child {
+  white-space: nowrap;
+}
+.arp .stock9 td a {
+  margin-right: 10px;
+}
+.arp .stock9 td small {
+  display: block;
+  color: #617386;
+}
+@media print {
+  .arp article > header {
+    display: none;
+  }
+}

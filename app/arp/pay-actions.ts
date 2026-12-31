@@ -114,6 +114,6 @@ export async function payroll(f: FormData) {
   } catch {
     redirect(back + "&failed=1");
   }
-  revalidatePath("/arp");
+  revalidatePath("/arp", "layout");
   redirect(back + "&ok=1");
 }

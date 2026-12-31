@@ -1,3 +1,4 @@
+import { Smart } from "./smart";
 import Calendar from "./calendar";
 import { read, type Entry, type Project } from "./store";
 import type { Rate } from "./pay-model";
@@ -14,7 +15,8 @@ type Stage = {
   actor: string;
   created_at: string;
 };
-export async function Board({roster,
+export async function Board({
+  roster,
   tab,
   projects,
   entries,
@@ -25,7 +27,7 @@ export async function Board({roster,
   user,
   name,
 }: {
-  roster: Pick<Rate,"id"|"name">[]|null;
+  roster: Pick<Rate, "id" | "name">[] | null;
   tab: string;
   projects: Project[];
   entries: Entry[];
@@ -89,7 +91,7 @@ export async function Board({roster,
                     {s} · {list.length}
                   </b>
                   {list.map((j) => (
-                    <a
+                    <Smart
                       key={j.id}
                       href={"?tab=production&job=" + j.id + "#stage8"}
                     >
@@ -106,7 +108,7 @@ export async function Board({roster,
                           {displayDate(j.last.due)}
                         </small>
                       )}
-                    </a>
+                    </Smart>
                   ))}
                 </div>
               );
@@ -185,6 +187,22 @@ export async function Board({roster,
       </>
     );
   }
-  if(!roster)return missing;
-  return <Calendar key={month+"-"+p.day+"-"+p.employee+"-"+user} {...{month,today,user,name,staff,entries,projects,rates:roster.map(({id,name})=>({id,name})),initialDay:p.day,initialEmployee:p.employee}}/>;
+  if (!roster) return missing;
+  return (
+    <Calendar
+      key={month + "-" + p.day + "-" + p.employee + "-" + user}
+      {...{
+        month,
+        today,
+        user,
+        name,
+        staff,
+        entries,
+        projects,
+        rates: roster.map(({ id, name }) => ({ id, name })),
+        initialDay: p.day,
+        initialEmployee: p.employee,
+      }}
+    />
+  );
 }

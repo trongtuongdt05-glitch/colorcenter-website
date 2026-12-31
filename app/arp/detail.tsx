@@ -1,3 +1,4 @@
+import { Smart } from "./smart";
 import { currency as cash, dateLabel as date } from "./format";
 import type { Entry, Project } from "./store";
 import type { Quote } from "./math";
@@ -21,21 +22,25 @@ export function Detail({
 }) {
   const types = ["expense", "stockout", "shift"];
   const costs = types.map((k) =>
-    events.reduce((s, e) => s + (e.kind === k ? e.amount : 0), 0),
+    events.reduce(
+      (s, e) =>
+        s + (e.kind === k && (k !== "shift" || e.approved) ? e.amount : 0),
+      0,
+    ),
   );
   const gain = r.total - r.spent;
   return (
     <>
       <div className="hero">
         <div>
-          <a className="back4" href="?tab=project">
+          <Smart className="back4" href="?tab=project">
             ← Dự án
-          </a>
+          </Smart>
           <h1>{r.name}</h1>
           {r.customer} · {r.address}
         </div>
-        <a href={"?tab=files&job=" + r.id}>Hồ sơ công trình ↗</a>
-        <a href={"?tab=quotes&new=1&job=" + r.id}>＋ Lập báo giá</a>
+        <Smart href={"?tab=files&job=" + r.id}>Hồ sơ công trình ↗</Smart>
+        <Smart href={"?tab=quotes&new=1&job=" + r.id}>＋ Lập báo giá</Smart>
       </div>
       <div className="cards">
         {[
@@ -44,14 +49,46 @@ export function Detail({
           ["Còn phải thu", r.left, "debt"],
           ["Chênh lệch tạm tính", gain, "profit"],
         ].map(([title, value, t]) => (
-          <a key={t} href={"?tab=" + t + "&job=" + r.id}>
+          <Smart key={t} href={"?tab=" + t + "&job=" + r.id}>
             {title}
             <b className={Number(value) < 0 ? "red" : ""}>
               {cash(Number(value))}
             </b>
-          </a>
+          </Smart>
         ))}
       </div>
+      <section>
+        <div className="bar">
+          <Smart href={"?tab=item&job=" + r.id}>Chọn vật tư xuất kho</Smart>
+          <Smart href={"?tab=shift&job=" + r.id}>Chấm công</Smart>
+          <Smart href={"?tab=shift&pending=1&job=" + r.id}>
+            Chờ duyệt (
+            {events.filter((e) => e.kind === "shift" && !e.approved).length})
+          </Smart>
+        </div>
+        <p>
+          Giờ công đã duyệt ·{" "}
+          <b>
+            {
+              +events
+                .filter((e) => e.kind === "shift" && e.approved)
+                .reduce((s, e) => s + e.qty, 0)
+                .toFixed(3)
+            }{" "}
+            giờ thường
+          </b>{" "}
+          ·{" "}
+          <b>
+            {
+              +events
+                .filter((e) => e.kind === "shift" && e.approved)
+                .reduce((s, e) => s + e.overtime, 0)
+                .toFixed(3)
+            }{" "}
+            giờ tăng ca
+          </b>
+        </p>
+      </section>
       <div className="split4">
         <section>
           <div className="bar">
@@ -75,10 +112,14 @@ export function Detail({
         <section>
           <h2>Báo giá · {quotes.length}</h2>
           {quotes.map((q) => (
-            <a key={q.id} className="line4" href={"?tab=quotes&quote=" + q.id}>
+            <Smart
+              key={q.id}
+              className="line4"
+              href={"?tab=quotes&quote=" + q.id}
+            >
               BG-{String(q.id).padStart(4, "0")} · {q.state}
               <b>{cash(q.total)}</b>
-            </a>
+            </Smart>
           ))}
           {!quotes.length && <p>Chưa có báo giá gắn với dự án.</p>}
         </section>
@@ -87,9 +128,9 @@ export function Detail({
         <div className="bar">
           <h2>Nhật ký công trình</h2>
           {["receipt", "expense", "stockout"].map((t) => (
-            <a key={t} href={"?tab=" + t + "&job=" + r.id}>
+            <Smart key={t} href={"?tab=" + t + "&job=" + r.id}>
               ＋ {names[t]}
-            </a>
+            </Smart>
           ))}
         </div>
         <div className="scroll">
@@ -108,7 +149,23 @@ export function Detail({
                 <tr key={e.id}>
                   <td>{date(e.day)}</td>
                   <td>{names[e.kind]}</td>
-                  <td>{e.note}</td>
+                  <td>
+                    {e.kind === "stockout" && (
+                      <Smart href={"?tab=item&focus=" + e.item}>
+                        Thẻ kho · {e.qty} ↗{" "}
+                      </Smart>
+                    )}
+                    {e.kind === "shift" && (
+                      <Smart
+                        href={
+                          "/arp/lich?day=" + e.day + "&employee=" + e.author
+                        }
+                      >
+                        {e.qty}h + {e.overtime}h ↗{" "}
+                      </Smart>
+                    )}
+                    {e.note}
+                  </td>
                   <td>{e.actor}</td>
                   <td>
                     {e.kind === "shift" && !e.approved

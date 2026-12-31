@@ -1,6 +1,10 @@
-import Link from "next/link";
+import { Smart } from "./smart";
+import { viewer, groupsFor } from "./session";
+import { names, labels } from "./menu";
+import { Canonical, Menu } from "./nav";
+import { Inventory, StockFields } from "./inventory";
 import { Board } from "./board";
-import "./v8.css";
+
 import { Field, ClockFields } from "./fields";
 
 import { Ops, notices } from "./ops";
@@ -9,15 +13,11 @@ import type { Rate } from "./pay-model";
 import { Files } from "./files";
 import { Brand, Icon, Popup, Chart } from "./ui";
 import { Detail } from "./detail";
-import "./arp.css";
-import "./v4.css";
-import "./v5.css";
-import "./v6.css";
-import "./v7.css";
+
 import { Modules, Revise } from "./modules";
 
 import { currentCrmUser, crmRoleNames } from "../../lib/crm-auth";
-import { loadCalendar, load, read, type Entry } from "./store";
+import { loadSection, loadCalendar, load, read, type Entry } from "./store";
 import { post } from "./actions";
 import Quotes from "./quotes";
 import { currency as cash, dateLabel as date, vietnamDay } from "./format";
@@ -25,73 +25,6 @@ import type { ReactNode } from "react";
 export const metadata = {
   title: "Color C ARP • Điều hành xưởng",
   robots: { index: false, follow: false },
-};
-const names: Record<string, string> = {
-  customer: "Khách hàng",
-  project: "Dự án",
-  order: "Đơn đặt hàng",
-  sign: "Hợp đồng",
-  change: "Phụ lục",
-  receipt: "Thu tiền",
-  expense: "Chi trực tiếp",
-  supplier: "Nhà cung cấp",
-  item: "Vật tư",
-  stockin: "Nhập kho",
-  stockout: "Xuất kho",
-  shift: "Chấm công",
-};
-const groups = [
-  ["TỔNG QUAN", "home"],
-  [
-    "KHÁCH HÀNG & BÁN HÀNG",
-    "customer",
-    "project",
-    "quotes",
-    "order",
-    "sign",
-    "change",
-    "files",
-  ],
-  ["ĐIỀU HÀNH", "production", "search", "alerts", "tasks", "docs"],
-  [
-    "TÀI CHÍNH",
-    "debt",
-    "receipt",
-    "expense",
-    "invoices",
-    "profit",
-    "report",
-    "annual",
-    "finance",
-  ],
-  ["KHO & MUA HÀNG", "item", "stockin", "stockout", "supplier", "payable"],
-  ["NHÂN SỰ", "calendar", "team", "shift", "times", "pay"],
-  ["HỆ THỐNG", "edit", "audit", "accounts"],
-];
-const labels: Record<string, string> = {
-  ...names,
-  calendar: "Lịch chấm công",
-  production: "Tiến độ sản xuất",
-  search: "Tìm kiếm",
-  alerts: "Nhắc việc",
-  docs: "Kho tài liệu",
-  finance: "Tổng hợp tài chính",
-  edit: "Sửa dữ liệu",
-  annual: "Kết quả năm",
-  team: "Hồ sơ nhân viên",
-  times: "Bảng công tháng",
-  payable: "Nợ nhà cung cấp",
-  files: "Hồ sơ công trình",
-  tasks: "Lịch thi công",
-  invoices: "Hóa đơn",
-  report: "Báo cáo tháng",
-  pay: "Bảng lương",
-  audit: "Nhật ký phiếu",
-  accounts: "Phân quyền",
-  home: "Tổng quan",
-  quotes: "Báo giá",
-  debt: "Công nợ",
-  profit: "Lãi lỗ công trình",
 };
 function table(cols: string[], rows: ReactNode[][]) {
   return rows.length ? (
@@ -165,7 +98,7 @@ export default async function Page({
 }: {
   searchParams: Promise<Record<string, string>>;
 }) {
-  const u = await currentCrmUser(),
+  const u = await viewer(),
     p = await searchParams;
   const brand = <Brand />;
   if (!u)
@@ -197,31 +130,7 @@ export default async function Page({
     );
   const staff = u.role === "staff",
     today = vietnamDay(new Date()),
-    allowed = staff
-      ? [
-          [
-            "CÁ NHÂN",
-            "calendar",
-            "search",
-            "alerts",
-            "tasks",
-            "shift",
-            "times",
-            "pay",
-          ],
-        ]
-      : groups
-          .map(([title, ...tabs]) => [
-            title,
-            ...tabs.filter((t) =>
-              t === "accounts"
-                ? u.owner
-                : t === "edit" || t === "audit" || t === "team"
-                  ? u.role === "senior"
-                  : true,
-            ),
-          ])
-          .filter((g) => g.length > 1),
+    allowed = groupsFor(u),
     tab = allowed.some((g) => g.slice(1).includes(p.tab))
       ? p.tab
       : staff
@@ -231,14 +140,41 @@ export default async function Page({
       ? p.month
       : today.slice(0, 7);
   const calendar = tab === "calendar";
-  const [db,rates,roster] = await Promise.all([
-    (calendar ? loadCalendar(staff ? u.id : "",month) : load(staff ? u.id : "")).catch(()=>null),
-    tab==="shift" && u.role==="senior" ? read<Rate>("staff_rates").catch(()=>[]) : [],
-    calendar ? read<Pick<Rate,"id"|"name">>("staff_rates","&select=id,name"+(staff?"&id=eq."+u.id:"")).catch(()=>null) : []
+  const scoped = [
+    "item",
+    "stockin",
+    "stockout",
+    "times",
+    "pay",
+    "team",
+    "accounts",
+    "tasks",
+    "production",
+    "audit",
+    "shift",
+    "report",
+  ].includes(tab);
+  const [db, rates, roster] = await Promise.all([
+    (calendar
+      ? loadCalendar(staff ? u.id : "", month)
+      : scoped
+        ? loadSection(tab, staff ? u.id : "", month, p.day)
+        : load(staff ? u.id : "")
+    ).catch(() => null),
+    tab === "shift" && u.role === "senior"
+      ? read<Rate>("staff_rates").catch(() => [])
+      : [],
+    calendar
+      ? read<Pick<Rate, "id" | "name">>(
+          "staff_rates",
+          "&select=id,name" + (staff ? "&id=eq." + u.id : ""),
+        ).catch(() => null)
+      : [],
   ]);
-  const notices7 = db && !calendar
-    ? await notices(db, staff ? u.email.toLowerCase() : "", today)
-    : { tasks: null, alerts: [] };
+  const notices7 =
+    db && !calendar && !scoped
+      ? await notices(db, staff ? u.email.toLowerCase() : "", today)
+      : { tasks: null, alerts: [] };
   const render = () => {
     if (!db)
       return (
@@ -250,7 +186,8 @@ export default async function Page({
     const { projects, contacts, entries, items, quotes } = db;
     if (tab === "calendar" || (tab === "production" && !staff))
       return (
-        <Board roster={roster}
+        <Board
+          roster={roster}
           {...{
             tab,
             projects,
@@ -281,7 +218,7 @@ export default async function Page({
       );
     const editable = (kind: string, id: string, name: string) =>
       u.role === "senior" ? (
-        <a href={"?tab=edit&kind=" + kind + "&id=" + id}>{name} ✎</a>
+        <Smart href={"?tab=edit&kind=" + kind + "&id=" + id}>{name} ✎</Smart>
       ) : (
         name
       );
@@ -298,9 +235,30 @@ export default async function Page({
     }));
     const project = (id: string) => jobs.find((j) => j.id === id)?.name || "—";
     const sum = (es: Entry[], ...k: string[]) =>
-      es.reduce((s, e) => s + (k.includes(e.kind) ? e.amount : 0), 0);
+      es.reduce(
+        (s, e) =>
+          s +
+          (k.includes(e.kind) && (e.kind !== "shift" || e.approved)
+            ? e.amount
+            : 0),
+        0,
+      );
+    const byProject = new Map<string, Entry[]>(),
+      byItem = new Map<string, Entry[]>();
+    for (const e of entries) {
+      if (e.project) {
+        const list = byProject.get(e.project) || [];
+        list.push(e);
+        byProject.set(e.project, list);
+      }
+      if (e.item) {
+        const list = byItem.get(e.item) || [];
+        list.push(e);
+        byItem.set(e.item, list);
+      }
+    }
     const rows = jobs.map((j) => {
-      const es = entries.filter((e) => e.project === j.id),
+      const es = byProject.get(j.id) || [],
         total = sum(es, "order", "change"),
         paid = sum(es, "receipt"),
         spent = sum(es, "expense", "stockout", "shift");
@@ -335,7 +293,7 @@ export default async function Page({
         />
       );
     const stock = items.map((i) => {
-      const es = entries.filter((e) => e.item === i.id);
+      const es = byItem.get(i.id) || [];
       return {
         ...i,
         qty:
@@ -350,16 +308,26 @@ export default async function Page({
     });
     const form = (fields: ReactNode, btn = "Lưu") => {
       const node = (
-        <form className="entry" action={post}>
+        <form
+          key={[tab, p.job, p.item, p.day].join("/")}
+          className="entry"
+          action={post}
+        >
           <input type="hidden" name="token" value={crypto.randomUUID()} />
           <input type="hidden" name="kind" value={tab} />
           <input type="hidden" name="tab" value={tab} />
           {fields}
-          <button>{btn}</button>
+          <button>{tab === "shift" ? "Gửi công chờ duyệt" : btn}</button>
         </form>
       );
       return ["customer", "supplier", "project", "item"].includes(tab) ? (
-        <Popup label={"Thêm " + labels[tab].toLowerCase()}>{node}</Popup>
+        <Popup
+          label={
+            tab === "item" ? "Thêm vật tư" : "Thêm " + labels[tab].toLowerCase()
+          }
+        >
+          {node}
+        </Popup>
       ) : (
         node
       );
@@ -381,7 +349,7 @@ export default async function Page({
       return (
         <section>
           <h2>{labels[tab]}</h2>
-          {p.focus && <a href={"?tab=" + tab}>Xem tất cả ↗</a>}
+          {p.focus && <Smart href={"?tab=" + tab}>Xem tất cả ↗</Smart>}
           {form(
             <>
               {field("name", "Tên")}
@@ -417,31 +385,75 @@ export default async function Page({
     if (tab === "item")
       return (
         <section>
-          <h2>Danh mục vật tư</h2>
-          {p.focus && <a href="?tab=item">Xem tất cả ↗</a>}
+          <div className="bar">
+            <h2>Danh mục vật tư</h2>
+            <Smart href="?tab=stockin">Nhập kho</Smart>
+            <Smart href={"?tab=stockout" + (p.job ? "&job=" + p.job : "")}>
+              Xuất kho
+            </Smart>
+            <Smart href="?tab=payable">Nợ nhà cung cấp</Smart>
+          </div>
+          {p.job && (
+            <p>
+              Xuất cho{" "}
+              <Smart href={"?tab=project&detail=" + p.job}>
+                {project(p.job)}
+              </Smart>
+            </p>
+          )}
+          {p.focus && <Smart href="?tab=item">Xem tất cả ↗</Smart>}
           {form(
             <>
-              {field("name", "Tên và quy cách")}
+              {field("name", "Tên vật tư")}
+              <label>
+                Độ dày, màu, khổ (nếu có)
+                <input
+                  name="spec"
+                  maxLength={120}
+                  placeholder="3 mm · Bạc · 1,220 × 2,440 mm"
+                />
+              </label>
               {field("unit", "Đơn vị")}
               {field("minimum", "Tồn tối thiểu", "number", 0)}
             </>,
           )}
-          {table(
-            ["Vật tư", "ĐVT", "Tồn kho", "Tối thiểu", "Giá trị", "Trạng thái"],
-            stock
-              .filter((i) => !p.focus || p.focus === i.id)
-              .map((i) => [
-                editable("item", i.id, i.name),
-                i.unit,
-                i.qty,
-                i.minimum,
-                cash(i.value),
-                i.qty <= i.minimum ? (
-                  <b className="red">Cần nhập</b>
-                ) : (
-                  "Còn hàng"
-                ),
-              ]),
+          <Inventory
+            rows={stock}
+            focus={p.focus}
+            job={p.job}
+            edit={u.role === "senior"}
+          />
+          {p.focus && (
+            <div id="ledger9">
+              <h2>Thẻ kho · {items.find((i) => i.id === p.focus)?.name}</h2>
+              {table(
+                [
+                  "Ngày",
+                  "Phiếu",
+                  "Nhà cung cấp / Dự án",
+                  "Số lượng",
+                  "Giá trị",
+                  "Người ghi",
+                  "Ghi chú",
+                ],
+                (byItem.get(p.focus) || []).map((e) => [
+                  date(e.day),
+                  labels[e.kind],
+                  e.supplier ? (
+                    contact(e.supplier)
+                  ) : (
+                    <Smart href={"?tab=project&detail=" + e.project}>
+                      {project(e.project)}
+                    </Smart>
+                  ),
+                  (e.kind === "stockin" ? "+" : "−") +
+                    e.qty.toLocaleString("en-US"),
+                  cash(e.amount),
+                  e.actor,
+                  e.note,
+                ]),
+              )}
+            </div>
           )}
         </section>
       );
@@ -492,14 +504,14 @@ export default async function Page({
                   <h1>Xin chào, {u.name}</h1>
                   {jobs.length} dự án · {ordered.length} đơn hàng
                 </div>
-                <a href="?tab=customer">＋ Thêm khách hàng</a>
+                <Smart href="?tab=customer">＋ Thêm khách hàng</Smart>
               </div>
               <div className="cards">
                 {cards.map(([t, k, v]) => (
-                  <a key={t} href={"?tab=" + t}>
+                  <Smart key={t} href={"?tab=" + t}>
                     {k}
                     <b>{cash(v)}</b>
-                  </a>
+                  </Smart>
                 ))}
               </div>
               <div className="split4">
@@ -507,10 +519,10 @@ export default async function Page({
                 <section>
                   <div className="bar">
                     <h2>Lịch thu tiền</h2>
-                    <a href="?tab=debt">Tất cả ↗</a>
+                    <Smart href="?tab=debt">Tất cả ↗</Smart>
                   </div>
                   {dueSoon.map((j) => (
-                    <a
+                    <Smart
                       key={j.id}
                       className="line4"
                       href={"?tab=project&detail=" + j.id}
@@ -523,33 +535,33 @@ export default async function Page({
                         </small>
                       </div>
                       <b>{cash(j.left)}</b>
-                    </a>
+                    </Smart>
                   ))}
                   {!dueSoon.length && <p>Không có khoản cần thu.</p>}
                 </section>
               </div>
               <div className="flags">
-                <a href="/arp/lich">Lịch chấm công ↗</a>
-                <a href="?tab=finance">Tổng hợp tài chính ↗</a>
-                <a href="?tab=shift">
+                <Smart href="/arp/lich">Lịch chấm công ↗</Smart>
+                <Smart href="?tab=finance">Tổng hợp tài chính ↗</Smart>
+                <Smart href="?tab=shift">
                   Ca chờ duyệt ·{" "}
                   {
                     entries.filter((e) => e.kind === "shift" && !e.approved)
                       .length
                   }
-                </a>
-                <a href="?tab=debt&late=1">
+                </Smart>
+                <Smart href="?tab=debt&late=1">
                   Nợ quá hạn ·{" "}
                   {ordered.filter((x) => x.left && x.due < today).length}
-                </a>
-                <a href="?tab=quotes&pending=1">
+                </Smart>
+                <Smart href="?tab=quotes&pending=1">
                   Chờ duyệt ·{" "}
                   {quotes.filter((q) => q.state === "Chờ duyệt").length}
-                </a>
-                <a href="?tab=item">
+                </Smart>
+                <Smart href="?tab=item">
                   Vật tư cần nhập ·{" "}
                   {stock.filter((i) => i.qty <= i.minimum).length}
-                </a>
+                </Smart>
               </div>
             </>
           )}
@@ -567,7 +579,7 @@ export default async function Page({
                   {field("due", "Hạn thu tiền", "date")}
                 </>,
               )}
-              <a href="?tab=quotes&new=1">＋ Lập báo giá</a>
+              <Smart href="?tab=quotes&new=1">＋ Lập báo giá</Smart>
             </section>
           )}
           <section>
@@ -601,7 +613,7 @@ export default async function Page({
               ],
               visible.map((r) => [
                 <>
-                  <a href={"?tab=project&detail=" + r.id}>{r.name} ↗</a>
+                  <Smart href={"?tab=project&detail=" + r.id}>{r.name} ↗</Smart>
                   <small>
                     {r.address}{" "}
                     {u.role === "senior" && editable("project", r.id, "Sửa")}
@@ -648,7 +660,10 @@ export default async function Page({
     const history = entries.filter(
       (e) =>
         e.kind === tab &&
-        (tab !== "shift" || !p.day || e.day === p.day) &&
+        (tab !== "shift" ||
+          ((!p.day || e.day === p.day) &&
+            (!p.pending || !e.approved) &&
+            (!p.employee || e.author === p.employee))) &&
         (!p.job || e.project === p.job),
     );
     const canRevise =
@@ -659,8 +674,50 @@ export default async function Page({
       <>
         <section>
           <h2>{labels[tab]}</h2>
-          {tab === "shift" && <a href="/arp/lich">Mở lịch chấm công ↗</a>}
-          {p.focus && <a href={"?tab=" + tab}>Xem tất cả ↗</a>}
+          {tab === "shift" && (
+            <>
+              <p>
+                Chấm công cho <b>{u.name}</b> · Nhập số phút tăng ca trong
+                khoảng giờ làm.
+              </p>
+              <div className="bar">
+                <Smart href="/arp/lich">Lịch chấm công</Smart>
+                <Smart href="?tab=times">Bảng công</Smart>
+                <Smart href="?tab=pay">Bảng lương</Smart>
+                {!staff && (
+                  <Smart
+                    href={
+                      "?tab=shift&pending=1" + (p.job ? "&job=" + p.job : "")
+                    }
+                  >
+                    Chờ duyệt (
+                    {
+                      entries.filter(
+                        (e) => !e.approved && (!p.job || p.job === e.project),
+                      ).length
+                    }
+                    )
+                  </Smart>
+                )}
+              </div>
+            </>
+          )}
+          {!staff && p.job && (
+            <p>
+              <Smart href={"?tab=project&detail=" + p.job}>
+                ← {project(p.job)}
+              </Smart>
+            </p>
+          )}
+          {stockTab && (
+            <div className="bar">
+              <Smart href="?tab=item">Kho vật tư</Smart>
+              <Smart href="?tab=stockin">Nhập kho</Smart>
+              <Smart href="?tab=stockout">Xuất kho</Smart>
+              <Smart href="?tab=supplier">Nhà cung cấp</Smart>
+            </div>
+          )}
+          {p.focus && <Smart href={"?tab=" + tab}>Xem tất cả ↗</Smart>}
           {tab === "order" && (
             <p>
               Chọn báo giá đã duyệt có gắn dự án. Mỗi dự án chốt một đơn. Với
@@ -702,24 +759,23 @@ export default async function Page({
                 <>
                   {tab !== "stockin" &&
                     select("project", "Dự án", eligible, p.job)}
-                  {stockTab &&
-                    select(
-                      "item",
-                      "Vật tư",
-                      stock.map((i) => ({
-                        ...i,
-                        name: i.name + " · " + i.qty + " " + i.unit,
-                      })),
-                    )}
+                  {stockTab && (
+                    <StockFields
+                      key={p.item || "all"}
+                      rows={stock}
+                      initial={p.item}
+                      out={tab === "stockout"}
+                    />
+                  )}
                   {tab === "stockin" &&
                     select(
                       "supplier",
                       "Nhà cung cấp",
                       contacts.filter((c) => c.kind === "supplier"),
                     )}
-                  {stockTab && field("qty", "Số lượng", "number", 0.001)}
+
                   {tab === "shift" && <ClockFields />}
-                  {["stockin", "expense", "receipt", "change"].includes(tab) &&
+                  {["expense", "receipt", "change"].includes(tab) &&
                     field(
                       "amount",
                       tab === "change"
@@ -750,15 +806,15 @@ export default async function Page({
                 </>,
               )}
           {tab === "order" && !available.length && (
-            <a href="?tab=quotes">Mở báo giá →</a>
+            <Smart href="?tab=quotes">Mở báo giá →</Smart>
           )}
         </section>
         <section>
-          {p.job && <a href={"?tab=" + tab}>Xem tất cả ↗</a>}
+          {p.job && <Smart href={"?tab=" + tab}>Xem tất cả ↗</Smart>}
           {tab === "shift" && (
             <div className="bar">
-              <a href="/arp/lich">Lịch chấm công ↗</a>
-              <a href="?tab=shift">Tất cả ca ↗</a>
+              <Smart href="/arp/lich">Lịch chấm công ↗</Smart>
+              <Smart href="?tab=shift">Tất cả ca ↗</Smart>
             </div>
           )}
           {stockTab && (
@@ -790,8 +846,22 @@ export default async function Page({
             ],
             history.map((e) => [
               date(e.day),
-              e.supplier ? contact(e.supplier) : project(e.project),
-              ...(stockTab ? [items.find((i) => i.id === e.item)?.name] : []),
+              e.supplier ? (
+                contact(e.supplier)
+              ) : staff ? (
+                project(e.project)
+              ) : (
+                <Smart href={"?tab=project&detail=" + e.project}>
+                  {project(e.project)}
+                </Smart>
+              ),
+              ...(stockTab
+                ? [
+                    <Smart href={"?tab=item&focus=" + e.item}>
+                      {items.find((i) => i.id === e.item)?.name}
+                    </Smart>,
+                  ]
+                : []),
               e.note,
               e.actor,
               ...(tab === "shift"
@@ -816,9 +886,11 @@ export default async function Page({
                   : [cash(e.amount)]),
               ...(["receipt", "expense"].includes(tab)
                 ? [
-                    <a href={"?tab=files&job=" + e.project + "&slip=" + e.id}>
+                    <Smart
+                      href={"?tab=files&job=" + e.project + "&slip=" + e.id}
+                    >
                       In phiếu ↗
-                    </a>,
+                    </Smart>,
                   ]
                 : []),
               ...(canRevise
@@ -836,99 +908,97 @@ export default async function Page({
       </>
     );
   };
-  const counts: Record<string, number> =
-    staff || !db || calendar
-      ? {}
-      : {
-          quotes: db.quotes.filter((q) => q.state === "Chờ duyệt").length,
-          shift: db.entries.filter((e) => e.kind === "shift" && !e.approved)
-            .length,
-        };
-  const nav = (
-    <nav className="menu4">
-      {brand}
-      {allowed.map(([title, ...tabs]) => (
-        <div key={title}>
-          <small>{title}</small>
-          {tabs.map((t) => (
-            <Link prefetch={false} key={t} className={tab === t ? "on" : ""} href={t==="calendar"?"/arp/lich":"/arp?tab=" + t}>
-              <Icon name={t} />
-              {labels[t]}
-              {counts[t] > 0 && <strong>{counts[t]}</strong>}
-            </Link>
-          ))}
-        </div>
-      ))}
-    </nav>
-  );
+  const nav = <Menu groups={allowed} mobile />;
   return (
-    <main className="arp shell">
-      <aside>{nav}</aside>{" "}
-      <article>
-        <header>
-          <Popup label="Danh mục" nav>
-            {nav}
-          </Popup>
-          <img
-            className="mobile4"
-            src="/media/logo.png"
-            width={36}
-            height={36}
-            alt="Color C"
-          />
-          <b>{labels[tab]}</b>
-          <a className="shortcut7" aria-label="Tìm kiếm" href="/arp?tab=search">
-            <Icon name="search" />
-          </a>
-          <a className="shortcut7" aria-label="Nhắc việc" href="/arp?tab=alerts">
-            <Icon name="alerts" />
-            {!calendar && notices7.alerts.length}
-          </a>
-          <span>
-            {u.name} · {crmRoleNames[u.role]}
-          </span>
-          <form action="/api/admin-session" method="post">
-            <input type="hidden" name="area" value="arp" />
-            <button name="action" value="logout">
-              Đăng xuất
-            </button>
-          </form>
-        </header>
-        {p.stale && (
-          <section role="alert">
-            Chưa lưu. Tải lại bản ghi để kiểm tra thay đổi và cấu hình SQL V7.
-          </section>
-        )}
-        {p.fileError && (
-          <section role="alert">
-            Chưa lưu tài liệu. Chọn một file PDF, JPG hoặc PNG tối đa 4 MB hoặc
-            một liên kết HTTPS. Kiểm tra cấu hình kho V7.
-          </section>
-        )}
-        {p.failed && (
-          <section role="alert">
-            Chưa lưu. Kiểm tra kỳ lương, ngày, số dư và cấu hình SQL V6.
-          </section>
-        )}
-        {p.error && tab === "shift" && (
-          <section role="alert">
-            Kiểm tra kỳ lương đã khóa, ca trùng hoặc tổng giờ vượt 24 giờ.
-          </section>
-        )}
-        {p.error && ["stockin", "stockout"].includes(tab) && (
-          <section role="alert">
-            Kiểm tra thứ tự phiếu, tồn kho và số đã trả nhà cung cấp.
-          </section>
-        )}
-        {p.error && !["shift", "stockin", "stockout"].includes(tab) && (
-          <section role="alert">
-            Chưa lưu. Tải lại để kiểm tra quyền, dữ liệu trùng, công nợ hoặc tồn
-            kho.
-          </section>
-        )}
-        {p.ok && <p role="status">Đã lưu thành công.</p>}
-        {render()}
-      </article>
-    </main>
+    <>
+      <Canonical tab={tab} />
+      <header>
+        <Popup label="Danh mục" nav>
+          {nav}
+        </Popup>
+        <img
+          className="mobile4"
+          src="/media/logo.png"
+          width={36}
+          height={36}
+          alt="Color C"
+        />
+        <b>{labels[tab]}</b>
+        <Smart
+          className="shortcut7"
+          aria-label="Tìm kiếm"
+          href="/arp?tab=search"
+        >
+          <Icon name="search" />
+        </Smart>
+        <Smart
+          className="shortcut7"
+          aria-label="Nhắc việc"
+          href="/arp?tab=alerts"
+        >
+          <Icon name="alerts" />
+          {!calendar && !scoped && notices7.alerts.length}
+        </Smart>
+        <span>
+          {u.name} · {crmRoleNames[u.role]}
+        </span>
+        <form action="/api/admin-session" method="post">
+          <input type="hidden" name="area" value="arp" />
+          <button name="action" value="logout">
+            Đăng xuất
+          </button>
+        </form>
+      </header>
+      {p.stale && (
+        <section role="alert">
+          Chưa lưu. Tải lại bản ghi để kiểm tra thay đổi và cấu hình SQL V7.
+        </section>
+      )}
+      {p.fileError && (
+        <section role="alert">
+          Chưa lưu tài liệu. Chọn một file PDF, JPG hoặc PNG tối đa 4 MB hoặc
+          một liên kết HTTPS. Kiểm tra cấu hình kho V7.
+        </section>
+      )}
+      {p.failed && (
+        <section role="alert">
+          Chưa lưu. Kiểm tra kỳ lương, ngày, số dư và cấu hình SQL V6.
+        </section>
+      )}
+      {p.error && tab === "shift" && (
+        <section role="alert">
+          Kiểm tra kỳ lương đã khóa, ca trùng hoặc tổng giờ vượt 24 giờ.
+        </section>
+      )}
+      {p.error && ["stockin", "stockout"].includes(tab) && (
+        <section role="alert">
+          Kiểm tra thứ tự phiếu, tồn kho và số đã trả nhà cung cấp.
+        </section>
+      )}
+      {p.error && !["shift", "stockin", "stockout"].includes(tab) && (
+        <section role="alert">
+          Chưa lưu. Tải lại để kiểm tra quyền, dữ liệu trùng, công nợ hoặc tồn
+          kho.
+        </section>
+      )}
+      {staff && tab === "tasks" && (
+        <section className="bar">
+          <b>
+            {u.name} · {date(today)}
+          </b>
+          <Smart className="log9" href="/arp/cham-cong">
+            ＋ Chấm công của tôi
+          </Smart>
+        </section>
+      )}
+      {p.ok && (
+        <p role="status">
+          {tab === "shift" && staff
+            ? "Đã gửi công. Ca đang chờ duyệt."
+            : "Đã lưu thành công."}
+        </p>
+      )}
+      {render()}
+    </>
   );
 }

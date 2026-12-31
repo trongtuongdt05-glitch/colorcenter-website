@@ -103,7 +103,7 @@ export async function save(
       );
       if (!rows.length) return "Trạng thái đã thay đổi. Hãy tải lại trang.";
     }
-    revalidatePath("/arp");
+    revalidatePath("/arp", "layout");
     return "";
   } catch {
     return "Không lưu được. Kiểm tra các dòng báo giá và cấu hình Supabase.";
@@ -147,7 +147,7 @@ export async function post(f: FormData) {
       });
     else if (kind === "item")
       await write("items", {
-        name: name(),
+        name: label.parse([name(), s("spec")].filter(Boolean).join(" · ")),
         unit: label.parse(s("unit")),
         minimum: dim.parse(Number(s("minimum"))),
       });
@@ -218,6 +218,10 @@ export async function post(f: FormData) {
   } catch {
     redirect("/arp?tab=" + tab + "&error=1");
   }
-  revalidatePath("/arp");
-  redirect("/arp?tab=" + tab + "&ok=1");
+  revalidatePath("/arp", "layout");
+  const context =
+    ["stockout", "shift", "expense", "receipt"].includes(kind) && s("project")
+      ? "&job=" + encodeURIComponent(s("project"))
+      : "";
+  redirect("/arp?tab=" + tab + "&ok=1" + context);
 }

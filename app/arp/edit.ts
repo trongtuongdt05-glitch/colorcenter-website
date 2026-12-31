@@ -51,6 +51,6 @@ export async function editRecord(f: FormData) {
   } catch {
     redirect(back + "&stale=1");
   }
-  revalidatePath("/arp");
+  revalidatePath("/arp", "layout");
   redirect(back + "&ok=1");
 }

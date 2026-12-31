@@ -180,6 +180,7 @@ export function DayRate({
   );
 }
 export function ClockFields() {
+  const [preset, setPreset] = useState(0);
   const [mode, toggle] = useState("clock"),
     [a, A] = useState("08:00"),
     [b, B] = useState("17:00"),
@@ -199,6 +200,46 @@ export function ClockFields() {
           <option value="hours">Tổng số giờ</option>
         </select>
       </label>
+      {mode === "clock" && (
+        <div className="bar">
+          <button
+            type="button"
+            onClick={() => {
+              A("08:00");
+              B("17:00");
+              R(60);
+              O(0);
+              setPreset((v) => v + 1);
+            }}
+          >
+            Cả ngày · 8h
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              A("08:00");
+              B("12:00");
+              R(0);
+              O(0);
+              setPreset((v) => v + 1);
+            }}
+          >
+            Sáng · 4h
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              A("13:00");
+              B("17:00");
+              R(0);
+              O(0);
+              setPreset((v) => v + 1);
+            }}
+          >
+            Chiều · 4h
+          </button>
+        </div>
+      )}
       {mode === "clock" ? (
         <>
           <label>
@@ -230,6 +271,7 @@ export function ClockFields() {
               required
               name="pause"
               min={0}
+              key={preset}
               defaultValue={rest}
               onValue={R}
             />
@@ -241,6 +283,7 @@ export function ClockFields() {
               required
               name="ot_minutes"
               min={0}
+              key={preset}
               defaultValue={ot}
               onValue={O}
             />

@@ -1,4 +1,5 @@
 "use client";
+import { Smart } from "./smart";
 import { useRef, useState, type ReactNode } from "react";
 import { currency } from "./format";
 const paths: Record<string, string> = {
@@ -123,9 +124,9 @@ export function Chart({
     <section className="plot4">
       <div className="bar">
         <h2>Thu tiền & chi phí</h2>
-        <a href={"?tab=report&month=" + row.month}>
+        <Smart href={"?tab=report&month=" + row.month}>
           Báo cáo tháng {row.month.slice(5)} ↗
-        </a>
+        </Smart>
       </div>
       <div className="legend4" aria-live="polite">
         <span>

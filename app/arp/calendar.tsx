@@ -1,20 +1,43 @@
 "use client";
-import {useState,useEffect} from "react";
+import { Smart } from "./smart";
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import type {Entry,Project} from "./store";
-import {displayDate} from "./clock";
-import {Export} from "./paper";
-import {Field} from "./fields";
-export default function Calendar({month,today,user,name,staff,entries,projects,rates,initialDay,initialEmployee}:{
- month:string;today:string;user:string;name:string;staff:boolean;entries:Entry[];projects:Project[];rates:{id:string;name:string}[];initialDay:string;initialEmployee:string;
-}){
+import type { Entry, Project } from "./store";
+import { displayDate } from "./clock";
+import { Export } from "./paper";
+import { Field } from "./fields";
+export default function Calendar({
+  month,
+  today,
+  user,
+  name,
+  staff,
+  entries,
+  projects,
+  rates,
+  initialDay,
+  initialEmployee,
+}: {
+  month: string;
+  today: string;
+  user: string;
+  name: string;
+  staff: boolean;
+  entries: Entry[];
+  projects: Project[];
+  rates: { id: string; name: string }[];
+  initialDay: string;
+  initialEmployee: string;
+}) {
   const all = entries.filter(
     (e) => e.kind === "shift" && (!staff || e.author === user),
   );
   const names = new Map(all.map((e) => [e.author, e.actor]));
   for (const r of rates) if (!staff || r.id === user) names.set(r.id, r.name);
   if (!names.has(user)) names.set(user, name);
-  const [employee,setEmployee]=useState(staff ? user : names.has(initialEmployee) ? initialEmployee : "");
+  const [employee, setEmployee] = useState(
+    staff ? user : names.has(initialEmployee) ? initialEmployee : "",
+  );
   const es = all.filter(
     (e) => e.day.startsWith(month) && (!employee || e.author === employee),
   );
@@ -22,29 +45,36 @@ export default function Calendar({month,today,user,name,staff,entries,projects,r
     Date.UTC(+month.slice(0, 4), +month.slice(-2), 0),
   ).getUTCDate();
   const dateOf = (i: number) => month + "-" + String(i).padStart(2, "0");
-  const [chosen,setChosen] = useState(
+  const [chosen, setChosen] = useState(
     initialDay?.startsWith(month + "-") &&
-    +initialDay.slice(-2) > 0 &&
-    +initialDay.slice(-2) <= days
+      +initialDay.slice(-2) > 0 &&
+      +initialDay.slice(-2) <= days
       ? initialDay
       : today.startsWith(month)
         ? today
-        : dateOf(1));
+        : dateOf(1),
+  );
   const offset = (new Date(dateOf(1) + "T00:00Z").getUTCDay() + 6) % 7;
-  const url=(m:string,d:string,person:string)=>{
-    const params=new URLSearchParams();
-    if(d) params.set("day",d);
-    else if(m!==today.slice(0,7))params.set("month",m);
-    if(person&&!staff)params.set("employee",person);
-    return "/arp/lich"+(params.size?"?"+params:"");
+  const url = (m: string, d: string, person: string) => {
+    const params = new URLSearchParams();
+    if (d) params.set("day", d);
+    else if (m !== today.slice(0, 7)) params.set("month", m);
+    if (person && !staff) params.set("employee", person);
+    return "/arp/lich" + (params.size ? "?" + params : "");
   };
-  const link=(m:string)=>url(m,"",employee);
-  useEffect(()=>{
-    const target=url(month,initialDay===chosen?chosen:"",employee);
-    if(location.pathname!=="/arp/lich"||location.hash||location.search.includes("employee=&")||location.search.includes("month=")&&initialDay)
-      history.replaceState(null,"",target);
-    if(initialDay)document.getElementById("day8")?.scrollIntoView({block:"nearest"});
-  },[]);
+  const link = (m: string) => url(m, "", employee);
+  useEffect(() => {
+    const target = url(month, initialDay === chosen ? chosen : "", employee);
+    if (
+      location.pathname !== "/arp/lich" ||
+      location.hash ||
+      location.search.includes("employee=&") ||
+      (location.search.includes("month=") && initialDay)
+    )
+      history.replaceState(null, "", target);
+    if (initialDay)
+      document.getElementById("day8")?.scrollIntoView({ block: "nearest" });
+  }, []);
   const move = (n: number) => {
     const d = new Date(month + "-01T00:00Z");
     d.setUTCMonth(d.getUTCMonth() + n);
@@ -71,25 +101,30 @@ export default function Calendar({month,today,user,name,staff,entries,projects,r
           {hours(approved, "qty")} giờ thường · {hours(approved, "overtime")}{" "}
           giờ tăng ca · {es.length - approved.length} ca chờ
         </div>
-        <a href={"/arp?tab=times&month=" + month}>Bảng công tháng ↗</a>
+        <Smart href={"/arp?tab=times&month=" + month}>Bảng công tháng ↗</Smart>
       </div>
       <section>
         <div className="bar">
           <Link prefetch={false} aria-label="Tháng trước" href={move(-1)}>
             ←
           </Link>
-          <form action="/arp/lich" onSubmit={ev=>{
-              const data=new FormData(ev.currentTarget);
-              if(data.get("month")===month){
+          <form
+            action="/arp/lich"
+            onSubmit={(ev) => {
+              const data = new FormData(ev.currentTarget);
+              if (data.get("month") === month) {
                 ev.preventDefault();
-                const person=staff?user:String(data.get("employee")||"");
+                const person = staff
+                  ? user
+                  : String(data.get("employee") || "");
                 setEmployee(person);
-                history.replaceState(null,"",url(month,chosen,person));
-              }else if(!data.get("employee")){
-                const select=ev.currentTarget.querySelector("select");
-                if(select)select.disabled=true;
+                history.replaceState(null, "", url(month, chosen, person));
+              } else if (!data.get("employee")) {
+                const select = ev.currentTarget.querySelector("select");
+                if (select) select.disabled = true;
               }
-            }}>
+            }}
+          >
             <Field
               key={month}
               name="month"
@@ -149,7 +184,7 @@ export default function Calendar({month,today,user,name,staff,entries,projects,r
               list = es.filter((e) => e.day === d),
               pending = list.some((e) => !e.approved);
             return (
-              <a
+              <Smart
                 key={d}
                 aria-label={displayDate(d)}
                 className={
@@ -157,14 +192,24 @@ export default function Calendar({month,today,user,name,staff,entries,projects,r
                   (d === today ? "now8 " : "") +
                   (pending ? "wait8" : list.length ? "done8" : "")
                 }
-                href={url(month,d,employee)}
-                aria-current={d===chosen?"date":undefined}
-                onClick={event=>{
-                  if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+                href={url(month, d, employee)}
+                aria-current={d === chosen ? "date" : undefined}
+                onClick={(event) => {
+                  if (
+                    event.ctrlKey ||
+                    event.metaKey ||
+                    event.shiftKey ||
+                    event.altKey
+                  )
+                    return;
                   event.preventDefault();
                   setChosen(d);
-                  history.replaceState(null,"",url(month,d,employee));
-                  requestAnimationFrame(()=>document.getElementById("day8")?.scrollIntoView({block:"nearest"}));
+                  history.replaceState(null, "", url(month, d, employee));
+                  requestAnimationFrame(() =>
+                    document
+                      .getElementById("day8")
+                      ?.scrollIntoView({ block: "nearest" }),
+                  );
                 }}
               >
                 <b>{n}</b>
@@ -181,7 +226,7 @@ export default function Calendar({month,today,user,name,staff,entries,projects,r
                     </small>
                   </>
                 )}
-              </a>
+              </Smart>
             );
           })}
         </div>
@@ -195,10 +240,20 @@ export default function Calendar({month,today,user,name,staff,entries,projects,r
             {displayDate(chosen)} · {selected.length} ca
           </h2>
           {chosen <= today && (!employee || employee === user) && (
-            <a href={"/arp?tab=shift&day=" + chosen}>＋ Chấm công của tôi</a>
+            <Smart href={"/arp?tab=shift&day=" + chosen}>
+              ＋ Chấm công của tôi
+            </Smart>
           )}
           {!staff && (
-            <a href={"/arp?tab=shift&day=" + chosen}>Xem ca trong ngày ↗</a>
+            <Smart
+              href={
+                "/arp?tab=shift&day=" +
+                chosen +
+                (employee ? "&employee=" + employee : "")
+              }
+            >
+              Xem ca trong ngày ↗
+            </Smart>
           )}
         </div>
         {selected.map((e) => (

@@ -1,3 +1,4 @@
+import { Smart } from "./smart";
 import { read, type Entry, type Project } from "./store";
 import type { Quote } from "./math";
 import { currency as cash, dateLabel as date, vietnamDay } from "./format";
@@ -117,7 +118,7 @@ export async function Files({
                 {rows.map((j) => (
                   <tr key={j.id}>
                     <td>
-                      <a href={all + "&job=" + j.id}>{j.name} ↗</a>
+                      <Smart href={all + "&job=" + j.id}>{j.name} ↗</Smart>
                     </td>
                     <td>{j.customer}</td>
                     <td>
@@ -161,14 +162,15 @@ export async function Files({
   if (p.slip && !slip)
     return (
       <section>
-        Phiếu đã hủy hoặc không thuộc dự án này. <a href={base}>Về hồ sơ</a>
+        Phiếu đã hủy hoặc không thuộc dự án này.{" "}
+        <Smart href={base}>Về hồ sơ</Smart>
       </section>
     );
   if (slip || (p.print === "balance" && order)) {
     return (
       <section className="paper5">
         <div className="bar tools">
-          <a href={base}>← Hồ sơ công trình</a>
+          <Smart href={base}>← Hồ sơ công trình</Smart>
           <Print />
         </div>
         <div className="quote4">
@@ -274,16 +276,16 @@ export async function Files({
     <>
       <div className="hero">
         <div>
-          <a className="back4" href={all}>
+          <Smart className="back4" href={all}>
             ← Tất cả hồ sơ
-          </a>
+          </Smart>
           <h1>{r.name}</h1>
           {r.customer} · {r.address}
         </div>
         {order ? (
-          <a href={base + "&print=balance"}>In đối chiếu công nợ</a>
+          <Smart href={base + "&print=balance"}>In đối chiếu công nợ</Smart>
         ) : (
-          <a href={"?tab=quotes&new=1&job=" + r.id}>＋ Lập báo giá</a>
+          <Smart href={"?tab=quotes&new=1&job=" + r.id}>＋ Lập báo giá</Smart>
         )}
       </div>
       <section className="flow5">
@@ -306,14 +308,17 @@ export async function Files({
         <section>
           <div className="bar">
             <h2>Giá trị công trình</h2>
-            <a href={"?tab=project&detail=" + r.id}>Xem chi phí ↗</a>
+            <Smart href={"?tab=project&detail=" + r.id}>Xem chi phí ↗</Smart>
           </div>
           {order ? (
             <>
-              <a className="line4" href={"?tab=quotes&quote=" + order.quote}>
+              <Smart
+                className="line4"
+                href={"?tab=quotes&quote=" + order.quote}
+              >
                 Đơn gốc · {id(order.quote)}
                 <b>{cash(order.amount)}</b>
-              </a>
+              </Smart>
               {changes.map((c) => (
                 <div className="line4" key={c.id}>
                   <div>
@@ -326,12 +331,12 @@ export async function Files({
               <div className="line4">
                 Sau phụ lục<b>{cash(r.total)}</b>
               </div>
-              <a
+              <Smart
                 className="line4"
                 href={"?tab=" + (sign ? "change" : "sign") + "&job=" + r.id}
               >
                 {sign ? "＋ Thêm phụ lục" : "＋ Ghi nhận ký hợp đồng"}
-              </a>
+              </Smart>
             </>
           ) : (
             <p>Chọn báo giá đã duyệt bên dưới để chốt đơn.</p>
@@ -347,26 +352,28 @@ export async function Files({
             Đã thu {cash(r.paid)} · Hạn {date(r.due)}
           </p>
           {r.left > 0 && (
-            <a href={"?tab=receipt&job=" + r.id}>＋ Ghi nhận thanh toán</a>
+            <Smart href={"?tab=receipt&job=" + r.id}>
+              ＋ Ghi nhận thanh toán
+            </Smart>
           )}
         </section>
       </div>
       <section>
         <div className="bar">
           <h2>Báo giá · {qs.length}</h2>
-          <a href={"?tab=quotes&new=1&job=" + r.id}>＋ Lập báo giá</a>
+          <Smart href={"?tab=quotes&new=1&job=" + r.id}>＋ Lập báo giá</Smart>
         </div>
         {qs.map((q) => (
           <div className="line4" key={q.id}>
-            <a href={"?tab=quotes&quote=" + q.id}>
+            <Smart href={"?tab=quotes&quote=" + q.id}>
               {id(q.id)} · {date(vietnamDay(new Date(q.created_at)))}
-            </a>
+            </Smart>
             <span>{order?.quote === q.id ? "Đã chốt" : q.state}</span>
             <b>{cash(q.total)}</b>
             {!order && q.state === "Đã duyệt" && (
-              <a href={"?tab=order&job=" + r.id + "&quote=" + q.id}>
+              <Smart href={"?tab=order&job=" + r.id + "&quote=" + q.id}>
                 Chốt đơn →
-              </a>
+              </Smart>
             )}
           </div>
         ))}
@@ -376,13 +383,13 @@ export async function Files({
         {es
           .filter((e) => ["receipt", "expense"].includes(e.kind))
           .map((e) => (
-            <a key={e.id} className="line4" href={base + "&slip=" + e.id}>
+            <Smart key={e.id} className="line4" href={base + "&slip=" + e.id}>
               <span>
                 {date(e.day)} · {e.kind === "receipt" ? "Thu" : "Chi"} ·{" "}
                 {e.note}
               </span>
               <b>{cash(e.amount)}　In ↗</b>
-            </a>
+            </Smart>
           ))}
         {!es.some((e) => ["receipt", "expense"].includes(e.kind)) && (
           <p>Chưa có phiếu.</p>
@@ -391,7 +398,7 @@ export async function Files({
       <section>
         <div className="bar">
           <h2>Hóa đơn và chứng từ</h2>
-          <a href={"?tab=docs&job=" + r.id}>Kho tài liệu ↗</a>
+          <Smart href={"?tab=docs&job=" + r.id}>Kho tài liệu ↗</Smart>
         </div>
         {invoices === null ? (
           <p role="alert">Không tải được hóa đơn.</p>
@@ -404,9 +411,9 @@ export async function Files({
               </span>
               <b>{cash(i.net + i.vat)}</b>
               {i.url?.startsWith("https://") ? (
-                <a href={i.url} target="_blank" rel="noreferrer">
+                <Smart href={i.url} target="_blank" rel="noreferrer">
                   Mở chứng từ ↗
-                </a>
+                </Smart>
               ) : (
                 <span>Thiếu liên kết</span>
               )}
@@ -415,7 +422,7 @@ export async function Files({
         ) : (
           <p>Chưa ghi nhận hóa đơn.</p>
         )}
-        <a href="?tab=invoices">Sổ hóa đơn ↗</a>
+        <Smart href="?tab=invoices">Sổ hóa đơn ↗</Smart>
       </section>
     </>
   );

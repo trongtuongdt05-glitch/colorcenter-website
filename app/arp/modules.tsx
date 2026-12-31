@@ -1,3 +1,4 @@
+import { Smart } from "./smart";
 import { Field, DayRate } from "./fields";
 import { stamp } from "./clock";
 import { read, type Entry, type Project } from "./store";
@@ -293,7 +294,7 @@ export async function Modules({
                     {tasks
                       .filter((t) => t.starts <= d && t.ends >= d)
                       .map((t) => (
-                        <a
+                        <Smart
                           key={t.id}
                           href={"#job-" + t.id}
                           className={
@@ -301,7 +302,7 @@ export async function Modules({
                           }
                         >
                           {t.title}
-                        </a>
+                        </Smart>
                       ))}
                   </div>
                 );
@@ -319,7 +320,19 @@ export async function Modules({
             ],
             tasks.map((t) => [
               <b id={"job-" + t.id}>{t.title}</b>,
-              project(t.project),
+              <>
+                <b>{project(t.project)}</b>
+                <br />
+                {staff ? (
+                  <Smart href={"?tab=shift&job=" + t.project}>
+                    Chấm công ↗
+                  </Smart>
+                ) : (
+                  <Smart href={"?tab=project&detail=" + t.project}>
+                    Mở dự án ↗
+                  </Smart>
+                )}
+              </>,
               t.assignee,
               date(t.starts) + " – " + date(t.ends),
               t.done ? "Hoàn thành" : t.ends < today ? "Quá hạn" : "Đang mở",
@@ -404,9 +417,9 @@ export async function Modules({
               cash(i.vat),
               cash(i.net + i.vat),
               i.url?.startsWith("https://") ? (
-                <a href={i.url} target="_blank" rel="noreferrer">
+                <Smart href={i.url} target="_blank" rel="noreferrer">
                   Mở ↗
-                </a>
+                </Smart>
               ) : (
                 "Thiếu"
               ),
@@ -429,7 +442,7 @@ export async function Modules({
             ["Chi phí ghi nhận", sum(es, "expense", "shift", "stockout")],
             ["Giá trị nhập kho", sum(es, "stockin")],
           ].map(([k, n]) => (
-            <a
+            <Smart
               key={k}
               href={
                 "?tab=" +
@@ -443,7 +456,7 @@ export async function Modules({
             >
               {k}
               <b>{cash(Number(n))}</b>
-            </a>
+            </Smart>
           ))}
         </div>
         {grid(

@@ -1,3 +1,4 @@
+import { Smart } from "./smart";
 import { Field, DayRate } from "./fields";
 import { stamp, displayDate } from "./clock";
 import type { ReactNode } from "react";
@@ -315,18 +316,18 @@ export async function Payroll({
           </div>
           <div className="cards">
             {[0, 1, 4, 6].map((i) => (
-              <a key={i} href={"?tab=report&month=" + month}>
+              <Smart key={i} href={"?tab=report&month=" + month}>
                 {cols[i + 1]} · {period}
                 <b>{cash(rows[+month.slice(5) - 1].v[i])}</b>
-              </a>
+              </Smart>
             ))}
           </div>
           {grid(cols, [
             ...rows.map(({ m, v }) => [
-              <a href={"?tab=annual&month=" + m}>
+              <Smart href={"?tab=annual&month=" + m}>
                 {m === month ? "● " : ""}
                 {m.slice(5)}
-              </a>,
+              </Smart>,
               ...money(v),
             ]),
             [<b>Cả năm</b>, ...money(total)],
@@ -434,22 +435,45 @@ export async function Payroll({
           {period} · {locked ? "Đã khóa" : "Đang mở"}
         </h2>
         {filter}
-        <a
+        <Smart
           href={
             "?tab=" + (tab === "times" ? "pay" : "times") + "&month=" + month
           }
         >
           {tab === "times" ? "Bảng lương" : "Bảng công"} ↗
-        </a>
+        </Smart>
       </div>
     );
     if (tab === "times") {
       const days = Array.from({ length: count }, (_, i) =>
         String(i + 1).padStart(2, "0"),
       );
-      const calendarUrl = (id:string) => "/arp/lich?month="+month+"&employee="+encodeURIComponent(id);
-      const labels = ["Nhân viên","Ngày có công duyệt","Công 8h","Giờ thường duyệt","Giờ tăng ca duyệt","Ca chờ","Tiền thường (đ)","Tiền tăng ca (đ)","Phụ cấp ca (đ)","Tổng theo ca (đ)"];
-      const summary = people.map(a=>[a.name,new Set(a.es.filter(e=>e.approved).map(e=>e.day)).size,+(a.hours/8).toFixed(3),a.hours,a.overtime,a.es.filter(e=>!e.approved).length,a.base,a.ot,a.allowance,a.base+a.ot+a.allowance]);
+      const calendarUrl = (id: string) =>
+        "/arp/lich?month=" + month + "&employee=" + encodeURIComponent(id);
+      const labels = [
+        "Nhân viên",
+        "Ngày có công duyệt",
+        "Công 8h",
+        "Giờ thường duyệt",
+        "Giờ tăng ca duyệt",
+        "Ca chờ",
+        "Tiền thường (đ)",
+        "Tiền tăng ca (đ)",
+        "Phụ cấp ca (đ)",
+        "Tổng theo ca (đ)",
+      ];
+      const summary = people.map((a) => [
+        a.name,
+        new Set(a.es.filter((e) => e.approved).map((e) => e.day)).size,
+        +(a.hours / 8).toFixed(3),
+        a.hours,
+        a.overtime,
+        a.es.filter((e) => !e.approved).length,
+        a.base,
+        a.ot,
+        a.allowance,
+        a.base + a.ot + a.allowance,
+      ]);
       const heads = ["Nhân viên", ...days, "Giờ duyệt", "Tăng ca duyệt"];
       const values = people.map((a) =>
         days.map((d) => {
@@ -466,16 +490,39 @@ export async function Payroll({
       return (
         <section className="time6">
           {top}
-          <div className="bar"><h2>Đối chiếu công và lương theo ca</h2>
-          <Export filename={"Doi-chieu-cong-"+month+".csv"} rows={[labels,...summary]} /></div>
-          <p>Công 8h = giờ thường đã duyệt ÷ 8. Tổng theo ca chưa gồm thưởng, phụ cấp bổ sung, tạm ứng và khấu trừ.</p>
-          {grid(labels,people.map((a,i)=>[
-            <a href={"?tab=pay&month="+month+"&employee="+a.id}>{a.name} ↗</a>,
-            ...summary[i].slice(1,5),
-            <a className={summary[i][5]?"wait5":""} href={calendarUrl(a.id)}>{summary[i][5]} ↗</a>,
-            ...summary[i].slice(6).map(n=>cash(Number(n)))
-          ]))}
-          <div className="bar"><h2>Chi tiết từng ngày</h2><a href={"/arp/lich?month=" + month}>Xem lịch chấm công ↗</a></div>
+          <div className="bar">
+            <h2>Đối chiếu công và lương theo ca</h2>
+            <Export
+              filename={"Doi-chieu-cong-" + month + ".csv"}
+              rows={[labels, ...summary]}
+            />
+          </div>
+          <p>
+            Công 8h = giờ thường đã duyệt ÷ 8. Tổng theo ca chưa gồm thưởng, phụ
+            cấp bổ sung, tạm ứng và khấu trừ.
+          </p>
+          {grid(
+            labels,
+            people.map((a, i) => [
+              <Smart href={"?tab=pay&month=" + month + "&employee=" + a.id}>
+                {a.name} ↗
+              </Smart>,
+              ...summary[i].slice(1, 5),
+              <Smart
+                className={summary[i][5] ? "wait5" : ""}
+                href={calendarUrl(a.id)}
+              >
+                {summary[i][5]} ↗
+              </Smart>,
+              ...summary[i].slice(6).map((n) => cash(Number(n))),
+            ]),
+          )}
+          <div className="bar">
+            <h2>Chi tiết từng ngày</h2>
+            <Smart href={"/arp/lich?month=" + month}>
+              Xem lịch chấm công ↗
+            </Smart>
+          </div>
           <p>
             Giờ thường + giờ tăng ca. Dấu * là ngày có ca chờ duyệt. Tổng giờ
             chỉ gồm ca đã duyệt.
@@ -496,19 +543,30 @@ export async function Payroll({
             heads,
             people.map((a, i) => [
               a.name,
-              ...values[i].map((s, j) => s==="—" ? s : (
-                <a href={"/arp/lich?day="+month+"-"+days[j]+(staff?"":"&employee="+encodeURIComponent(a.id))}
-                  title={a.es
-                    .filter((e) => e.day.endsWith("-" + days[j]))
-                    .map((e) => e.note)
-                    .join(" • ")}
-                  className={
-                    s.includes("*") ? "wait5" : s === "—" ? "" : "signed5"
-                  }
-                >
-                  {s}
-                </a>
-              )),
+              ...values[i].map((s, j) =>
+                s === "—" ? (
+                  s
+                ) : (
+                  <Smart
+                    href={
+                      "/arp/lich?day=" +
+                      month +
+                      "-" +
+                      days[j] +
+                      (staff ? "" : "&employee=" + encodeURIComponent(a.id))
+                    }
+                    title={a.es
+                      .filter((e) => e.day.endsWith("-" + days[j]))
+                      .map((e) => e.note)
+                      .join(" • ")}
+                    className={
+                      s.includes("*") ? "wait5" : s === "—" ? "" : "signed5"
+                    }
+                  >
+                    {s}
+                  </Smart>
+                ),
+              ),
               a.hours,
               a.overtime,
             ]),
@@ -521,8 +579,10 @@ export async function Payroll({
       return (
         <section className="paper5">
           <div className="bar tools">
-            <a href={"?tab=pay&month=" + month}>← Bảng lương</a>
-            <a href={"/arp/lich?month="+month+"&employee="+a.id}>Lịch chấm công ↗</a>
+            <Smart href={"?tab=pay&month=" + month}>← Bảng lương</Smart>
+            <Smart href={"/arp/lich?month=" + month + "&employee=" + a.id}>
+              Lịch chấm công ↗
+            </Smart>
             <Print />
           </div>
           <div className="quote4">
@@ -612,9 +672,9 @@ export async function Payroll({
           {grid(
             cols,
             people.map((x, i) => [
-              <a href={"?tab=pay&month=" + month + "&employee=" + x.id}>
+              <Smart href={"?tab=pay&month=" + month + "&employee=" + x.id}>
                 {x.name} ↗
-              </a>,
+              </Smart>,
               x.hours,
               x.overtime,
               ...data[i].map((n) => cash(n)),
@@ -659,7 +719,9 @@ export async function Payroll({
                 "Ghi nhận",
               )
             ) : (
-              <a href="?tab=team">Cấu hình hồ sơ trước khi ghi điều chỉnh ↗</a>
+              <Smart href="?tab=team">
+                Cấu hình hồ sơ trước khi ghi điều chỉnh ↗
+              </Smart>
             ))}
           {grid(
             ["Ngày", "Nhân viên", "Khoản", "Số tiền", "Lý do", "Trạng thái"],

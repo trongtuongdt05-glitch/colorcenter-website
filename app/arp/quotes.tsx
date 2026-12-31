@@ -1,6 +1,6 @@
 "use client";
+import { Smart } from "./smart";
 import { Field } from "./fields";
-
 
 import { useState, useTransition } from "react";
 import { currency, vietnamDay, dateLabel } from "./format";
@@ -145,12 +145,14 @@ export default function Quotes({
   return (
     <section className={q ? "printable" : "editor"}>
       <div className="bar tools">
-        <a href="?tab=quotes">← Danh sách</a>
+        <Smart href="?tab=quotes">← Danh sách</Smart>
         {q && (
           <>
             <b>{q.state}</b>
             {q.project_id && (
-              <a href={"?tab=files&job=" + q.project_id}>Hồ sơ công trình ↗</a>
+              <Smart href={"?tab=files&job=" + q.project_id}>
+                Hồ sơ công trình ↗
+              </Smart>
             )}
             <button onClick={() => open(q, true)}>Nhân bản</button>
             <button onClick={() => window.print()}>In / PDF</button>

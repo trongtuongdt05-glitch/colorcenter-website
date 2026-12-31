@@ -129,6 +129,6 @@ export async function manage(f: FormData) {
   } catch {
     redirect(back + "&error=1");
   }
-  revalidatePath("/arp");
+  revalidatePath("/arp", "layout");
   redirect(back + "&ok=1");
 }

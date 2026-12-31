@@ -1,3 +1,4 @@
+import { Settle } from "./settle";
 import { Smart } from "./smart";
 import { viewer, groupsFor } from "./session";
 import { names, labels } from "./menu";
@@ -7,7 +8,7 @@ import { Board } from "./board";
 
 import { Field, ClockFields } from "./fields";
 
-import { Ops, notices } from "./ops";
+import { Ops, notices, loadReminders } from "./ops";
 import { Payroll } from "./payroll";
 import type { Rate } from "./pay-model";
 import { Files } from "./files";
@@ -139,6 +140,7 @@ export default async function Page({
     month = /^20\d\d-(0[1-9]|1[0-2])$/.test(p.month)
       ? p.month
       : today.slice(0, 7);
+  const settlement = tab === "settle" && u.role === "senior";
   const calendar = tab === "calendar";
   const scoped = [
     "item",
@@ -154,13 +156,16 @@ export default async function Page({
     "shift",
     "report",
   ].includes(tab);
-  const [db, rates, roster] = await Promise.all([
-    (calendar
-      ? loadCalendar(staff ? u.id : "", month)
-      : scoped
-        ? loadSection(tab, staff ? u.id : "", month, p.day)
-        : load(staff ? u.id : "")
-    ).catch(() => null),
+  const mail = staff ? u.email.toLowerCase() : "";
+  const [db, rates, roster, reminders] = await Promise.all([
+    settlement
+      ? null
+      : (calendar
+          ? loadCalendar(staff ? u.id : "", month)
+          : scoped
+            ? loadSection(tab, staff ? u.id : "", month, p.day)
+            : load(staff ? u.id : "")
+        ).catch(() => null),
     tab === "shift" && u.role === "senior"
       ? read<Rate>("staff_rates").catch(() => [])
       : [],
@@ -170,12 +175,14 @@ export default async function Page({
           "&select=id,name" + (staff ? "&id=eq." + u.id : ""),
         ).catch(() => null)
       : [],
+    !calendar && !scoped && !settlement ? loadReminders(mail) : null,
   ]);
   const notices7 =
     db && !calendar && !scoped
-      ? await notices(db, staff ? u.email.toLowerCase() : "", today)
+      ? notices(db, mail, today, reminders)
       : { tasks: null, alerts: [] };
   const render = () => {
+    if (settlement) return <Settle job={p.job} today={today} />;
     if (!db)
       return (
         <section role="alert">
@@ -286,6 +293,7 @@ export default async function Page({
     if (selected && !staff && tab === "project")
       return (
         <Detail
+          senior={u.role === "senior"}
           r={selected}
           names={names}
           events={entries.filter((e) => e.project === selected.id)}
@@ -614,6 +622,13 @@ export default async function Page({
               visible.map((r) => [
                 <>
                   <Smart href={"?tab=project&detail=" + r.id}>{r.name} ↗</Smart>
+                  {u.role === "senior" && (
+                    <small>
+                      <Smart href={"/arp/quyet-toan?job=" + r.id}>
+                        Quyết toán ↗
+                      </Smart>
+                    </small>
+                  )}
                   <small>
                     {r.address}{" "}
                     {u.role === "senior" && editable("project", r.id, "Sửa")}
@@ -634,8 +649,8 @@ export default async function Page({
               ]),
             )}
             <p>
-              Chênh lệch tạm tính theo tổng đơn gồm VAT và phụ lục, trừ chi trực
-              tiếp, giá vốn xuất kho và tiền công đã duyệt.
+              Chênh lệch trước hoa hồng theo tổng đơn gồm VAT và phụ lục, trừ
+              chi trực tiếp, giá vốn xuất kho và tiền công đã duyệt.
             </p>
           </section>
         </>
@@ -874,7 +889,7 @@ export default async function Page({
                     +e.qty.toFixed(3),
                   ]
                 : stockTab
-                  ? [e.qty]
+                  ? [e.qty.toLocaleString("en-US")]
                   : []),
               ...(tab === "shift"
                 ? [

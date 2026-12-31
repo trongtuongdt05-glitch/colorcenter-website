@@ -8,6 +8,8 @@ export type Rate = {
   allowance: number;
 };
 export type Change = {
+  award_id?: string;
+  salary_tax?: boolean;
   id: string;
   employee: string;
   employee_name: string;
@@ -32,7 +34,8 @@ export const kinds: Record<string, string> = {
   bonus: "Thưởng",
   extra: "Phụ cấp bổ sung",
   advance: "Tạm ứng",
-  deduct: "Khấu trừ",
+  deduct: "Khấu trừ khác",
+  salary_tax: "TNCN tiền lương (không gồm hoa hồng)",
 };
 export function wages(events: Entry[], changes: Change[]) {
   const shifts = events.filter(
@@ -60,6 +63,7 @@ export function wages(events: Entry[], changes: Change[]) {
     deduct,
     hours,
     overtime,
+
     net: gross + bonus + extra - advance - deduct,
   };
 }
@@ -88,4 +92,30 @@ export function summary(es: Entry[], cs: Change[]) {
     overhead,
     sales - material - direct - labor - overhead,
   ];
+}
+
+export function breakdown(changes: Change[]) {
+  const linked = (k: string) =>
+    changes.reduce(
+      (s, c) => s + (c.award_id && !c.voided && c.kind === k ? c.amount : 0),
+      0,
+    );
+  return {
+    commission: linked("bonus"),
+    pit: linked("deduct"),
+    salaryPit: changes.reduce(
+      (n, c) =>
+        n + (c.salary_tax && !c.voided && c.kind === "deduct" ? c.amount : 0),
+      0,
+    ),
+  };
+}
+export function changeTitle(c: Change) {
+  return c.salary_tax
+    ? "TNCN tiền lương"
+    : c.award_id
+      ? c.kind === "bonus"
+        ? "Hoa hồng"
+        : "TNCN hoa hồng"
+      : kinds[c.kind];
 }

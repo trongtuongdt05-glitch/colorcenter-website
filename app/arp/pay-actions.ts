@@ -69,7 +69,9 @@ export async function payroll(f: FormData) {
     } else if (op === "voidChange" || op === "voidSupplier") {
       const rows = await records(
         (op === "voidChange" ? "arp_pay_changes" : "arp_supplier_payments") +
-          "?voided=eq.false&id=eq." +
+          (op === "voidChange"
+            ? "?award_id=is.null&voided=eq.false&id=eq."
+            : "?voided=eq.false&id=eq.") +
           id,
         mutation(
           "PATCH",
@@ -104,9 +106,13 @@ export async function payroll(f: FormData) {
             ...base,
             employee,
             employee_name: profile.name,
-            kind: z
-              .enum(["extra", "bonus", "deduct", "advance"])
-              .parse(s("kind")),
+            ...(s("kind") === "salary_tax" ? { salary_tax: true } : {}),
+            kind:
+              s("kind") === "salary_tax"
+                ? "deduct"
+                : z
+                    .enum(["extra", "bonus", "deduct", "advance"])
+                    .parse(s("kind")),
           }),
         );
       } else throw Error();

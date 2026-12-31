@@ -1,5 +1,6 @@
 export const routes: Record<string, string> = {
   home: "",
+  settle: "quyet-toan",
   customer: "khach-hang",
   project: "du-an",
   quotes: "bao-gia",

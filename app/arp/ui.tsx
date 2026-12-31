@@ -3,6 +3,7 @@ import { Smart } from "./smart";
 import { useRef, useState, type ReactNode } from "react";
 import { currency } from "./format";
 const paths: Record<string, string> = {
+  settle:"M3 4h18v16H3zM7 12l3 3 7-7",
   files: "M7 3h13v15H7zM4 6H3v15h14v-1M10 8h7m-7 4h5",
   team: "M3 4h18v16H3zM11 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0M6 16q3-5 6 0m2-7h4m-4 4h4",
   times: "M3 5h18v16H3zM3 11h18M9 11v10M15 11v10M3 16h18M8 3v4m8-4v4",

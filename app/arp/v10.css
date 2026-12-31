@@ -1,0 +1,98 @@
+.arp .s10 section {
+  margin-bottom: 16px;
+}
+.arp .s10 small {
+  display: block;
+  color: #52687b;
+  font-size: 12px;
+}
+.arp .tiles10,
+.arp .controls10,
+.arp .line10 {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+  margin: 16px 0;
+  align-items: stretch;
+}
+.arp .tiles10 > div {
+  background: #f0f5fa;
+  padding: 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  color: #466280;
+}
+.arp .tiles10 b {
+  display: block;
+  font-size: clamp(16px, 1.35vw, 22px);
+  color: #102c45;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.arp .tiles10 .accent10 {
+  background: #103450;
+  color: #c9dfed;
+}
+.arp .accent10 b {
+  color: white;
+}
+.arp .s10 .neg10 {
+  color: #b73525;
+}
+.arp .s10 .accent10 .neg10 {
+  color: #ffc9bf;
+}
+.arp .s10 .pos10 {
+  color: #00775e;
+  font-weight: 700;
+}
+.arp .s10 input,
+.arp .s10 select {
+  width: 100%;
+  min-width: 0;
+}
+.arp .s10 label {
+  display: grid;
+  gap: 6px;
+  color: #405770;
+  font-weight: 600;
+  font-size: 13px;
+  min-width: 0;
+}
+.arp .s10 .line10 {
+  background: #f3f7fa;
+  padding: 14px;
+  border-radius: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  align-items: end;
+}
+.arp .s10 .bar > input,
+.arp .s10 .bar > select {
+  width: min(100%, 300px);
+}
+.arp .s10 .remove10 {
+  background: #fff1eb;
+  color: #a3351c;
+  justify-self: start;
+}
+.arp .s10 .batch10 {
+  padding: 14px 0;
+  border-top: 1px solid #dbe6f0;
+}
+.arp .s10 button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+.arp .s10 td {
+  white-space: nowrap;
+}
+.arp .s10 td:first-child {
+  white-space: normal;
+  min-width: 185px;
+}
+.arp .s10 .bar {
+  flex-wrap: wrap;
+}
+.arp .s10 form {
+  display: block;
+}

@@ -37,12 +37,34 @@ type Revision = {
   current_data: Record<string, string>;
 };
 type Notice = { title: string; label: string; url: string; urgent: boolean };
-export async function notices(db: Db, email: string, today: string) {
-  const all = await read<Task>(
+export function loadReminders(email: string) {
+  return read<Task>(
     "tasks",
     email ? "&assignee=eq." + encodeURIComponent(email) : "",
   ).catch(() => null);
+}
+export function notices(
+  db: Db,
+  email: string,
+  today: string,
+  all: Task[] | null,
+) {
   const jobs = db.projects;
+  const titles = new Map(jobs.map((j) => [j.id, j.title]));
+  const grouped = new Map<string, Db["entries"]>(),
+    stock = new Map<string, number>();
+  for (const e of db.entries) {
+    if (e.project) {
+      const list = grouped.get(e.project) || [];
+      list.push(e);
+      grouped.set(e.project, list);
+    }
+    if (e.item)
+      stock.set(
+        e.item,
+        (stock.get(e.item) || 0) + (e.kind === "stockin" ? e.qty : -e.qty),
+      );
+  }
   const out: Notice[] = [];
   const limit = new Date(Date.parse(today) + 3 * 86400000)
     .toISOString()
@@ -56,14 +78,14 @@ export async function notices(db: Db, email: string, today: string) {
       (t.starts <= limit || t.ends <= limit)
     )
       add(
-        t.title + " · " + (jobs.find((j) => j.id === t.project)?.title || ""),
+        t.title + " · " + (titles.get(t.project) || ""),
         "Hạn " + date(t.ends),
         "?tab=tasks&month=" + t.ends.slice(0, 7) + "#job-" + t.id,
         t.ends < today,
       );
   if (!email) {
     for (const j of jobs) {
-      const es = db.entries.filter((e) => e.project === j.id);
+      const es = grouped.get(j.id) || [];
       const due = es.reduce(
         (n, e) =>
           n +
@@ -92,18 +114,18 @@ export async function notices(db: Db, email: string, today: string) {
         add(q.data.title, "Báo giá chờ duyệt", "?tab=quotes&quote=" + q.id);
     const pending = db.entries.filter((e) => e.kind === "shift" && !e.approved);
     if (pending.length)
-      add(pending.length + " ca chưa duyệt", "Chấm công", "?tab=shift&pending=1");
-    for (const i of db.items) {
-      const qty = db.entries.reduce(
-        (n, e) =>
-          n + (e.item === i.id ? (e.kind === "stockin" ? e.qty : -e.qty) : 0),
-        0,
+      add(
+        pending.length + " ca chưa duyệt",
+        "Chấm công",
+        "?tab=shift&pending=1",
       );
+    for (const i of db.items) {
+      const qty = +(stock.get(i.id) || 0).toFixed(3);
       if (qty <= i.minimum)
         add(
           i.name + " · " + +qty.toFixed(3) + " " + i.unit,
           "Tồn thấp",
-          "?tab=item",
+          "?tab=item&focus=" + i.id,
           qty <= 0,
         );
     }
@@ -608,22 +630,16 @@ export async function Ops({
     1,
     ...trend.flatMap((t) => [Math.abs(t.v[0]), t.v[0] - t.v[6]]),
   );
-  const receivables = projects.reduce((n, j) => {
-    const a = entries.filter((e) => e.project === j.id);
-    return (
-      n +
-      a.reduce(
-        (s, e) =>
-          s +
-          (["order", "change"].includes(e.kind)
-            ? e.amount
-            : e.kind === "receipt"
-              ? -e.amount
-              : 0),
-        0,
-      )
-    );
-  }, 0);
+  const receivables = entries.reduce(
+    (s, e) =>
+      s +
+      (e.kind === "order" || e.kind === "change"
+        ? e.amount
+        : e.kind === "receipt"
+          ? -e.amount
+          : 0),
+    0,
+  );
   const debts =
     entries.reduce((n, e) => n + (e.kind === "stockin" ? e.amount : 0), 0) -
     payments.reduce((n, e) => n + (e.voided ? 0 : e.amount), 0);

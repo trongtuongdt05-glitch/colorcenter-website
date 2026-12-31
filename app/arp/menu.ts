@@ -32,6 +32,7 @@ export const groups = [
     "expense",
     "invoices",
     "profit",
+    "settle",
     "report",
     "annual",
     "finance",
@@ -42,6 +43,7 @@ export const groups = [
 ];
 export const labels: Record<string, string> = {
   ...names,
+  settle: "Quyết toán & hoa hồng",
   calendar: "Lịch chấm công",
   production: "Tiến độ sản xuất",
   search: "Tìm kiếm",

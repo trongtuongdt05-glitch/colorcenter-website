@@ -3,11 +3,13 @@ import { currency as cash, dateLabel as date } from "./format";
 import type { Entry, Project } from "./store";
 import type { Quote } from "./math";
 export function Detail({
+  senior,
   r,
   events,
   quotes,
   names,
 }: {
+  senior: boolean;
   r: Omit<Project, "customer"> & {
     customer: string;
     name: string;
@@ -47,7 +49,7 @@ export function Detail({
           ["Giá trị đơn", r.total, "order"],
           ["Đã thu", r.paid, "receipt"],
           ["Còn phải thu", r.left, "debt"],
-          ["Chênh lệch tạm tính", gain, "profit"],
+          ["Lãi trước hoa hồng", gain, "profit"],
         ].map(([title, value, t]) => (
           <Smart key={t} href={"?tab=" + t + "&job=" + r.id}>
             {title}
@@ -59,6 +61,11 @@ export function Detail({
       </div>
       <section>
         <div className="bar">
+          {senior && (
+            <Smart className="log9" href={"/arp/quyet-toan?job=" + r.id}>
+              Quyết toán & hoa hồng
+            </Smart>
+          )}
           <Smart href={"?tab=item&job=" + r.id}>Chọn vật tư xuất kho</Smart>
           <Smart href={"?tab=shift&job=" + r.id}>Chấm công</Smart>
           <Smart href={"?tab=shift&pending=1&job=" + r.id}>
@@ -152,7 +159,7 @@ export function Detail({
                   <td>
                     {e.kind === "stockout" && (
                       <Smart href={"?tab=item&focus=" + e.item}>
-                        Thẻ kho · {e.qty} ↗{" "}
+                        Thẻ kho · {e.qty.toLocaleString("en-US")} ↗{" "}
                       </Smart>
                     )}
                     {e.kind === "shift" && (
@@ -161,7 +168,8 @@ export function Detail({
                           "/arp/lich?day=" + e.day + "&employee=" + e.author
                         }
                       >
-                        {e.qty}h + {e.overtime}h ↗{" "}
+                        {e.qty.toLocaleString("en-US")}h +{" "}
+                        {e.overtime.toLocaleString("en-US")}h ↗{" "}
                       </Smart>
                     )}
                     {e.note}

@@ -23,7 +23,7 @@ export function groupsFor(u: NonNullable<Awaited<ReturnType<typeof viewer>>>) {
           ...tabs.filter((t) =>
             t === "accounts"
               ? u.owner
-              : t === "edit" || t === "audit" || t === "team"
+              : t === "settle" || t === "edit" || t === "audit" || t === "team"
                 ? u.role === "senior"
                 : true,
           ),

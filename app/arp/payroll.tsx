@@ -7,6 +7,8 @@ import { supabase } from "../../lib/supabase";
 import { read, type Entry, type Contact } from "./store";
 import {
   wages,
+  breakdown,
+  changeTitle,
   summary,
   kinds,
   type Rate,
@@ -341,9 +343,21 @@ export async function Payroll({
         </section>
       );
     }
-    const rates = (
-      await read<Rate>("staff_rates", staff ? "&id=eq." + u.id : "")
-    ).filter((r) => !staff || r.id === u.id);
+    const [profiles, periodRows, changeRows] = await Promise.all([
+      read<Rate>("staff_rates", staff ? "&id=eq." + u.id : ""),
+      tab === "team" ? [] : read<Period>("pay_periods", "&period=eq." + start),
+      tab === "team"
+        ? []
+        : read<Change>(
+            "pay_changes",
+            "&day=gte." +
+              start +
+              "&day=lte." +
+              end +
+              (staff ? "&employee=eq." + u.id : ""),
+          ),
+    ]);
+    const rates = profiles.filter((r) => !staff || r.id === u.id);
     if (tab === "team" && senior) {
       const list = await users();
       return (
@@ -385,20 +399,8 @@ export async function Payroll({
         </section>
       );
     }
-    const periods = (
-      await read<Period>("pay_periods", "&period=eq." + start)
-    ).sort((a, b) => b.seq - a.seq);
-    const locked = !!periods[0]?.locked;
-    const changes = (
-      await read<Change>(
-        "pay_changes",
-        "&day=gte." +
-          start +
-          "&day=lte." +
-          end +
-          (staff ? "&employee=eq." + u.id : ""),
-      )
-    ).filter((c) => !staff || c.employee === u.id);
+    const locked = !!periodRows.sort((a, b) => b.seq - a.seq)[0]?.locked;
+    const changes = changeRows.filter((c) => !staff || c.employee === u.id);
     const shifts = entries.filter(
       (e) =>
         e.kind === "shift" &&
@@ -427,6 +429,7 @@ export async function Payroll({
         es,
         cs,
         ...wages(es, cs),
+        ...breakdown(cs),
       };
     });
     const top = (
@@ -601,9 +604,12 @@ export async function Payroll({
               ["Tăng ca · " + a.overtime + " giờ", cash(a.ot)],
               ["Phụ cấp theo ca", cash(a.allowance)],
               ["Phụ cấp bổ sung", cash(a.extra)],
-              ["Thưởng", cash(a.bonus)],
+              ["Thưởng khác", cash(a.bonus - a.commission)],
+              ["Hoa hồng dự án", cash(a.commission)],
+              ["TNCN hoa hồng", cash(-a.pit || 0)],
+              ["TNCN tiền lương", cash(-a.salaryPit || 0)],
               ["Trừ tạm ứng", cash(-a.advance || 0)],
-              ["Khấu trừ", cash(-a.deduct || 0)],
+              ["Khấu trừ khác", cash(a.pit + a.salaryPit - a.deduct || 0)],
             ],
           )}
           <h2>Còn thanh toán　{cash(a.net)}</h2>
@@ -614,7 +620,7 @@ export async function Payroll({
                 .filter((c) => !c.voided)
                 .map((c) => [
                   date(c.day),
-                  kinds[c.kind],
+                  changeTitle(c),
                   c.note,
                   cash(c.amount),
                 ]),
@@ -634,9 +640,12 @@ export async function Payroll({
       "Tiền TC",
       "PC ca",
       "PC thêm",
-      "Thưởng",
+      "Thưởng khác",
+      "Hoa hồng",
+      "TNCN hoa hồng",
+      "TNCN tiền lương",
       "Tạm ứng",
-      "Khấu trừ",
+      "Khấu trừ khác",
       "Còn trả",
     ];
     const data = people.map((a) => [
@@ -644,9 +653,12 @@ export async function Payroll({
       a.ot,
       a.allowance,
       a.extra,
-      a.bonus,
+      a.bonus - a.commission,
+      a.commission,
+      a.pit,
+      a.salaryPit,
       a.advance,
-      a.deduct,
+      a.deduct - a.pit - a.salaryPit,
       a.net,
     ]);
     return (
@@ -683,6 +695,16 @@ export async function Payroll({
         </section>
         <section>
           <h2>Điều chỉnh lương</h2>
+          {senior && (
+            <p>
+              TNCN tiền lương nhập theo số kế toán xác nhận cho từng người mỗi
+              tháng. Loại trừ số đã trừ trên hoa hồng. Nếu không khấu trừ, bỏ
+              qua khoản này.
+            </p>
+          )}
+          {senior && (
+            <Smart href="/arp/quyet-toan">Phân bổ hoa hồng dự án ↗</Smart>
+          )}
           {senior &&
             !locked &&
             (rates.length ? (
@@ -728,10 +750,20 @@ export async function Payroll({
             changes.map((x) => [
               date(x.day),
               x.employee_name,
-              kinds[x.kind],
+              changeTitle(x),
               cash(x.amount),
               x.note,
-              cancel(x, "voidChange", locked),
+              x.award_id ? (
+                x.voided ? (
+                  "Đã hủy"
+                ) : senior ? (
+                  <Smart href="/arp/quyet-toan">Theo đợt hoa hồng</Smart>
+                ) : (
+                  "Đã ghi"
+                )
+              ) : (
+                cancel(x, "voidChange", locked)
+              ),
             ]),
           )}
         </section>
@@ -754,7 +786,7 @@ export async function Payroll({
                 locked ? "Mở lại kỳ" : "Khóa kỳ lương",
               )
             )}
-            {periods.map((x) => (
+            {periodRows.map((x) => (
               <p key={x.id}>
                 {stamp(x.created_at)} · {x.actor} ·{" "}
                 {x.locked ? "Khóa" : "Mở lại"} · {x.note}
